@@ -36,16 +36,20 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    // ponytail: logs reset links server-side, replace with an email provider before launch
+    // ponytail: no email provider yet, reset links are only logged outside production
     sendResetPassword: async ({ user, url }) => {
-      console.info("Password reset requested", { email: user.email, url })
+      if (process.env.VERCEL_ENV === "production") {
+        console.info("Password reset requested")
+      } else {
+        console.info("Password reset requested", { email: user.email, url })
+      }
     },
   },
   socialProviders,
   account: {
     accountLinking: {
       enabled: true,
-      trustedProviders: Object.keys(socialProviders),
+      trustedProviders: google ? ["google"] : [],
     },
   },
   user: {
