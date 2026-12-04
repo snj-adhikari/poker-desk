@@ -1,0 +1,110 @@
+.root {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  width: 96px;
+  text-align: center;
+}
+
+.card {
+  display: grid;
+  place-items: center;
+  height: 66px;
+}
+
+.slot {
+  width: 44px;
+  aspect-ratio: 5 / 7;
+  border: 2px dashed var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.avatar {
+  position: relative;
+}
+
+.host {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  font-size: var(--eyebrow-size);
+  font-weight: 700;
+  background: var(--accent-2);
+  color: var(--accent-2-fg);
+  border: 2px solid var(--edge);
+  border-radius: var(--radius-pill);
+}
+
+.name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: var(--small-size);
+  font-weight: 600;
+}
+
+.youTag {
+  padding: 0 6px;
+  font-size: var(--eyebrow-size);
+  line-height: var(--eyebrow-lh);
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--eyebrow-size);
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.voted .status,
+.revealed .status {
+  color: var(--text);
+}
+
+.away .avatar,
+.away .card {
+  opacity: 0.55;
+}
+
+.dots {
+  display: inline-flex;
+  gap: 2px;
+
+  & i {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentcolor;
+    animation: dot 1.2s var(--ease-in-out) infinite;
+  }
+
+  & i:nth-child(2) {
+    animation-delay: 150ms;
+  }
+
+  & i:nth-child(3) {
+    animation-delay: 300ms;
+  }
+}
+
+@keyframes dot {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dots i {
+    animation: none;
+  }
+}
