@@ -1,0 +1,40 @@
+.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-3);
+  font-family: var(--font-num);
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.low {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+.digits {
+  display: inline-block;
+  opacity: 1;
+  scale: 1;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    scale var(--dur-fast) var(--ease-out);
+
+  @starting-style {
+    opacity: 0.4;
+    scale: 1.15;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digits {
+    scale: none;
+    transition: opacity var(--dur-crossfade) linear;
+
+    @starting-style {
+      opacity: 0.4;
+    }
+  }
+}

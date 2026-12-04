@@ -1,0 +1,55 @@
+.root {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out);
+  transition-delay: calc(var(--i) * var(--stagger));
+
+  @starting-style {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+.high {
+  border-color: var(--high-fg);
+}
+
+.low {
+  border-color: var(--low-fg);
+}
+
+.body {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.value {
+  font-family: var(--font-num);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    translate: none;
+    transition: opacity var(--dur-crossfade) linear;
+    transition-delay: 0ms;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}

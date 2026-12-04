@@ -11,6 +11,12 @@ export function NavBar() {
         Poker Arena
       </Link>
       <nav aria-label="Main" className={styles.links}>
+        <Link href="/spaces" className={styles.link}>
+          Spaces
+        </Link>
+        <Link href="/me" className={styles.link}>
+          Me
+        </Link>
         {showDesignSystem && (
           <Link href="/design-system" className={styles.link}>
             Design system

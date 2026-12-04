@@ -1,0 +1,18 @@
+.root {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--small-size);
+}
+
+.short {
+  font-family: var(--font-num);
+  color: var(--muted);
+}
