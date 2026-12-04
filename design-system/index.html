@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="arena" data-mode="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Poker Arena design system</title>
+<link rel="stylesheet" href="design-tokens.css">
+<link rel="stylesheet" href="components/bundle.css">
+<link rel="stylesheet" href="site.css">
+<script src="site.js" defer></script>
+</head>
+<body>
+<header class="site-head">
+  <div>
+    <h1>Poker Arena design system</h1>
+    <nav aria-label="Design system links">
+      <a href="README.md">README</a>
+      <a href="components.md">components.md</a>
+      <a href="https://claude.ai/artifact/DRsrhNRBmoWxZp8EvS5CLp">Design System artifact</a>
+      <a href="https://claude.ai/artifact/6BFcAG61pys8t6zrLMYT4W">Canvas</a>
+    </nav>
+  </div>
+  <form class="switchers" aria-label="Preview settings">
+    <label>Theme
+      <select name="theme">
+        <option value="arena">Arena</option>
+        <option value="felt">Felt</option>
+        <option value="arcade">Arcade</option>
+        <option value="calm">Calm</option>
+      </select>
+    </label>
+    <label>Mode
+      <select name="mode">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <label>Accent
+      <select name="accent">
+        <option value="">Theme default</option>
+        <option value="indigo">Indigo</option>
+        <option value="pink">Pink</option>
+        <option value="teal">Teal</option>
+        <option value="orange">Orange</option>
+        <option value="green">Green</option>
+        <option value="blue">Blue</option>
+      </select>
+    </label>
+  </form>
+</header>
+<main>
+  <div id="gallery" aria-live="polite"></div>
+  <section aria-labelledby="tokens-title">
+    <h2 id="tokens-title">Tokens</h2>
+    <div id="tokens"></div>
+  </section>
+</main>
+</body>
+</html>
