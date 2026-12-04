@@ -1,6 +1,13 @@
 "use client"
 
-import { useEffect, useReducer, useRef, useState } from "react"
+import {
+  useEffect,
+  useOptimistic,
+  useReducer,
+  useRef,
+  useState,
+  useTransition,
+} from "react"
 import { ArgueItem } from "@/components/ui/ArgueItem"
 import { Button } from "@/components/ui/Button"
 import { CardGuide } from "@/components/ui/CardGuide"
@@ -11,9 +18,28 @@ import { TicketPanel } from "@/components/ui/TicketPanel"
 import { Timer } from "@/components/ui/Timer"
 import { toast } from "@/components/ui/Toast"
 import { argueReasons, scriptedVotes } from "@/lib/mock"
-import { initialTable, summarise, tableReducer } from "@/lib/table"
+import type { ActionState } from "@/lib/spaces/actions"
+import {
+  initialTable,
+  summarise,
+  tableReducer,
+  type PlayVote,
+  type TablePlay,
+} from "@/lib/table"
+import {
+  addArgument,
+  addTicket,
+  agreeEstimate,
+  argueRound,
+  castVote,
+  editTicket,
+  removeTicket,
+  revealRound,
+  startRound,
+} from "@/lib/tables/actions"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import styles from "./table.module.css"
+import { TicketForm } from "./TicketForm"
 
 interface Props {
   space: Space
@@ -22,6 +48,7 @@ interface Props {
   tickets: Ticket[]
   currentUserId: string
   demo?: boolean
+  play?: TablePlay
 }
 
 export function LiveTable({
@@ -31,6 +58,7 @@ export function LiveTable({
   tickets,
   currentUserId: ME,
   demo,
+  play,
 }: Props) {
   const [state, dispatch] = useReducer(
     tableReducer,
@@ -41,20 +69,41 @@ export function LiveTable({
   const [seconds, setSeconds] = useState(120)
   const [posts, setPosts] = useState<string[]>([])
   const [draft, setDraft] = useState("")
+  const [editing, setEditing] = useState(false)
+  const [pending, startTransition] = useTransition()
   const argueHeading = useRef<HTMLHeadingElement>(null)
 
-  const ticket = tickets[state.ticketIndex]
-  const voting = state.phase === "voting"
-  const summary = voting ? undefined : summarise(state.votes, space.deck)
+  const view = play
+    ? {
+        ticketIndex: Math.max(
+          0,
+          tickets.findIndex((t) => t.id === play.ticketId),
+        ),
+        round: play.round?.n ?? 0,
+        phase: play.round?.status ?? "voting",
+        votes: votesOf(play.votes),
+        previous: play.previous.length ? votesOf(play.previous) : undefined,
+      }
+    : state
+  const [myVote, setMyVote] = useOptimistic(view.votes[ME])
+  const votes = myVote ? { ...view.votes, [ME]: myVote } : view.votes
+  const roundId = play?.round?.id
+  const started = !play || !!roundId
+  const ticket: Ticket | undefined = tickets[view.ticketIndex]
+  const ticketId = ticket?.id
+  const voting = view.phase === "voting"
+  const summary = voting ? undefined : summarise(votes, space.deck)
   const dealer = members.find((m) => m.userId === table.dealerId)
   const players = members.filter((m) => m.userId !== table.dealerId)
-  const accepted = state.accepted[state.ticketIndex]
-  const voters = Object.keys(state.votes).length
+  const accepted = play
+    ? ticket?.finalEstimate
+    : state.accepted[state.ticketIndex]
+  const voters = Object.keys(votes).length
   const member = (id: string) => members.find((m) => m.userId === id)
 
   useEffect(() => {
     if (state.phase !== "voting") return
-    const script = (demo && scriptedVotes[ticket.id]) || []
+    const script = (demo && ticketId && scriptedVotes[ticketId]) || []
     const votes = script[Math.min(state.round, script.length) - 1] ?? {}
     // ponytail: scripted timers stand in for realtime votes until presence exists
     const timers = Object.entries(votes).map(([userId, value], i) =>
@@ -64,16 +113,37 @@ export function LiveTable({
       ),
     )
     return () => timers.forEach(clearTimeout)
-  }, [demo, state.phase, state.round, ticket.id])
+  }, [demo, state.phase, state.round, ticketId])
 
   useEffect(() => {
-    if (state.phase !== "arguing") return
+    if (view.phase !== "arguing") return
     argueHeading.current?.focus()
     const id = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000)
     return () => clearInterval(id)
-  }, [state.phase])
+  }, [view.phase])
+
+  const run = (action: () => Promise<ActionState>) =>
+    startTransition(async () => {
+      const { error } = await action()
+      if (error) toast.error(error)
+    })
+
+  function vote(value: string) {
+    if (!play) return dispatch({ type: "vote", userId: ME, value })
+    if (!roundId) return
+    startTransition(async () => {
+      setMyVote(value)
+      const { error } = await castVote(space.slug, table.id, { roundId, value })
+      if (error) toast.error(error)
+    })
+  }
+
+  function startOn(next?: Ticket) {
+    if (next) run(() => startRound(space.slug, table.id, next.id))
+  }
 
   function reveal() {
+    if (roundId) return run(() => revealRound(space.slug, table.id, roundId))
     dispatch({ type: "reveal" })
     const s = summarise(state.votes, space.deck)
     if (s.consensus) toast.success(`Consensus on ${s.estimate} ${space.unit}`)
@@ -82,17 +152,34 @@ export function LiveTable({
   function argue() {
     setSeconds(120)
     setPosts([])
+    if (roundId) return run(() => argueRound(space.slug, table.id, roundId))
     dispatch({ type: "argue" })
   }
 
+  function accept(value: string) {
+    if (!roundId) return dispatch({ type: "accept", value })
+    run(() => agreeEstimate(space.slug, table.id, { roundId, value }))
+  }
+
+  function post(body: string) {
+    if (!roundId) return setPosts([...posts, body])
+    run(() => addArgument(space.slug, table.id, { roundId, body }))
+  }
+
+  const reasonOf = (id: string) =>
+    play
+      ? play.arguments.findLast((a) => a.userId === id)?.body
+      : demo && argueReasons[id]
+
   function seatProps(m: Member, index: number) {
-    const value = state.votes[m.userId]
+    const value = votes[m.userId] || undefined
+    const voted = m.userId in votes
     let result: "consensus" | "high" | "low" | undefined
     if (summary?.consensus) result = "consensus"
     else if (summary?.high.includes(m.userId)) result = "high"
     else if (summary?.low.includes(m.userId)) result = "low"
     let seat: "thinking" | "idle" | "voted" | "revealed" = "idle"
-    if (value) seat = voting ? "voted" : "revealed"
+    if (voted) seat = voting ? "voted" : "revealed"
     else if (voting) seat = "thinking"
     return {
       name: m.name,
@@ -113,6 +200,13 @@ export function LiveTable({
       ]
     : []
   const me = member(ME)
+  const outlierIds = new Set(outliers.map((o) => o.id))
+  const thread = play
+    ? play.arguments.filter((a) => !outlierIds.has(a.userId))
+    : me
+      ? posts.map((body, i) => ({ id: String(i), userId: ME, body }))
+      : []
+  const isDealer = table.dealerId === ME
 
   return (
     <main className={styles.page}>
@@ -129,17 +223,19 @@ export function LiveTable({
       {guide && <CardGuide values={space.deck} unit={space.unit} />}
 
       <TicketPanel
-        ticketKey={ticket.jiraKey}
-        title={ticket.title}
+        ticketKey={ticket?.jiraKey}
+        href={ticket?.url}
+        title={ticket?.title ?? "No tickets yet"}
         status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
         statusTone={accepted ? "success" : voting ? "live" : "neutral"}
       >
         <p className={styles.note}>
-          Round {state.round} · ticket {state.ticketIndex + 1} of{" "}
+          {view.round ? `Round ${view.round} · ` : "Not started · "}
+          ticket {Math.min(view.ticketIndex + 1, tickets.length)} of{" "}
           {tickets.length}
           {accepted && ` · accepted ${accepted} ${space.unit}`}
-          {state.previous &&
-            ` · last round median ${summarise(state.previous, space.deck).median ?? "none"}`}
+          {view.previous &&
+            ` · last round median ${summarise(view.previous, space.deck).median ?? "none"}`}
         </p>
       </TicketPanel>
 
@@ -187,44 +283,63 @@ export function LiveTable({
         </ol>
       </section>
 
-      {table.dealerId === ME && (
+      {isDealer && (
         <div
           className={styles.controls}
           role="group"
           aria-label="Dealer controls"
         >
-          {voting && (
-            <Button onClick={reveal} disabled={!voters}>
+          {!started && ticket && (
+            <Button onClick={() => startOn(ticket)} disabled={pending}>
+              Start voting
+            </Button>
+          )}
+          {started && voting && (
+            <Button onClick={reveal} disabled={!voters || pending}>
               Reveal cards
             </Button>
           )}
           {summary?.consensus && summary.estimate && !accepted && (
             <Button
-              onClick={() =>
-                dispatch({ type: "accept", value: summary.estimate! })
-              }
+              onClick={() => accept(summary.estimate!)}
+              disabled={pending}
             >
               Accept {summary.estimate}
             </Button>
           )}
-          {state.phase === "revealed" && !summary?.consensus && (
-            <Button onClick={argue}>Argue</Button>
+          {view.phase === "revealed" && !summary?.consensus && (
+            <Button onClick={argue} disabled={pending}>
+              Argue
+            </Button>
           )}
           {!voting && (
             <Button
               variant="secondary"
-              onClick={() => dispatch({ type: "revote" })}
+              disabled={pending}
+              onClick={() =>
+                play ? startOn(ticket) : dispatch({ type: "revote" })
+              }
             >
               Re-vote
             </Button>
           )}
-          <Button variant="ghost" onClick={() => dispatch({ type: "next" })}>
-            Next ticket
-          </Button>
+          {tickets.length > 0 && (
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() =>
+                play
+                  ? startOn(tickets[(view.ticketIndex + 1) % tickets.length])
+                  : dispatch({ type: "next" })
+              }
+            >
+              Next ticket
+            </Button>
+          )}
         </div>
       )}
 
-      {state.phase === "arguing" && (
+      {view.phase === "arguing" && (
         <section className={styles.argue} aria-labelledby="argue-heading">
           <div className={styles.header}>
             <h2 id="argue-heading" ref={argueHeading} tabIndex={-1}>
@@ -238,29 +353,28 @@ export function LiveTable({
                 key={`${outlier}-${id}`}
                 name={member(id)?.name ?? id}
                 seed={member(id)?.avatarSeed}
-                value={state.votes[id]}
+                value={votes[id]}
                 outlier={outlier}
-                reason={(demo && argueReasons[id]) || "No reason posted yet."}
+                reason={reasonOf(id) || "No reason posted yet."}
                 index={i}
               />
             ))}
-            {me &&
-              posts.map((body, i) => (
-                <ArgueItem
-                  key={i}
-                  name={me.name}
-                  seed={me.avatarSeed}
-                  value={state.votes[ME] ?? "-"}
-                  reason={body}
-                />
-              ))}
+            {thread.map((a) => (
+              <ArgueItem
+                key={a.id}
+                name={member(a.userId)?.name ?? "Former member"}
+                seed={member(a.userId)?.avatarSeed}
+                value={votes[a.userId] || "-"}
+                reason={a.body}
+              />
+            ))}
           </ul>
           <form
             className={styles.post}
             onSubmit={(e) => {
               e.preventDefault()
               if (!draft.trim()) return
-              setPosts([...posts, draft.trim()])
+              post(draft.trim())
               setDraft("")
             }}
           >
@@ -270,7 +384,7 @@ export function LiveTable({
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
             />
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" disabled={pending}>
               Post
             </Button>
           </form>
@@ -280,10 +394,63 @@ export function LiveTable({
       <Deck
         values={space.deck}
         unit={space.unit}
-        value={state.votes[ME]}
-        disabled={!voting}
-        onChange={(value) => dispatch({ type: "vote", userId: ME, value })}
+        value={votes[ME]}
+        disabled={!voting || !started}
+        onChange={vote}
       />
+
+      {play && isDealer && (
+        <section className={styles.argue} aria-labelledby="tickets-heading">
+          <h2 id="tickets-heading">Tickets</h2>
+          {ticket && (
+            <div className={styles.controls}>
+              <Button variant="ghost" onClick={() => setEditing(!editing)}>
+                {editing ? "Cancel edit" : "Edit ticket"}
+              </Button>
+              <Button
+                variant="danger"
+                disabled={pending}
+                onClick={() => {
+                  if (confirm(`Remove "${ticket.title}" and its votes?`))
+                    run(() => removeTicket(space.slug, table.id, ticket.id))
+                }}
+              >
+                Remove ticket
+              </Button>
+            </div>
+          )}
+          {editing && ticket && (
+            <TicketForm
+              key={ticket.id}
+              ticket={ticket}
+              submitLabel="Save ticket"
+              disabled={pending}
+              onSubmit={(input) =>
+                run(async () => {
+                  const result = await editTicket(
+                    space.slug,
+                    table.id,
+                    ticket.id,
+                    input,
+                  )
+                  if (!result.error) setEditing(false)
+                  return result
+                })
+              }
+            />
+          )}
+          <TicketForm
+            submitLabel="Add ticket"
+            disabled={pending}
+            onSubmit={(input) =>
+              run(() => addTicket(space.slug, table.id, input))
+            }
+          />
+        </section>
+      )}
     </main>
   )
 }
+
+const votesOf = (votes: PlayVote[]) =>
+  Object.fromEntries(votes.map((v) => [v.userId, v.value ?? ""]))
