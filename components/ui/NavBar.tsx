@@ -3,7 +3,7 @@ import { AccentPicker, ThemePicker } from "./AppearancePicker"
 import { ModeToggle } from "./ModeToggle"
 import styles from "./NavBar.module.css"
 
-export function NavBar() {
+export function NavBar({ account }: { account?: React.ReactNode }) {
   const showDesignSystem = process.env.VERCEL_ENV !== "production"
   return (
     <header className={styles.bar}>
@@ -18,6 +18,7 @@ export function NavBar() {
         )}
       </nav>
       <div className={styles.controls}>
+        {account}
         <ThemePicker />
         <AccentPicker />
         <ModeToggle />
