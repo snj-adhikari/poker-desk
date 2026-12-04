@@ -5,9 +5,10 @@ import { Avatar } from "@/components/ui/Avatar"
 import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
 import { Chip } from "@/components/ui/Chip"
-import { Input } from "@/components/ui/Input"
 import { requireUser } from "@/lib/session"
+import { listActiveInvites } from "@/lib/invites/queries"
 import { getSpaceBySlug, listMembers } from "@/lib/spaces/queries"
+import { CreateInvite, RevokeInvite } from "./InviteActions"
 import { MemberActions } from "./MemberActions"
 import styles from "../../../shell.module.css"
 
@@ -30,8 +31,11 @@ async function Settings({ params }: Props) {
   const user = await requireUser(`/s/${slug}/settings`)
   const found = await getSpaceBySlug(slug, user.id)
   if (!found) notFound()
-  const members = await listMembers(found.id)
   const isAdmin = found.role === "admin"
+  const [members, invites] = await Promise.all([
+    listMembers(found.id),
+    isAdmin ? listActiveInvites(found.id) : [],
+  ])
 
   return (
     <>
@@ -64,13 +68,35 @@ async function Settings({ params }: Props) {
             </li>
           ))}
         </ul>
-        <Input
-          label="Invite link"
-          hint="Invites are coming soon, this link does not work yet"
-          readOnly
-          defaultValue={`https://poker-arena.example/invite/${found.slug}-demo`}
-        />
       </section>
+      {isAdmin && (
+        <section className={styles.section} aria-labelledby="invites">
+          <h2 id="invites">Invites</h2>
+          <CreateInvite spaceSlug={found.slug} />
+          {invites.length > 0 && (
+            <ul className={styles.list}>
+              {invites.map((i) => (
+                <li key={i.id} className={styles.row}>
+                  <span className={styles.grow}>
+                    {i.email}
+                    <span className={styles.muted}>
+                      {" "}
+                      · expires{" "}
+                      {i.expiresAt.toLocaleDateString("en-AU", {
+                        dateStyle: "medium",
+                      })}
+                    </span>
+                  </span>
+                  <Badge tone={i.role === "admin" ? "success" : "neutral"}>
+                    {i.role === "admin" ? "Admin" : "Member"}
+                  </Badge>
+                  <RevokeInvite spaceSlug={found.slug} inviteId={i.id} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <section className={styles.section} aria-labelledby="deck">
         <h2 id="deck">Deck and unit</h2>
         <p>
