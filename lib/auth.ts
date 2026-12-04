@@ -1,0 +1,78 @@
+import "server-only"
+
+import { betterAuth } from "better-auth"
+import { drizzleAdapter } from "better-auth/adapters/drizzle"
+import { nextCookies } from "better-auth/next-js"
+import { anonymous } from "better-auth/plugins"
+
+import { withAvatarDefaults } from "@/lib/avatar"
+import { db } from "@/lib/db/client"
+import { mergeGuestInto } from "@/lib/db/merge-guest"
+import * as schema from "@/lib/db/schema"
+
+function credentials(prefix: string) {
+  const clientId = process.env[`${prefix}_CLIENT_ID`]
+  const clientSecret = process.env[`${prefix}_CLIENT_SECRET`]
+  return clientId && clientSecret ? { clientId, clientSecret } : undefined
+}
+
+const google = credentials("GOOGLE")
+const github = credentials("GITHUB")
+const microsoft = credentials("MICROSOFT")
+const atlassian = credentials("ATLASSIAN")
+
+const socialProviders = {
+  ...(google && { google }),
+  ...(github && { github }),
+  ...(microsoft && { microsoft }),
+  ...(atlassian && { atlassian }),
+}
+
+export const auth = betterAuth({
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL,
+  database: drizzleAdapter(db, { provider: "pg", schema }),
+  advanced: { database: { generateId: () => crypto.randomUUID() } },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 8,
+    // ponytail: no email provider yet, reset links are only logged outside production
+    sendResetPassword: async ({ user, url }) => {
+      if (process.env.VERCEL_ENV === "production") {
+        console.info("Password reset requested")
+      } else {
+        console.info("Password reset requested", { email: user.email, url })
+      }
+    },
+  },
+  socialProviders,
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: google ? ["google"] : [],
+    },
+  },
+  user: {
+    additionalFields: {
+      avatarSeed: { type: "string", required: false, input: false },
+      avatarStyle: { type: "string", required: false, input: false },
+      avatarOptions: { type: "json", required: false, input: false },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => ({ data: withAvatarDefaults(user) }),
+      },
+    },
+  },
+  plugins: [
+    anonymous({
+      onLinkAccount: ({ anonymousUser, newUser }) =>
+        mergeGuestInto(anonymousUser.user, newUser.user.id),
+    }),
+    nextCookies(),
+  ],
+})
+
+export type Session = typeof auth.$Infer.Session
