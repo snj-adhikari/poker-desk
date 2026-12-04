@@ -1,0 +1,57 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--eyebrow-size);
+  font-weight: var(--eyebrow-weight);
+  line-height: var(--eyebrow-lh);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.neutral {
+  background: var(--surface-2);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.success {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.warning {
+  background: color-mix(in srgb, var(--warning) 15%, var(--surface-2));
+  color: var(--warning);
+}
+
+.danger {
+  background: color-mix(in srgb, var(--danger) 15%, var(--surface-2));
+  color: var(--danger);
+}
+
+.live {
+  background: var(--live-bg);
+  color: var(--live-fg);
+}
+
+.inviteOnly {
+  background: var(--live-bg);
+  color: var(--live-fg);
+}
+
+.publicTone {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.high {
+  background: var(--high-bg);
+  color: var(--high-fg);
+}
+
+.low {
+  background: var(--low-bg);
+  color: var(--low-fg);
+}

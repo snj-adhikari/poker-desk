@@ -1,0 +1,12 @@
+<!-- @dsCard group="Navigation" height=96 width=1040 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>NavBar</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, null, h(PA.NavBar, { links: [{ label: 'Rooms', current: true }, { label: 'Decks' }, { label: 'History' }], user: { name: 'Sam' } })));
+</script>
+</body>
+</html>

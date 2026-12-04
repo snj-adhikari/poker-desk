@@ -1,0 +1,814 @@
+{
+  "name": "Poker Arena",
+  "version": 1,
+  "color": {
+    "themes": [
+      {
+        "id": "arena-light",
+        "name": "Arena light"
+      },
+      {
+        "id": "arena-dark",
+        "name": "Arena dark"
+      },
+      {
+        "id": "felt-light",
+        "name": "Felt light"
+      },
+      {
+        "id": "felt-dark",
+        "name": "Felt dark"
+      },
+      {
+        "id": "arcade-light",
+        "name": "Arcade light"
+      },
+      {
+        "id": "arcade-dark",
+        "name": "Arcade dark"
+      },
+      {
+        "id": "calm-light",
+        "name": "Calm light"
+      },
+      {
+        "id": "calm-dark",
+        "name": "Calm dark"
+      }
+    ],
+    "tokens": [
+      {
+        "name": "bg",
+        "value": {
+          "arena-light": "#F6F5F2",
+          "arena-dark": "#121018",
+          "felt-light": "#F3EEE2",
+          "felt-dark": "#0F3D2E",
+          "arcade-light": "#FFF8E7",
+          "arcade-dark": "#1B1036",
+          "calm-light": "#F7F7F5",
+          "calm-dark": "#111114"
+        },
+        "usage": "Page background behind every screen."
+      },
+      {
+        "name": "surface",
+        "value": {
+          "arena-light": "#FFFFFF",
+          "arena-dark": "#1C1A24",
+          "felt-light": "#FFFDF7",
+          "felt-dark": "#124B37",
+          "arcade-light": "#FFFFFF",
+          "arcade-dark": "#2A1B55",
+          "calm-light": "#FFFFFF",
+          "calm-dark": "#18181C"
+        },
+        "usage": "Panels, seats, modals, inputs."
+      },
+      {
+        "name": "surface-2",
+        "value": {
+          "arena-light": "#EEEDE8",
+          "arena-dark": "#272431",
+          "felt-light": "#E9E2D0",
+          "felt-dark": "#185A43",
+          "arcade-light": "#F3EBFF",
+          "arcade-dark": "#36246B",
+          "calm-light": "#F0F0EE",
+          "calm-dark": "#222228"
+        },
+        "usage": "Wells, hover fills, chips, secondary rows."
+      },
+      {
+        "name": "text",
+        "value": {
+          "arena-light": "#17151F",
+          "arena-dark": "#F2F0F7",
+          "felt-light": "#12261D",
+          "felt-dark": "#F5F1E6",
+          "arcade-light": "#1B1036",
+          "arcade-dark": "#FFFFFF",
+          "calm-light": "#18181B",
+          "calm-dark": "#EDEDF0"
+        },
+        "usage": "Body and heading text on bg, surface, surface-2 and table."
+      },
+      {
+        "name": "muted",
+        "value": {
+          "arena-light": "#55525F",
+          "arena-dark": "#ADA9BC",
+          "felt-light": "#4E5A50",
+          "felt-dark": "#CBD6C6",
+          "arcade-light": "#5A4C85",
+          "arcade-dark": "#C9BEF0",
+          "calm-light": "#5B5B66",
+          "calm-dark": "#9A9AA5"
+        },
+        "usage": "Secondary text, hints, captions on bg, surface and surface-2."
+      },
+      {
+        "name": "accent",
+        "value": {
+          "arena-light": "#4B3FE0",
+          "arena-dark": "#A9A2FF",
+          "felt-light": "#0F6B4A",
+          "felt-dark": "#E2B84B",
+          "arcade-light": "#5B21D6",
+          "arcade-dark": "#FFD23F",
+          "calm-light": "#4F46E5",
+          "calm-dark": "#A5A3FF"
+        },
+        "usage": "Primary buttons, selected chips, links, Jira keys."
+      },
+      {
+        "name": "accent-hover",
+        "value": {
+          "arena-light": "#3D31C9",
+          "arena-dark": "#BDB8FF",
+          "felt-light": "#0B5439",
+          "felt-dark": "#ECC765",
+          "arcade-light": "#4A16B8",
+          "arcade-dark": "#FFDC66",
+          "calm-light": "#4338CA",
+          "calm-dark": "#BAB8FF"
+        },
+        "usage": "Hover fill for accent buttons."
+      },
+      {
+        "name": "accent-fg",
+        "value": {
+          "arena-light": "#FFFFFF",
+          "arena-dark": "#121018",
+          "felt-light": "#FFFFFF",
+          "felt-dark": "#0F3D2E",
+          "arcade-light": "#FFFFFF",
+          "arcade-dark": "#1B1036",
+          "calm-light": "#FFFFFF",
+          "calm-dark": "#111114"
+        },
+        "usage": "Text and icons on accent and accent-hover."
+      },
+      {
+        "name": "accent-2",
+        "value": {
+          "arena-light": "#F2409A",
+          "arena-dark": "#FF6FB5",
+          "felt-light": "#B3261E",
+          "felt-dark": "#F2994A",
+          "arcade-light": "#D61F78",
+          "arcade-dark": "#FF4FA3",
+          "calm-light": "#0E7490",
+          "calm-dark": "#67E8F9"
+        },
+        "usage": "Pop colour: selected card fill, hard offset shadow, Accept button. Never text on bg."
+      },
+      {
+        "name": "accent-2-fg",
+        "value": {
+          "arena-light": "#17151F",
+          "arena-dark": "#121018",
+          "felt-light": "#FFFFFF",
+          "felt-dark": "#12261D",
+          "arcade-light": "#FFFFFF",
+          "arcade-dark": "#1B1036",
+          "calm-light": "#FFFFFF",
+          "calm-dark": "#111114"
+        },
+        "usage": "Text and icons on accent-2."
+      },
+      {
+        "name": "border",
+        "value": {
+          "arena-light": "#86838F",
+          "arena-dark": "#77738A",
+          "felt-light": "#857F6E",
+          "felt-dark": "#7FA592",
+          "arcade-light": "#8C82A8",
+          "arcade-dark": "#8A7BC4",
+          "calm-light": "#8E8E96",
+          "calm-dark": "#6A6A75"
+        },
+        "usage": "Control borders (inputs, secondary buttons, switches), 3:1 on bg and surface."
+      },
+      {
+        "name": "hairline",
+        "value": {
+          "arena-light": "#DEDCD6",
+          "arena-dark": "#34303F",
+          "felt-light": "#DCD4BF",
+          "felt-dark": "#22654C",
+          "arcade-light": "#E6DDF5",
+          "arcade-dark": "#3A2A70",
+          "calm-light": "#E7E7E4",
+          "calm-dark": "#26262C"
+        },
+        "usage": "Decorative dividers and panel outlines only, not control borders."
+      },
+      {
+        "name": "edge",
+        "value": {
+          "arena-light": "#17151F",
+          "arena-dark": "#000000",
+          "felt-light": "#12261D",
+          "felt-dark": "#071F17",
+          "arcade-light": "#1B1036",
+          "arcade-dark": "#0D0720",
+          "calm-light": "#8E8E96",
+          "calm-dark": "#6A6A75"
+        },
+        "usage": "Chunky ink outline on cards, primary buttons and avatars."
+      },
+      {
+        "name": "success",
+        "value": {
+          "arena-light": "#137A3A",
+          "arena-dark": "#4ADE80",
+          "felt-light": "#1F7A3D",
+          "felt-dark": "#8FE0A0",
+          "arcade-light": "#087F73",
+          "arcade-dark": "#2EE6D6",
+          "calm-light": "#15803D",
+          "calm-dark": "#4ADE80"
+        },
+        "usage": "Consensus ring and success icons; text on surface."
+      },
+      {
+        "name": "success-bg",
+        "value": {
+          "arena-light": "#DDF5E4",
+          "arena-dark": "#163322",
+          "felt-light": "#DDF0DF",
+          "felt-dark": "#1D5A3E",
+          "arcade-light": "#D3F7F2",
+          "arcade-dark": "#123F4A",
+          "calm-light": "#DCFCE7",
+          "calm-dark": "#14301F"
+        },
+        "usage": "Consensus and Voted badge fill."
+      },
+      {
+        "name": "success-fg",
+        "value": {
+          "arena-light": "#0E5A2B",
+          "arena-dark": "#86EFAC",
+          "felt-light": "#145A2B",
+          "felt-dark": "#C6F2D0",
+          "arcade-light": "#05564E",
+          "arcade-dark": "#7FF0E5",
+          "calm-light": "#166534",
+          "calm-dark": "#86EFAC"
+        },
+        "usage": "Text on success-bg."
+      },
+      {
+        "name": "warning",
+        "value": {
+          "arena-light": "#A84A06",
+          "arena-dark": "#FBBF24",
+          "felt-light": "#9A4A00",
+          "felt-dark": "#F2C14E",
+          "arcade-light": "#A3520A",
+          "arcade-dark": "#FFB03A",
+          "calm-light": "#B45309",
+          "calm-dark": "#F59E0B"
+        },
+        "usage": "Outlier ring, low timer; text on surface."
+      },
+      {
+        "name": "danger",
+        "value": {
+          "arena-light": "#C21F3A",
+          "arena-dark": "#FF8597",
+          "felt-light": "#B3261E",
+          "felt-dark": "#FF9A8F",
+          "arcade-light": "#C0174D",
+          "arcade-dark": "#FF7A99",
+          "calm-light": "#B91C1C",
+          "calm-dark": "#F87171"
+        },
+        "usage": "Destructive buttons, error text and invalid borders."
+      },
+      {
+        "name": "high-bg",
+        "value": {
+          "arena-light": "#FFE6CC",
+          "arena-dark": "#3D2610",
+          "felt-light": "#FBE1C8",
+          "felt-dark": "#5A3A12",
+          "arcade-light": "#FFE0EF",
+          "arcade-dark": "#4A1838",
+          "calm-light": "#FEF3C7",
+          "calm-dark": "#3A2A0C"
+        },
+        "usage": "High outlier badge and spotlight fill."
+      },
+      {
+        "name": "high-fg",
+        "value": {
+          "arena-light": "#7A3300",
+          "arena-dark": "#FDBA74",
+          "felt-light": "#7A3300",
+          "felt-dark": "#FFD3A8",
+          "arcade-light": "#8A0F4B",
+          "arcade-dark": "#FF9CCB",
+          "calm-light": "#92400E",
+          "calm-dark": "#FBBF24"
+        },
+        "usage": "Text on high-bg."
+      },
+      {
+        "name": "low-bg",
+        "value": {
+          "arena-light": "#DCE5FF",
+          "arena-dark": "#1A2444",
+          "felt-light": "#DCE6F5",
+          "felt-dark": "#173B57",
+          "arcade-light": "#D7F5F2",
+          "arcade-dark": "#10384A",
+          "calm-light": "#E0E7FF",
+          "calm-dark": "#1E2246"
+        },
+        "usage": "Low outlier badge and spotlight fill."
+      },
+      {
+        "name": "low-fg",
+        "value": {
+          "arena-light": "#1E3A8A",
+          "arena-dark": "#9DBDFF",
+          "felt-light": "#1E3A8A",
+          "felt-dark": "#B5D7FF",
+          "arcade-light": "#0B5C55",
+          "arcade-dark": "#7FF0E5",
+          "calm-light": "#3730A3",
+          "calm-dark": "#A5B4FC"
+        },
+        "usage": "Text on low-bg."
+      },
+      {
+        "name": "live-bg",
+        "value": {
+          "arena-light": "#E7E5FF",
+          "arena-dark": "#2A2650",
+          "felt-light": "#F3E3B0",
+          "felt-dark": "#4A4019",
+          "arcade-light": "#FFF1B8",
+          "arcade-dark": "#133B52",
+          "calm-light": "#EEF2FF",
+          "calm-dark": "#23224A"
+        },
+        "usage": "Voting now and Public badge fill."
+      },
+      {
+        "name": "live-fg",
+        "value": {
+          "arena-light": "#3227B5",
+          "arena-dark": "#C9C5FF",
+          "felt-light": "#5E4500",
+          "felt-dark": "#F5E3A6",
+          "arcade-light": "#5E4500",
+          "arcade-dark": "#8FF3EA",
+          "calm-light": "#4338CA",
+          "calm-dark": "#C7C6FF"
+        },
+        "usage": "Text on live-bg."
+      },
+      {
+        "name": "focus",
+        "value": {
+          "arena-light": "#4B3FE0",
+          "arena-dark": "#A9A2FF",
+          "felt-light": "#0F6B4A",
+          "felt-dark": "#F5F1E6",
+          "arcade-light": "#5B21D6",
+          "arcade-dark": "#2EE6D6",
+          "calm-light": "#4F46E5",
+          "calm-dark": "#A5A3FF"
+        },
+        "usage": "3 px focus ring, 3:1 on bg and surface."
+      },
+      {
+        "name": "card-face",
+        "value": {
+          "arena-light": "#FFFFFF",
+          "arena-dark": "#F2F0F7",
+          "felt-light": "#FFFFFF",
+          "felt-dark": "#FBF8F0",
+          "arcade-light": "#FFFFFF",
+          "arcade-dark": "#FFFFFF",
+          "calm-light": "#FFFFFF",
+          "calm-dark": "#1F1F24"
+        },
+        "usage": "Playing card face."
+      },
+      {
+        "name": "card-fg",
+        "value": {
+          "arena-light": "#17151F",
+          "arena-dark": "#17151F",
+          "felt-light": "#1B1B1B",
+          "felt-dark": "#1B1B1B",
+          "arcade-light": "#1B1036",
+          "arcade-dark": "#1B1036",
+          "calm-light": "#18181B",
+          "calm-dark": "#EDEDF0"
+        },
+        "usage": "Card value on card-face."
+      },
+      {
+        "name": "card-back",
+        "value": {
+          "arena-light": "#4B3FE0",
+          "arena-dark": "#5B50F0",
+          "felt-light": "#8C1F18",
+          "felt-dark": "#8C1F18",
+          "arcade-light": "#FF4FA3",
+          "arcade-dark": "#FF4FA3",
+          "calm-light": "#C7D2FE",
+          "calm-dark": "#2A2950"
+        },
+        "usage": "Face-down card back."
+      },
+      {
+        "name": "card-back-dot",
+        "value": {
+          "arena-light": "#FF4FA3",
+          "arena-dark": "#FF6FB5",
+          "felt-light": "#E2B84B",
+          "felt-dark": "#E2B84B",
+          "arcade-light": "#FFD23F",
+          "arcade-dark": "#FFD23F",
+          "calm-light": "#4F46E5",
+          "calm-dark": "#A5A3FF"
+        },
+        "usage": "Dot pattern on card-back; decoration only."
+      },
+      {
+        "name": "table",
+        "value": {
+          "arena-light": "#EEEDE8",
+          "arena-dark": "#272431",
+          "felt-light": "#DCE8DC",
+          "felt-dark": "#16603F",
+          "arcade-light": "#F1E8FF",
+          "arcade-dark": "#22144A",
+          "calm-light": "#F0F0EE",
+          "calm-dark": "#18181C"
+        },
+        "usage": "The table surface behind the seats."
+      }
+    ]
+  },
+  "type": {
+    "families": {
+      "fredoka": "\"Fredoka\", ui-rounded, system-ui, sans-serif",
+      "inter": "\"Inter\", system-ui, sans-serif",
+      "fraunces": "\"Fraunces\", Georgia, serif",
+      "nunito": "\"Nunito\", system-ui, sans-serif",
+      "jetbrains-mono": "\"JetBrains Mono\", ui-monospace, monospace"
+    },
+    "groups": [
+      {
+        "name": "Display",
+        "family": "fredoka",
+        "styles": [
+          {
+            "name": "display-xl",
+            "fontSize": "64px",
+            "lineHeight": "70px",
+            "fontWeight": 700
+          },
+          {
+            "name": "display-lg",
+            "fontSize": "44px",
+            "lineHeight": "48px",
+            "fontWeight": 600
+          },
+          {
+            "name": "display-md",
+            "fontSize": "32px",
+            "lineHeight": "36px",
+            "fontWeight": 600
+          },
+          {
+            "name": "display-sm",
+            "fontSize": "24px",
+            "lineHeight": "32px",
+            "fontWeight": 600
+          }
+        ]
+      },
+      {
+        "name": "Text",
+        "family": "inter",
+        "styles": [
+          {
+            "name": "title",
+            "fontSize": "20px",
+            "lineHeight": "26px",
+            "fontWeight": 600
+          },
+          {
+            "name": "body",
+            "fontSize": "16px",
+            "lineHeight": "24px",
+            "fontWeight": 400
+          },
+          {
+            "name": "small",
+            "fontSize": "14px",
+            "lineHeight": "21px",
+            "fontWeight": 500
+          },
+          {
+            "name": "eyebrow",
+            "fontSize": "12px",
+            "lineHeight": "18px",
+            "fontWeight": 700
+          }
+        ]
+      },
+      {
+        "name": "Numerals",
+        "family": "fredoka",
+        "styles": [
+          {
+            "name": "card-value",
+            "fontSize": "32px",
+            "lineHeight": "32px",
+            "fontWeight": 700
+          },
+          {
+            "name": "card-value-sm",
+            "fontSize": "20px",
+            "lineHeight": "20px",
+            "fontWeight": 700
+          }
+        ]
+      }
+    ]
+  },
+  "spacing": {
+    "tokens": [
+      {
+        "name": "space-1",
+        "value": "4px",
+        "usage": "Icon to label gap."
+      },
+      {
+        "name": "space-2",
+        "value": "8px",
+        "usage": "Chip and badge gaps, tight stacks."
+      },
+      {
+        "name": "space-3",
+        "value": "12px",
+        "usage": "Seat grid gap, list rows."
+      },
+      {
+        "name": "space-4",
+        "value": "16px",
+        "usage": "Default stack gap, phone padding."
+      },
+      {
+        "name": "space-5",
+        "value": "20px",
+        "usage": "Panel padding."
+      },
+      {
+        "name": "space-6",
+        "value": "24px",
+        "usage": "Page side padding, section gaps."
+      },
+      {
+        "name": "space-7",
+        "value": "32px",
+        "usage": "Space between page sections."
+      },
+      {
+        "name": "space-8",
+        "value": "48px",
+        "usage": "Hero spacing."
+      },
+      {
+        "name": "space-9",
+        "value": "64px",
+        "usage": "Landing section spacing."
+      }
+    ]
+  },
+  "radius": {
+    "tokens": [
+      {
+        "name": "radius-sm",
+        "value": "8px",
+        "usage": "Jira key tags, small marks."
+      },
+      {
+        "name": "radius-md",
+        "value": "12px",
+        "usage": "Buttons, inputs, list highlights."
+      },
+      {
+        "name": "radius-card",
+        "value": "14px",
+        "usage": "Playing cards."
+      },
+      {
+        "name": "radius-lg",
+        "value": "18px",
+        "usage": "Panels and seats."
+      },
+      {
+        "name": "radius-xl",
+        "value": "24px",
+        "usage": "Modals and feature panels."
+      },
+      {
+        "name": "radius-table",
+        "value": "32px",
+        "usage": "The table surface."
+      },
+      {
+        "name": "radius-pill",
+        "value": "999px",
+        "usage": "Badges and chips."
+      }
+    ]
+  },
+  "shadow": {
+    "tokens": [
+      {
+        "name": "shadow-hard",
+        "value": "0 0 0 3px #17151F, 5px 6px 0 3px #F2409A",
+        "css": "0 0 0 3px var(--edge), 5px 6px 0 3px var(--accent-2)",
+        "usage": "Chunky hard offset: cards, the table, feature panels. Colours follow edge and accent-2 per theme."
+      },
+      {
+        "name": "shadow-hard-sm",
+        "value": "0 0 0 2px #17151F, 3px 4px 0 2px #F2409A",
+        "css": "0 0 0 2px var(--edge), 3px 4px 0 2px var(--accent-2)",
+        "usage": "Small cards on seats, the logo."
+      },
+      {
+        "name": "shadow-pressed",
+        "value": "0 0 0 3px #17151F, 1px 2px 0 3px #F2409A",
+        "css": "0 0 0 3px var(--edge), 1px 2px 0 3px var(--accent-2)",
+        "usage": "Pressed state of a hard-shadow element."
+      },
+      {
+        "name": "shadow-button",
+        "value": "0 4px 0 #17151F",
+        "css": "0 4px 0 var(--edge)",
+        "usage": "Primary and pop buttons; drops to 1px when pressed."
+      },
+      {
+        "name": "shadow-soft",
+        "value": "0 1px 2px rgba(23,21,31,0.06), 0 8px 24px rgba(23,21,31,0.06)",
+        "css": "0 1px 2px rgba(23,21,31,.06), 0 8px 24px rgba(23,21,31,.06)",
+        "usage": "Quiet panels."
+      },
+      {
+        "name": "glow-consensus",
+        "value": "0 0 0 3px #17151F, 0 0 0 7px #137A3A, 0 0 28px 6px rgba(19,122,58,0.35)",
+        "css": "0 0 0 3px var(--edge), 0 0 0 7px var(--success), 0 0 28px 6px rgba(19,122,58,.35)",
+        "usage": "Cards in a consensus. Always with the Consensus badge."
+      }
+    ]
+  },
+  "themeFonts": {
+    "arena": {
+      "display": "fredoka",
+      "ui": "inter",
+      "num": "fredoka",
+      "googleFonts": "family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700",
+      "families": {
+        "display": "\"Fredoka\", ui-rounded, system-ui, sans-serif",
+        "ui": "\"Inter\", system-ui, sans-serif",
+        "num": "\"Fredoka\", ui-rounded, system-ui, sans-serif"
+      }
+    },
+    "felt": {
+      "display": "fraunces",
+      "ui": "inter",
+      "num": "fraunces",
+      "googleFonts": "family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700",
+      "families": {
+        "display": "\"Fraunces\", Georgia, serif",
+        "ui": "\"Inter\", system-ui, sans-serif",
+        "num": "\"Fraunces\", Georgia, serif"
+      }
+    },
+    "arcade": {
+      "display": "fredoka",
+      "ui": "nunito",
+      "num": "fredoka",
+      "googleFonts": "family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800",
+      "families": {
+        "display": "\"Fredoka\", ui-rounded, system-ui, sans-serif",
+        "ui": "\"Nunito\", system-ui, sans-serif",
+        "num": "\"Fredoka\", ui-rounded, system-ui, sans-serif"
+      }
+    },
+    "calm": {
+      "display": "inter",
+      "ui": "inter",
+      "num": "jetbrains-mono",
+      "googleFonts": "family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700",
+      "families": {
+        "display": "\"Inter\", system-ui, sans-serif",
+        "ui": "\"Inter\", system-ui, sans-serif",
+        "num": "\"JetBrains Mono\", ui-monospace, monospace"
+      }
+    }
+  },
+  "accentPresets": {
+    "apply": "data-accent on the same element as data-theme and data-mode",
+    "presets": {
+      "indigo": {
+        "light": {
+          "accent": "#4B3FE0",
+          "accent-hover": "#3D31C9",
+          "accent-fg": "#FFFFFF",
+          "focus": "#4B3FE0"
+        },
+        "dark": {
+          "accent": "#B8B3FF",
+          "accent-hover": "#CCC8FF",
+          "accent-fg": "#121018",
+          "focus": "#B8B3FF"
+        }
+      },
+      "pink": {
+        "light": {
+          "accent": "#B8185F",
+          "accent-hover": "#9A1250",
+          "accent-fg": "#FFFFFF",
+          "focus": "#B8185F"
+        },
+        "dark": {
+          "accent": "#FFA3CF",
+          "accent-hover": "#FFBDDC",
+          "accent-fg": "#121018",
+          "focus": "#FFA3CF"
+        }
+      },
+      "teal": {
+        "light": {
+          "accent": "#0B6E66",
+          "accent-hover": "#085A53",
+          "accent-fg": "#FFFFFF",
+          "focus": "#0B6E66"
+        },
+        "dark": {
+          "accent": "#5EEAD4",
+          "accent-hover": "#8FF2E2",
+          "accent-fg": "#121018",
+          "focus": "#5EEAD4"
+        }
+      },
+      "orange": {
+        "light": {
+          "accent": "#A6470A",
+          "accent-hover": "#8A3A06",
+          "accent-fg": "#FFFFFF",
+          "focus": "#A6470A"
+        },
+        "dark": {
+          "accent": "#FDBA74",
+          "accent-hover": "#FED0A0",
+          "accent-fg": "#121018",
+          "focus": "#FDBA74"
+        }
+      },
+      "green": {
+        "light": {
+          "accent": "#17703A",
+          "accent-hover": "#115A2E",
+          "accent-fg": "#FFFFFF",
+          "focus": "#17703A"
+        },
+        "dark": {
+          "accent": "#86EFAC",
+          "accent-hover": "#A7F3C0",
+          "accent-fg": "#121018",
+          "focus": "#86EFAC"
+        }
+      },
+      "blue": {
+        "light": {
+          "accent": "#1D5FCC",
+          "accent-hover": "#174DA8",
+          "accent-fg": "#FFFFFF",
+          "focus": "#1D5FCC"
+        },
+        "dark": {
+          "accent": "#93C5FD",
+          "accent-hover": "#B5D7FE",
+          "accent-fg": "#121018",
+          "focus": "#93C5FD"
+        }
+      }
+    }
+  }
+}

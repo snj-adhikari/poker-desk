@@ -1,0 +1,5 @@
+.list {
+  display: grid;
+  gap: var(--space-3);
+  inline-size: min(100%, 22rem);
+}

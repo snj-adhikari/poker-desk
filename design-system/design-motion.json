@@ -1,0 +1,295 @@
+{
+  "name": "Poker Arena motion",
+  "version": 1,
+  "durations": [
+    {
+      "name": "dur-fast",
+      "value": "120ms",
+      "usage": "Hover, press, anticipation dip."
+    },
+    {
+      "name": "dur-base",
+      "value": "180ms",
+      "usage": "Lifts, switches, panel changes."
+    },
+    {
+      "name": "dur-slow",
+      "value": "320ms",
+      "usage": "Squash on land."
+    },
+    {
+      "name": "dur-flip",
+      "value": "420ms",
+      "usage": "One card flip at reveal."
+    },
+    {
+      "name": "dur-throw",
+      "value": "900ms",
+      "usage": "Throwable arc, after reveal only."
+    },
+    {
+      "name": "dur-confetti",
+      "value": "1400ms",
+      "usage": "Consensus confetti, under 1.5 s, consensus only."
+    },
+    {
+      "name": "stagger",
+      "value": "60ms",
+      "usage": "Delay between seats when cards flip."
+    },
+    {
+      "name": "dur-crossfade",
+      "value": "150ms",
+      "usage": "Replaces all movement when reduced motion is on."
+    }
+  ],
+  "easings": [
+    {
+      "name": "ease-out",
+      "value": "cubic-bezier(.22,1,.36,1)",
+      "usage": "Settling, fades, panels."
+    },
+    {
+      "name": "ease-spring",
+      "value": "linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1)",
+      "usage": "Lift and pick overshoot, as linear() points."
+    },
+    {
+      "name": "ease-squash",
+      "value": "linear(0, 0.62 18%, 1.08 34%, 0.94 52%, 1.03 70%, 0.99 86%, 1)",
+      "usage": "Card landing squash and settle, as linear() points."
+    },
+    {
+      "name": "ease-in-out",
+      "value": "cubic-bezier(.65,0,.35,1)",
+      "usage": "Flip and loops."
+    }
+  ],
+  "rules": [
+    "Sound is off by default.",
+    "Confetti only on consensus, with the text Consensus as fallback.",
+    "Throwables only after the reveal.",
+    "prefers-reduced-motion: no transforms; 150 ms opacity crossfade instead."
+  ],
+  "properties": [
+    {
+      "name": "--lift",
+      "syntax": "<length>",
+      "inherits": false,
+      "initialValue": "0px",
+      "usage": "Card lift in the deck, animated by anticipation lift and card pick."
+    },
+    {
+      "name": "--squash",
+      "syntax": "<number>",
+      "inherits": false,
+      "initialValue": "1",
+      "usage": "Vertical scale on landing; scaleX is 2 - --squash."
+    },
+    {
+      "name": "--flip",
+      "syntax": "<angle>",
+      "inherits": false,
+      "initialValue": "0deg",
+      "usage": "Card rotateY at reveal: 180deg face down, 0deg face up."
+    },
+    {
+      "name": "--burst",
+      "syntax": "<number>",
+      "inherits": false,
+      "initialValue": "0",
+      "usage": "Confetti progress 0 to 1, driving translate, rotate and opacity."
+    },
+    {
+      "name": "--i",
+      "syntax": "<integer>",
+      "inherits": true,
+      "initialValue": "0",
+      "usage": "Seat or item index for the stagger, set inline as style=\"--i: 3\"."
+    }
+  ],
+  "motions": [
+    {
+      "name": "anticipation-lift",
+      "duration": 300,
+      "easing": "var(--ease-spring)",
+      "delay": "0ms",
+      "properties": [
+        "--lift",
+        "translate"
+      ],
+      "technique": "@property",
+      "trigger": "Pointer hover or keyboard focus on an unvoted card in the deck: a 120 ms dip of 2px, then a lift to -8px.",
+      "reducedMotion": {
+        "fallback": "none",
+        "endState": "Card stays in place; the focus ring and hover border show the state."
+      },
+      "keyframes": {
+        "0%": "--lift: 0px",
+        "40%": "--lift: 2px",
+        "100%": "--lift: -8px"
+      }
+    },
+    {
+      "name": "card-pick-squash",
+      "duration": 320,
+      "easing": "var(--ease-squash)",
+      "delay": "0ms",
+      "properties": [
+        "--lift",
+        "--squash",
+        "translate",
+        "scale"
+      ],
+      "technique": "@property",
+      "trigger": "The person picks a card (radio checked): lift to -20px, land with a squash, settle at -16px with an accent ring.",
+      "reducedMotion": {
+        "fallback": "150 ms opacity crossfade",
+        "endState": "Selected card fill (accent-2), accent ring and Selected label, no movement."
+      },
+      "keyframes": {
+        "0%": "--lift: -8px; --squash: 1",
+        "45%": "--lift: -20px; --squash: 1.06",
+        "75%": "--lift: -16px; --squash: 0.94",
+        "100%": "--lift: -16px; --squash: 1"
+      }
+    },
+    {
+      "name": "staggered-flip",
+      "duration": 420,
+      "easing": "var(--ease-in-out)",
+      "delay": "calc(var(--i) * var(--stagger))",
+      "properties": [
+        "--flip",
+        "rotate"
+      ],
+      "technique": "@property + view-transition",
+      "trigger": "Reveal, after the countdown: each seat's card flips from 180deg to 0deg, 60 ms apart by seat index; the table snapshot runs as a view transition.",
+      "reducedMotion": {
+        "fallback": "150 ms opacity crossfade, no stagger",
+        "endState": "Every card face up with its value."
+      },
+      "viewTransitionName": "reveal-table"
+    },
+    {
+      "name": "reveal-countdown",
+      "duration": 3000,
+      "easing": "var(--ease-out)",
+      "delay": "0ms",
+      "properties": [
+        "opacity",
+        "scale"
+      ],
+      "technique": "@starting-style",
+      "trigger": "Host presses Reveal: 3, 2, 1, each number entering from scale 1.4 and opacity 0 over 1000 ms; the timer announces once.",
+      "reducedMotion": {
+        "fallback": "Numbers swap with a 150 ms opacity crossfade, no scale",
+        "endState": "The cards are face up."
+      },
+      "perStep": 1000
+    },
+    {
+      "name": "consensus-confetti",
+      "duration": 1400,
+      "easing": "var(--ease-out)",
+      "delay": "calc(var(--i) * 20ms)",
+      "properties": [
+        "--burst",
+        "translate",
+        "rotate",
+        "opacity"
+      ],
+      "technique": "@property",
+      "trigger": "Only on consensus, once per round, under 1.5 s. Never on a split vote.",
+      "reducedMotion": {
+        "fallback": "none",
+        "endState": "Consensus badge and the glow-consensus ring, shown statically."
+      }
+    },
+    {
+      "name": "throwable-arc",
+      "duration": 900,
+      "easing": "cubic-bezier(.33,0,.67,1)",
+      "delay": "0ms",
+      "properties": [
+        "offset-distance",
+        "rotate"
+      ],
+      "technique": "offset-path",
+      "trigger": "Only after the reveal: a person throws an item at a seat; it travels along the arc and lands.",
+      "reducedMotion": {
+        "fallback": "none",
+        "endState": "The item appears at the target seat with a 150 ms fade."
+      },
+      "path": "path(\"M 0 0 Q 160 -140 320 0\")",
+      "offsetRotate": "auto 30deg"
+    },
+    {
+      "name": "toast-in-out",
+      "duration": 180,
+      "easing": "var(--ease-out)",
+      "delay": "0ms",
+      "properties": [
+        "opacity",
+        "translate",
+        "display"
+      ],
+      "technique": "@starting-style",
+      "trigger": "A toast is added (in, 180 ms from translate 0 16px) or dismissed (out, 150 ms, transition-behavior: allow-discrete).",
+      "reducedMotion": {
+        "fallback": "150 ms opacity only",
+        "endState": "Toast shown or gone."
+      },
+      "exitDuration": 150
+    },
+    {
+      "name": "modal-open",
+      "duration": 180,
+      "easing": "var(--ease-out)",
+      "delay": "0ms",
+      "properties": [
+        "opacity",
+        "scale",
+        "overlay"
+      ],
+      "technique": "@starting-style",
+      "trigger": "A modal opens: scale 0.96 to 1 and opacity 0 to 1; the backdrop fades.",
+      "reducedMotion": {
+        "fallback": "150 ms opacity only",
+        "endState": "Modal open, focus on its heading."
+      }
+    },
+    {
+      "name": "argue-panel-slide",
+      "duration": 320,
+      "easing": "var(--ease-out)",
+      "delay": "0ms",
+      "properties": [
+        "translate",
+        "opacity"
+      ],
+      "technique": "@starting-style",
+      "trigger": "After the reveal, opening the argue panel: translate 100% 0 to 0.",
+      "reducedMotion": {
+        "fallback": "150 ms opacity only",
+        "endState": "Panel open, focus on its heading; Esc returns focus."
+      }
+    },
+    {
+      "name": "page-transition",
+      "duration": 260,
+      "easing": "var(--ease-out)",
+      "delay": "0ms",
+      "properties": [
+        "opacity",
+        "translate"
+      ],
+      "technique": "view-transition",
+      "trigger": "Navigating lobby to room and back: @view-transition { navigation: auto } with a root crossfade and a 12px slide.",
+      "reducedMotion": {
+        "fallback": "150 ms root crossfade, no slide",
+        "endState": "The new page."
+      }
+    }
+  ]
+}
