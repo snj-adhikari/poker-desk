@@ -1,0 +1,12 @@
+<!-- @dsCard group="Room" height=310 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Modal</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { height: 300 } }, h(PA.Modal, { open: true, inline: true, title: 'End this room?', onClose: function () {}, footer: [h(PA.Button, { key: 'c', variant: 'secondary' }, 'Keep it open'), h(PA.Button, { key: 'e', variant: 'danger' }, 'End room')] }, 'Everyone is sent back to the lobby. Round history stays in the room log.')));
+</script>
+</body>
+</html>

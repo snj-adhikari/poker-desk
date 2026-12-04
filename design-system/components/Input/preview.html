@@ -1,0 +1,12 @@
+<!-- @dsCard group="Forms" height=150 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Input</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 } }, h(PA.Input, { label: 'Room name', hint: 'Guests see this on the invite.', placeholder: 'Sprint 14 planning' }), h(PA.Input, { label: 'Your name', error: 'Add a name so others know who voted.' })));
+</script>
+</body>
+</html>

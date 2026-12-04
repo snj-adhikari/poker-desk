@@ -1,0 +1,12 @@
+<!-- @dsCard group="Foundations" height=140 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ArenaRoot</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { theme: 'felt', mode: 'dark', style: { padding: 24 } }, h('p', { style: { marginBottom: 12 } }, 'Felt, dark mode. Everything inside follows the root.'), h('div', { style: { display: 'flex', gap: 12 } }, h(PA.Button, null, 'Start round'), h(PA.Badge, { tone: 'live' }))));
+</script>
+</body>
+</html>

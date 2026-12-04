@@ -1,0 +1,12 @@
+<!-- @dsCard group="Table" height=112 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Avatar</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'flex', gap: 16, alignItems: 'center' } }, ['xs', 'sm', 'md', 'lg', 'xl'].map(function (s, i) { return h(PA.Avatar, { key: s, seed: 'guest-' + i, size: s }); }), ['Mia', 'Theo', 'Ari', 'Jun'].map(function (n) { return h(PA.Avatar, { key: n, seed: n, name: n, size: 'lg' }); })));
+</script>
+</body>
+</html>

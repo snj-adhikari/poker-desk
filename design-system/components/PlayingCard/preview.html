@@ -1,0 +1,12 @@
+<!-- @dsCard group="Table" height=190 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>PlayingCard</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: '16px 16px 28px', display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-end' } }, ['face-down', 'default', 'hover', 'selected', 'focus', 'voted', 'revealed', 'consensus', 'high', 'low'].map(function (s, i) { return h('div', { key: s, style: { display: 'grid', justifyItems: 'center', gap: 18 } }, h(PA.PlayingCard, { state: s, value: s === 'high' ? '13' : s === 'low' ? '1' : '5', index: i }), h('span', { style: { fontSize: 12, color: 'var(--muted)' } }, s)); })));
+</script>
+</body>
+</html>

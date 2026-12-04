@@ -1,0 +1,12 @@
+<!-- @dsCard group="Table" height=190 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Seat</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'flex', gap: 8, flexWrap: 'wrap', background: 'var(--table)' } }, h(PA.Seat, { name: 'Mia', state: 'idle', host: true, index: 0 }), h(PA.Seat, { name: 'Theo', state: 'thinking', index: 1 }), h(PA.Seat, { name: 'Sam', state: 'voted', you: true, index: 2 }), h(PA.Seat, { name: 'Jun', state: 'away', index: 3 }), h(PA.Seat, { name: 'Lola', state: 'revealed', value: '5', index: 4 }), h(PA.Seat, { name: 'Rafi', state: 'revealed', value: '13', result: 'high', index: 5 }), h(PA.Seat, { name: 'Zane', state: 'revealed', value: '1', result: 'low', index: 6 }), h(PA.Seat, { name: 'Ari', state: 'revealed', value: '3', result: 'consensus', index: 7 })));
+</script>
+</body>
+</html>

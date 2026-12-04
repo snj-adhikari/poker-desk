@@ -1,0 +1,24 @@
+import Link from "next/link"
+import { AccentPicker, ThemePicker } from "./AppearancePicker"
+import { ModeToggle } from "./ModeToggle"
+import styles from "./NavBar.module.css"
+
+export function NavBar() {
+  return (
+    <header className={styles.bar}>
+      <Link href="/" className={styles.brand}>
+        Poker Arena
+      </Link>
+      <nav aria-label="Main" className={styles.links}>
+        <Link href="/design-system" className={styles.link}>
+          Design system
+        </Link>
+      </nav>
+      <div className={styles.controls}>
+        <ThemePicker />
+        <AccentPicker />
+        <ModeToggle />
+      </div>
+    </header>
+  )
+}
