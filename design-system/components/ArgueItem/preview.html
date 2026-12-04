@@ -1,0 +1,12 @@
+<!-- @dsCard group="Room" height=230 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ArgueItem</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'grid', gap: 12 } }, h(PA.ArgueItem, { name: 'Rafi', value: '13', outlier: 'high', reason: 'The export touches three services and we have no CSV helper yet.', index: 0 }), h(PA.ArgueItem, { name: 'Zane', value: '1', outlier: 'low', reason: 'We can reuse the report job; it is a new column set.', index: 1 })));
+</script>
+</body>
+</html>

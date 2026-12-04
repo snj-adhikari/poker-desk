@@ -3,3 +3,5 @@ node_modules
 pnpm-lock.yaml
 .claude/skills/**
 drizzle/meta
+styles/tokens.css
+design-system/

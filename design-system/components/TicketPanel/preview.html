@@ -1,0 +1,12 @@
+<!-- @dsCard group="Room" height=190 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>TicketPanel</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16 } }, h(PA.TicketPanel, { ticketKey: 'PA-101', href: '#', title: 'Let guests export their trip history as CSV', description: 'Adds an Export button to the trips page with a date range filter. Reuses the nightly export job.', status: 'Voting now' })));
+</script>
+</body>
+</html>

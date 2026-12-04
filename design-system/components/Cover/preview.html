@@ -1,0 +1,55 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Poker Arena</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--bg); color:var(--text); font-family:var(--font-ui); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:640px; height:288px; }
+  .back { fill:var(--card-back); stroke:var(--edge); stroke-width:3; }
+  .dot { fill:var(--card-back-dot); }
+  .pick { fill:var(--accent-2); stroke:var(--edge); stroke-width:3; }
+  .pop { fill:var(--accent); stroke:var(--edge); stroke-width:3; }
+  .ok { fill:var(--success-bg); stroke:var(--edge); stroke-width:2; }
+  .ink { fill:var(--accent-2-fg); font-family:var(--font-num); font-weight:700; }
+  .words { position:absolute; left:var(--space-6); right:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-family:var(--font-display); font-size:88px; line-height:.9; font-weight:700; letter-spacing:-.01em; color:var(--text); }
+  .tag { margin:var(--space-2) 0 0 4px; font-size:16px; line-height:24px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 640 288" width="640" height="288">
+<!--
+  blocks      card-back 144x240 bled off the top (the face-down card, largest) . accent-2 144x184 (the picked card, value 3) . accent 304x216 bleeding off the right (the table) . success-bg 64x24 once (consensus)
+  arrangement a hand of three: face-down slab, picked card, then the table, bottoms on one line space-6 above the edge, space-4 gutters
+  pattern     card-back-dot dots at a 24 pitch on the face-down card, from the card back in the system
+  scales      sides in space-2 multiples; gutters space-4; corners radius-card 14; the badge radius-pill; strokes the 3px edge
+-->
+<rect class="back" x="16" y="-16" width="144" height="240" rx="14"/>
+<circle class="dot" cx="40" cy="24" r="4"/><circle class="dot" cx="64" cy="24" r="4"/><circle class="dot" cx="88" cy="24" r="4"/><circle class="dot" cx="112" cy="24" r="4"/><circle class="dot" cx="136" cy="24" r="4"/>
+<circle class="dot" cx="52" cy="48" r="4"/><circle class="dot" cx="76" cy="48" r="4"/><circle class="dot" cx="100" cy="48" r="4"/><circle class="dot" cx="124" cy="48" r="4"/>
+<circle class="dot" cx="40" cy="72" r="4"/><circle class="dot" cx="64" cy="72" r="4"/><circle class="dot" cx="88" cy="72" r="4"/><circle class="dot" cx="112" cy="72" r="4"/><circle class="dot" cx="136" cy="72" r="4"/>
+<circle class="dot" cx="52" cy="96" r="4"/><circle class="dot" cx="76" cy="96" r="4"/><circle class="dot" cx="100" cy="96" r="4"/><circle class="dot" cx="124" cy="96" r="4"/>
+<circle class="dot" cx="40" cy="120" r="4"/><circle class="dot" cx="64" cy="120" r="4"/><circle class="dot" cx="88" cy="120" r="4"/><circle class="dot" cx="112" cy="120" r="4"/><circle class="dot" cx="136" cy="120" r="4"/>
+<circle class="dot" cx="52" cy="144" r="4"/><circle class="dot" cx="76" cy="144" r="4"/><circle class="dot" cx="100" cy="144" r="4"/><circle class="dot" cx="124" cy="144" r="4"/>
+<circle class="dot" cx="40" cy="168" r="4"/><circle class="dot" cx="64" cy="168" r="4"/><circle class="dot" cx="88" cy="168" r="4"/><circle class="dot" cx="112" cy="168" r="4"/><circle class="dot" cx="136" cy="168" r="4"/>
+<circle class="dot" cx="52" cy="192" r="4"/><circle class="dot" cx="76" cy="192" r="4"/><circle class="dot" cx="100" cy="192" r="4"/><circle class="dot" cx="124" cy="192" r="4"/>
+<rect class="pick" x="176" y="80" width="144" height="184" rx="14"/>
+<text class="ink" x="248" y="200" font-size="88" text-anchor="middle">3</text>
+<rect class="pop" x="336" y="48" width="320" height="216" rx="14"/>
+<rect class="ok" x="352" y="224" width="64" height="24" rx="12"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Poker Arena</h1>
+<p class="tag">Pick a card. Find the number. Have fun doing it.</p>
+</div>
+</div>
+</body>
+</html>

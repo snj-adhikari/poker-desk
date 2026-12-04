@@ -1,0 +1,12 @@
+<!-- @dsCard group="Status" height=72 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Badge</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'flex', gap: 8, flexWrap: 'wrap' } }, h(PA.Badge, null, 'Draft'), h(PA.Badge, { tone: 'success' }, 'Voted'), h(PA.Badge, { tone: 'warning' }, 'Split vote'), h(PA.Badge, { tone: 'danger' }, 'Offline'), h(PA.Badge, { tone: 'live' }), h(PA.Badge, { tone: 'invite-only' }), h(PA.Badge, { tone: 'public' }), h(PA.Badge, { tone: 'high' }), h(PA.Badge, { tone: 'low' })));
+</script>
+</body>
+</html>

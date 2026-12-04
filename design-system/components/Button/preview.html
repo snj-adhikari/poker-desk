@@ -1,0 +1,12 @@
+<!-- @dsCard group="Actions" height=140 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Button</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'grid', gap: 16 } }, h('div', { style: { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' } }, h(PA.Button, null, 'Reveal cards'), h(PA.Button, { variant: 'secondary' }, 'Invite'), h(PA.Button, { variant: 'ghost' }, 'Skip'), h(PA.Button, { variant: 'danger' }, 'End room'), h(PA.Button, { disabled: true }, 'Disabled')), h('div', { style: { display: 'flex', gap: 12, alignItems: 'center' } }, h(PA.Button, { size: 'sm' }, 'Small'), h(PA.Button, { size: 'md' }, 'Medium'), h(PA.Button, { size: 'lg' }, 'Large'), h(PA.Button, { variant: 'secondary', icon: h(PA.Icon, { name: 'x' }), 'aria-label': 'Close' }), h(PA.Button, { variant: 'secondary', href: '#' }, 'Link button'))));
+</script>
+</body>
+</html>

@@ -1,0 +1,341 @@
+"use client"
+
+import { useState } from "react"
+import { Button } from "@/components/ui/Button"
+import { Input } from "@/components/ui/Input"
+import { Badge } from "@/components/ui/Badge"
+import { Avatar } from "@/components/ui/Avatar"
+import { Modal } from "@/components/ui/Modal"
+import { ModeToggle } from "@/components/ui/ModeToggle"
+import { toast } from "@/components/ui/Toast"
+import styles from "./page.module.css"
+
+const THEMES = ["arena", "felt", "arcade", "calm"] as const
+const ACCENTS = [
+  "default",
+  "indigo",
+  "pink",
+  "teal",
+  "orange",
+  "green",
+  "blue",
+] as const
+
+type Theme = (typeof THEMES)[number]
+type Accent = (typeof ACCENTS)[number]
+
+const COLOR_TOKENS = [
+  "--bg",
+  "--surface",
+  "--surface-2",
+  "--text",
+  "--muted",
+  "--accent",
+  "--accent-hover",
+  "--accent-fg",
+  "--accent-2",
+  "--accent-2-fg",
+  "--border",
+  "--hairline",
+  "--edge",
+  "--focus",
+  "--success",
+  "--success-bg",
+  "--success-fg",
+  "--warning",
+  "--danger",
+  "--high-bg",
+  "--high-fg",
+  "--low-bg",
+  "--low-fg",
+  "--live-bg",
+  "--live-fg",
+]
+
+const RADII = [
+  "--radius-sm",
+  "--radius-md",
+  "--radius-card",
+  "--radius-lg",
+  "--radius-xl",
+  "--radius-pill",
+]
+
+const SHADOWS = [
+  "--shadow-hard",
+  "--shadow-hard-sm",
+  "--shadow-pressed",
+  "--shadow-button",
+  "--shadow-soft",
+]
+
+const SPACES = [
+  "--space-1",
+  "--space-2",
+  "--space-3",
+  "--space-4",
+  "--space-5",
+  "--space-6",
+  "--space-7",
+  "--space-8",
+  "--space-9",
+]
+
+export function DevUiShell() {
+  const [theme, setTheme] = useState<Theme>("arena")
+  const [accent, setAccent] = useState<Accent>("default")
+  const [modalOpen, setModalOpen] = useState(false)
+
+  const wrapperAttrs: Record<string, string> = { "data-theme": theme }
+  if (accent !== "default") wrapperAttrs["data-accent"] = accent
+
+  return (
+    <div className={styles.wrapper} {...wrapperAttrs}>
+      <header className={styles.header}>
+        <h1 className={styles.heading}>Design system</h1>
+        <div className={styles.controls}>
+          <div className={styles.controlGroup}>
+            <span className={styles.controlLabel} id="theme-label">
+              Theme
+            </span>
+            <div
+              className={styles.pills}
+              role="group"
+              aria-labelledby="theme-label"
+            >
+              {THEMES.map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => setTheme(t)}
+                  aria-pressed={theme === t}
+                  aria-label={`Theme: ${t}`}
+                  className={styles.pill}
+                  data-active={theme === t ? "" : undefined}
+                >
+                  {t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.controlGroup}>
+            <span className={styles.controlLabel} id="accent-label">
+              Accent
+            </span>
+            <div
+              className={styles.pills}
+              role="group"
+              aria-labelledby="accent-label"
+            >
+              {ACCENTS.map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => setAccent(a)}
+                  aria-pressed={accent === a}
+                  aria-label={`Accent: ${a}`}
+                  className={styles.pill}
+                  data-active={accent === a ? "" : undefined}
+                >
+                  {a}
+                </button>
+              ))}
+            </div>
+          </div>
+          <ModeToggle />
+        </div>
+      </header>
+
+      <main className={styles.main}>
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Colours</h2>
+          <div className={styles.swatches}>
+            {COLOR_TOKENS.map((token) => (
+              <div key={token} className={styles.swatch}>
+                <span
+                  className={styles.swatchColor}
+                  style={{ background: `var(${token})` }}
+                />
+                <span className={styles.swatchName}>{token}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Radius</h2>
+          <div className={styles.row}>
+            {RADII.map((r) => (
+              <div
+                key={r}
+                className={styles.radiusBox}
+                style={{ borderRadius: `var(${r})` }}
+              >
+                <span className={styles.swatchName}>{r}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Shadows</h2>
+          <div className={styles.row}>
+            {SHADOWS.map((s) => (
+              <div
+                key={s}
+                className={styles.shadowBox}
+                style={{ boxShadow: `var(${s})` }}
+              >
+                <span className={styles.swatchName}>{s}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Spacing</h2>
+          <div className={styles.spacingRow}>
+            {SPACES.map((sp) => (
+              <div key={sp} className={styles.spacingItem}>
+                <div
+                  className={styles.spacingBar}
+                  style={{ width: `var(${sp})`, height: `var(${sp})` }}
+                />
+                <span className={styles.swatchName}>{sp}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Button</h2>
+          <div className={styles.componentRow}>
+            {(["primary", "secondary", "ghost", "danger"] as const).map(
+              (variant) =>
+                (["sm", "md", "lg"] as const).map((size) => (
+                  <Button
+                    key={`${variant}-${size}`}
+                    variant={variant}
+                    size={size}
+                  >
+                    {variant} {size}
+                  </Button>
+                )),
+            )}
+            <Button variant="primary" disabled>
+              Disabled
+            </Button>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Input</h2>
+          <div className={styles.componentCol}>
+            <Input
+              label="Room name"
+              hint="Guests see this"
+              placeholder="Daily standup"
+            />
+            <Input label="Your name" error="Name is required" defaultValue="" />
+            <Input label="Disabled" disabled defaultValue="Cannot edit" />
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Badge</h2>
+          <div className={styles.componentRow}>
+            {(
+              [
+                "neutral",
+                "success",
+                "warning",
+                "danger",
+                "live",
+                "invite-only",
+                "public",
+                "high",
+                "low",
+              ] as const
+            ).map((tone) => (
+              <Badge key={tone} tone={tone} />
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Avatar</h2>
+          <div className={styles.componentRow}>
+            {(["xs", "sm", "md", "lg", "xl"] as const).map((size) => (
+              <Avatar
+                key={size}
+                seed="crystal"
+                name={`Crystal (${size})`}
+                size={size}
+              />
+            ))}
+            <Avatar seed="sanjay" name="Sanjay" size="md" />
+            <Avatar seed="theo" name="Theo" size="md" />
+            <Avatar seed="mika" name="Mika" size="md" />
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Modal</h2>
+          <div className={styles.componentCol}>
+            <Button onClick={() => setModalOpen(true)}>Open modal</Button>
+            <Modal
+              open={modalOpen}
+              title="End this room?"
+              onClose={() => setModalOpen(false)}
+              footer={
+                <>
+                  <Button variant="ghost" onClick={() => setModalOpen(false)}>
+                    Cancel
+                  </Button>
+                  <Button variant="danger" onClick={() => setModalOpen(false)}>
+                    End room
+                  </Button>
+                </>
+              }
+            >
+              All votes will be cleared and the room will close. This cannot be
+              undone.
+            </Modal>
+            <div style={{ marginTop: "var(--space-4)" }}>
+              <Modal open={true} title="Inline preview" inline>
+                This renders in flow, without the fixed overlay.
+              </Modal>
+            </div>
+          </div>
+        </section>
+
+        <section className={styles.section}>
+          <h2 className={styles.sectionHeading}>Toast</h2>
+          <div className={styles.componentRow}>
+            <Button variant="secondary" onClick={() => toast("Default toast")}>
+              Default
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => toast.success("Invite link copied")}
+            >
+              Success
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => toast.warning("Connection unstable")}
+            >
+              Warning
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => toast.error("Failed to save")}
+            >
+              Error
+            </Button>
+          </div>
+        </section>
+      </main>
+    </div>
+  )
+}

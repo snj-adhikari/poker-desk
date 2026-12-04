@@ -1,26 +1,37 @@
 import type { Metadata } from "next"
-import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-})
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-})
+import { ThemeProvider } from "@/components/theme-provider"
+import { NavBar } from "@/components/ui/NavBar"
+import { Toaster } from "@/components/ui/Toast"
+import { appearanceScript } from "@/lib/appearance"
 
 export const metadata: Metadata = {
   title: "Poker Arena",
-  description: "Poker Arena",
+  description: "Planning poker that feels like a game.",
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode
+}) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
-      <body>{children}</body>
+    <html
+      lang="en"
+      data-theme="arena"
+      data-accent="default"
+      suppressHydrationWarning
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
+      </head>
+      <body>
+        <ThemeProvider>
+          <NavBar />
+          {children}
+          <Toaster />
+        </ThemeProvider>
+      </body>
     </html>
   )
 }

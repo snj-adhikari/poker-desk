@@ -1,28 +1,81 @@
-:root {
-  --background: #fff;
-  --foreground: #171717;
-}
+@import url("../styles/tokens.css");
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer reset, base, components, utilities;
+
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    display: block;
   }
 }
 
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: var(--body-size);
+    line-height: var(--body-lh);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100dvh;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-display);
+    line-height: 1.2;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @supports (text-wrap: pretty) {
+    p,
+    li {
+      text-wrap: pretty;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: var(--dur-crossfade);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    ::view-transition-group(*) {
+      animation-duration: var(--dur-crossfade);
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: var(--dur-crossfade) linear both fade;
+    }
+  }
 }
 
-@layer probe {
-  main {
-    color: light-dark(#171717, #ededed);
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
 
-    & h1 {
-      letter-spacing: -0.02em;
-    }
+  to {
+    opacity: 1;
   }
 }

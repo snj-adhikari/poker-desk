@@ -1,0 +1,22 @@
+.hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-5);
+  padding: clamp(var(--space-7), 10vw, 8rem) var(--space-5);
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 8vw, 4.5rem);
+  line-height: 1;
+}
+
+.lede {
+  max-inline-size: 36rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+  text-wrap: balance;
+}
