@@ -1,0 +1,134 @@
+import "server-only"
+
+import { and, asc, count, eq, exists, or } from "drizzle-orm"
+
+import { db } from "@/lib/db/client"
+import {
+  pokerTable,
+  space,
+  spaceMember,
+  tableInvite,
+  ticket,
+  user,
+} from "@/lib/db/schema"
+
+export async function listMySpaces(userId: string) {
+  const memberCount = db
+    .select({ spaceId: spaceMember.spaceId, n: count().as("n") })
+    .from(spaceMember)
+    .groupBy(spaceMember.spaceId)
+    .as("member_count")
+
+  return db
+    .select({
+      id: space.id,
+      name: space.name,
+      slug: space.slug,
+      role: spaceMember.role,
+      memberCount: memberCount.n,
+    })
+    .from(spaceMember)
+    .innerJoin(space, eq(space.id, spaceMember.spaceId))
+    .innerJoin(memberCount, eq(memberCount.spaceId, space.id))
+    .where(eq(spaceMember.userId, userId))
+    .orderBy(asc(space.name))
+}
+
+export async function getSpaceBySlug(slug: string, userId: string) {
+  const [row] = await db
+    .select({ space, role: spaceMember.role })
+    .from(space)
+    .innerJoin(
+      spaceMember,
+      and(eq(spaceMember.spaceId, space.id), eq(spaceMember.userId, userId)),
+    )
+    .where(eq(space.slug, slug))
+    .limit(1)
+  return row ? { ...row.space, role: row.role } : null
+}
+
+export async function listMembers(spaceId: string) {
+  return db
+    .select({
+      userId: user.id,
+      name: user.name,
+      image: user.image,
+      avatarSeed: user.avatarSeed,
+      avatarStyle: user.avatarStyle,
+      role: spaceMember.role,
+    })
+    .from(spaceMember)
+    .innerJoin(user, eq(user.id, spaceMember.userId))
+    .where(eq(spaceMember.spaceId, spaceId))
+    .orderBy(asc(spaceMember.role), asc(user.name))
+}
+
+export async function listTables(
+  spaceId: string,
+  userId: string,
+  tableId?: string,
+) {
+  const membership = (adminOnly: boolean) =>
+    exists(
+      db
+        .select()
+        .from(spaceMember)
+        .where(
+          and(
+            eq(spaceMember.spaceId, spaceId),
+            eq(spaceMember.userId, userId),
+            adminOnly ? eq(spaceMember.role, "admin") : undefined,
+          ),
+        ),
+    )
+
+  return db
+    .select({
+      id: pokerTable.id,
+      name: pokerTable.name,
+      kind: pokerTable.kind,
+      status: pokerTable.status,
+      visibility: pokerTable.visibility,
+      dealerId: pokerTable.dealerId,
+    })
+    .from(pokerTable)
+    .where(
+      and(
+        eq(pokerTable.spaceId, spaceId),
+        tableId ? eq(pokerTable.id, tableId) : undefined,
+        membership(false),
+        or(
+          membership(true),
+          eq(pokerTable.visibility, "public"),
+          eq(pokerTable.dealerId, userId),
+          exists(
+            db
+              .select()
+              .from(tableInvite)
+              .where(
+                and(
+                  eq(tableInvite.tableId, pokerTable.id),
+                  eq(tableInvite.userId, userId),
+                ),
+              ),
+          ),
+        ),
+      ),
+    )
+    .orderBy(asc(pokerTable.createdAt))
+}
+
+export async function getTable(slug: string, tableId: string, userId: string) {
+  const found = await getSpaceBySlug(slug, userId)
+  if (!found) return null
+  const [table] = await listTables(found.id, userId, tableId)
+  return table ? { space: found, table } : null
+}
+
+export async function listTickets(tableId: string) {
+  return db
+    .select()
+    .from(ticket)
+    .where(eq(ticket.tableId, tableId))
+    .orderBy(asc(ticket.order))
+}
