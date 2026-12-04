@@ -10,7 +10,7 @@ import { Seat } from "@/components/ui/Seat"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import { Timer } from "@/components/ui/Timer"
 import { toast } from "@/components/ui/Toast"
-import { argueReasons, ME, scriptedVotes } from "@/lib/mock"
+import { argueReasons, scriptedVotes } from "@/lib/mock"
 import { initialTable, summarise, tableReducer } from "@/lib/table"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import styles from "./table.module.css"
@@ -20,9 +20,18 @@ interface Props {
   table: Table
   members: Member[]
   tickets: Ticket[]
+  currentUserId: string
+  demo?: boolean
 }
 
-export function LiveTable({ space, table, members, tickets }: Props) {
+export function LiveTable({
+  space,
+  table,
+  members,
+  tickets,
+  currentUserId: ME,
+  demo,
+}: Props) {
   const [state, dispatch] = useReducer(
     tableReducer,
     tickets.length,
@@ -45,7 +54,7 @@ export function LiveTable({ space, table, members, tickets }: Props) {
 
   useEffect(() => {
     if (state.phase !== "voting") return
-    const script = scriptedVotes[ticket.id] ?? []
+    const script = (demo && scriptedVotes[ticket.id]) || []
     const votes = script[Math.min(state.round, script.length) - 1] ?? {}
     // ponytail: scripted timers stand in for realtime votes until presence exists
     const timers = Object.entries(votes).map(([userId, value], i) =>
@@ -55,7 +64,7 @@ export function LiveTable({ space, table, members, tickets }: Props) {
       ),
     )
     return () => timers.forEach(clearTimeout)
-  }, [state.phase, state.round, ticket.id])
+  }, [demo, state.phase, state.round, ticket.id])
 
   useEffect(() => {
     if (state.phase !== "arguing") return
@@ -231,7 +240,7 @@ export function LiveTable({ space, table, members, tickets }: Props) {
                 seed={member(id)?.avatarSeed}
                 value={state.votes[id]}
                 outlier={outlier}
-                reason={argueReasons[id] ?? "No reason posted yet."}
+                reason={(demo && argueReasons[id]) || "No reason posted yet."}
                 index={i}
               />
             ))}
