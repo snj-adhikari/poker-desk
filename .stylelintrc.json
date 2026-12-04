@@ -2,6 +2,7 @@
   "extends": ["stylelint-config-standard"],
   "ignoreFiles": [
     ".next/**",
+    "out-design/**",
     "playwright-report/**",
     "test-results/**",
     "styles/tokens.css",

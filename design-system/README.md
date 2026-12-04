@@ -2,7 +2,7 @@
 
 - Design System artifact: https://claude.ai/artifact/DRsrhNRBmoWxZp8EvS5CLp
 - Canvas: https://claude.ai/artifact/6BFcAG61pys8t6zrLMYT4W
-- Site: https://poker-arena-design.pages.dev (`index.html` gallery; Cloudflare Pages serves this folder from `main`, no build step)
+- Site: https://poker-arena-design.pages.dev (a static export of the app's `/design-system` page with this folder's files alongside; Cloudflare Pages runs `pnpm build:design` and serves `out-design/`)
 - Tokens: [tokens.json](tokens.json) (source), [design-tokens.css](design-tokens.css) (CSS, copied unchanged to `styles/tokens.css`), [design-tokens.json](design-tokens.json)
 - Motion: [design-motion.json](design-motion.json)
 - Components: [components.md](components.md), [components/](components/) (`bundle.css`, `bundle.js`, `index.d.ts`, a README and `preview.html` per component)

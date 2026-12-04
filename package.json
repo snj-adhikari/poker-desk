@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:design": "DESIGN_EXPORT=1 next build && cp -R design-system/. out-design/",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . && pnpm lint:css",
