@@ -17,9 +17,6 @@ export default function Home() {
         Try the demo table
       </Button>
       <SignInButtons />
-      <Button href="/design-system" variant="ghost">
-        See the design system
-      </Button>
     </main>
   )
 }
