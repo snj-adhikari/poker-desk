@@ -1,9 +1,11 @@
 import type { Metadata } from "next"
+import { Suspense } from "react"
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { NavBar } from "@/components/ui/NavBar"
 import { Toaster } from "@/components/ui/Toast"
 import { appearanceScript } from "@/lib/appearance"
+import { NavAccount } from "./_components/NavAccount"
 
 export const metadata: Metadata = {
   title: "Poker Arena",
@@ -27,7 +29,13 @@ export default function RootLayout({
       </head>
       <body>
         <ThemeProvider>
-          <NavBar />
+          <NavBar
+            account={
+              <Suspense>
+                <NavAccount />
+              </Suspense>
+            }
+          />
           {children}
           <Toaster />
         </ThemeProvider>

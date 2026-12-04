@@ -1,10 +1,13 @@
 import { test, expect } from "@playwright/test"
 
-test("landing shows the title and sign-in buttons", async ({ page }) => {
+test("landing shows the title and a sign-in entry", async ({ page }) => {
   await page.goto("/")
   await expect(page.getByRole("heading", { name: "Poker Arena" })).toBeVisible()
   await expect(
-    page.getByRole("button", { name: "Continue with Google" }),
+    page
+      .getByRole("main")
+      .getByText(/^(Sign in|Continue with .+)$/)
+      .first(),
   ).toBeVisible()
 })
 

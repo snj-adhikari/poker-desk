@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
+import { configuredProviders } from "@/lib/auth"
 import { demoTableHref } from "@/lib/mock"
 import { SignInButtons } from "./_components/SignInButtons"
 import styles from "./page.module.css"
@@ -16,7 +17,7 @@ export default function Home() {
       <Button href={demoTableHref} size="lg">
         Try the demo table
       </Button>
-      <SignInButtons />
+      <SignInButtons providers={configuredProviders} />
     </main>
   )
 }

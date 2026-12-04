@@ -1,0 +1,12 @@
+.account {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.name {
+  max-inline-size: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
