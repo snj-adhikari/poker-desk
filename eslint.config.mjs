@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     ".next/**",
     "out/**",
+    "out-design/**",
     "build/**",
     "next-env.d.ts",
     "playwright-report/**",

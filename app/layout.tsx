@@ -1,10 +1,8 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import "./globals.css"
-import { ThemeProvider } from "@/components/theme-provider"
 import { NavBar } from "@/components/ui/NavBar"
-import { Toaster } from "@/components/ui/Toast"
-import { appearanceScript } from "@/lib/appearance"
+import { AppDocument } from "./_components/AppDocument"
 import { NavAccount } from "./_components/NavAccount"
 
 export const metadata: Metadata = {
@@ -18,28 +16,18 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html
-      lang="en"
-      data-theme="arena"
-      data-accent="default"
-      suppressHydrationWarning
+    <AppDocument
+      nav={
+        <NavBar
+          account={
+            <Suspense>
+              <NavAccount />
+            </Suspense>
+          }
+        />
+      }
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: appearanceScript }} />
-      </head>
-      <body>
-        <ThemeProvider>
-          <NavBar
-            account={
-              <Suspense>
-                <NavAccount />
-              </Suspense>
-            }
-          />
-          {children}
-          <Toaster />
-        </ThemeProvider>
-      </body>
-    </html>
+      {children}
+    </AppDocument>
   )
 }
