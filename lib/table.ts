@@ -1,0 +1,117 @@
+export type Phase = "voting" | "revealed" | "arguing"
+
+export interface TableState {
+  ticketIndex: number
+  ticketCount: number
+  round: number
+  phase: Phase
+  votes: Record<string, string>
+  previous?: Record<string, string>
+  accepted: Record<number, string>
+}
+
+export type TableAction =
+  | { type: "vote"; userId: string; value: string }
+  | { type: "reveal" }
+  | { type: "argue" }
+  | { type: "revote" }
+  | { type: "accept"; value: string }
+  | { type: "next" }
+
+export interface Summary {
+  mean?: number
+  median?: number
+  spread?: number
+  consensus: boolean
+  estimate?: string
+  high: string[]
+  low: string[]
+}
+
+export const initialTable = (ticketCount: number): TableState => ({
+  ticketIndex: 0,
+  ticketCount,
+  round: 1,
+  phase: "voting",
+  votes: {},
+  accepted: {},
+})
+
+/** Consensus means every numeric vote sits within one deck step of the others. */
+export function summarise(
+  votes: Record<string, string>,
+  deck: string[],
+): Summary {
+  const numeric = Object.entries(votes)
+    .map(([userId, value]) => ({
+      userId,
+      n: Number(value),
+      step: deck.indexOf(value),
+    }))
+    .filter((v) => Number.isFinite(v.n) && v.step >= 0)
+  if (numeric.length === 0) return { consensus: false, high: [], low: [] }
+
+  const ns = numeric.map((v) => v.n).sort((a, b) => a - b)
+  const mid = Math.floor(ns.length / 2)
+  const median = ns.length % 2 ? ns[mid] : (ns[mid - 1] + ns[mid]) / 2
+  const mean = ns.reduce((a, b) => a + b, 0) / ns.length
+  const steps = numeric.map((v) => v.step)
+  const consensus = Math.max(...steps) - Math.min(...steps) <= 1
+  const max = ns[ns.length - 1]
+  const min = ns[0]
+  const estimate = deck.find((v) => Number(v) >= median)
+
+  return {
+    mean: Math.round(mean * 10) / 10,
+    median,
+    spread: max - min,
+    consensus,
+    estimate,
+    high: consensus
+      ? []
+      : numeric.filter((v) => v.n === max).map((v) => v.userId),
+    low: consensus
+      ? []
+      : numeric.filter((v) => v.n === min).map((v) => v.userId),
+  }
+}
+
+export function tableReducer(
+  state: TableState,
+  action: TableAction,
+): TableState {
+  switch (action.type) {
+    case "vote":
+      if (state.phase !== "voting") return state
+      return {
+        ...state,
+        votes: { ...state.votes, [action.userId]: action.value },
+      }
+    case "reveal":
+      if (state.phase !== "voting" || !Object.keys(state.votes).length)
+        return state
+      return { ...state, phase: "revealed" }
+    case "argue":
+      return state.phase === "revealed" ? { ...state, phase: "arguing" } : state
+    case "revote":
+      if (state.phase === "voting") return state
+      return {
+        ...state,
+        phase: "voting",
+        round: state.round + 1,
+        votes: {},
+        previous: state.votes,
+      }
+    case "accept":
+      return {
+        ...state,
+        accepted: { ...state.accepted, [state.ticketIndex]: action.value },
+      }
+    case "next":
+      return {
+        ...initialTable(state.ticketCount),
+        ticketIndex: (state.ticketIndex + 1) % state.ticketCount,
+        accepted: state.accepted,
+      }
+  }
+}

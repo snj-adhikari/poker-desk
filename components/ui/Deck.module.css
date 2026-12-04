@@ -1,0 +1,51 @@
+.root {
+  min-width: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: var(--space-3);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.option {
+  position: relative;
+  cursor: pointer;
+}
+
+.card {
+  display: inline-grid;
+  border-radius: var(--radius-card);
+  translate: 0 var(--lift);
+  transition: --lift var(--dur-base) var(--ease-spring);
+}
+
+.option:hover .card,
+.input:focus-visible + .card {
+  --lift: -8px;
+}
+
+.input:focus-visible + .card {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.root:disabled .option {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    translate: none;
+    transition: opacity var(--dur-crossfade) linear;
+  }
+}

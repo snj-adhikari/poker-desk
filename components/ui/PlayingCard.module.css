@@ -1,0 +1,286 @@
+.root {
+  --w: 64px;
+  --lift: 0px;
+  --squash: 1;
+
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: var(--w);
+  aspect-ratio: 5 / 7;
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: 0;
+  perspective: 600px;
+  translate: 0 var(--lift);
+  scale: calc(2 - var(--squash)) var(--squash);
+  transition: --lift var(--dur-base) var(--ease-spring);
+}
+
+button.root {
+  cursor: pointer;
+
+  &:hover {
+    --lift: -8px;
+  }
+}
+
+.xs {
+  --w: 30px;
+}
+
+.sm {
+  --w: 44px;
+}
+
+.md {
+  --w: 64px;
+}
+
+.lg {
+  --w: 88px;
+}
+
+.inner {
+  display: grid;
+  transform-style: preserve-3d;
+  rotate: y var(--flip);
+  transition: --flip var(--dur-flip) var(--ease-in-out);
+  transition-delay: calc(var(--i) * var(--stagger));
+}
+
+.down .inner {
+  --flip: 180deg;
+}
+
+.face,
+.back {
+  grid-area: 1 / 1;
+  border: 3px solid var(--edge);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-hard-sm);
+  backface-visibility: hidden;
+}
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  background: var(--card-face);
+  color: var(--card-fg);
+}
+
+.back {
+  rotate: y 180deg;
+  background-color: var(--card-back);
+  background-image: radial-gradient(var(--card-back-dot) 22%, transparent 24%);
+  background-size: 10px 10px;
+}
+
+.xs .face,
+.xs .back {
+  border-width: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.value {
+  font-family: var(--font-num);
+  font-size: calc(var(--w) * 0.4);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.special .value {
+  color: var(--accent);
+}
+
+.amount {
+  font-family: var(--font-num);
+  font-size: max(8px, calc(var(--w) * 0.14));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.corner {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-family: var(--font-num);
+  font-size: calc(var(--w) * 0.15);
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.cornerBr {
+  inset: auto 6px 4px auto;
+  rotate: 180deg;
+}
+
+.xs .corner,
+.xs .amount,
+.sm .cornerBr {
+  display: none;
+}
+
+.tag {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: -10px;
+  width: max-content;
+  margin-inline: auto;
+  padding: 2px var(--space-2);
+  font-size: var(--eyebrow-size);
+  font-weight: 700;
+  line-height: var(--eyebrow-lh);
+  border: 1.5px solid var(--edge);
+  background: var(--surface);
+  color: var(--text);
+  transform: translateZ(1px);
+}
+
+.xs .tag,
+.sm .tag {
+  display: none;
+}
+
+.tagVoted,
+.tagConsensus {
+  background: var(--success-bg);
+  color: var(--success-fg);
+}
+
+.tagHigh {
+  background: var(--high-bg);
+  color: var(--high-fg);
+}
+
+.tagLow {
+  background: var(--low-bg);
+  color: var(--low-fg);
+}
+
+.tagSelected {
+  background: var(--accent-2);
+  color: var(--accent-2-fg);
+}
+
+.hover {
+  --lift: -8px;
+}
+
+.focus .face {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.selected {
+  --lift: -16px;
+
+  animation: pick var(--dur-slow) var(--ease-squash);
+
+  & .face {
+    background: var(--accent-2);
+    color: var(--accent-2-fg);
+    box-shadow:
+      0 0 0 3px var(--edge),
+      0 0 0 6px var(--accent),
+      5px 8px 0 6px var(--accent-2);
+  }
+}
+
+.revealed .inner {
+  animation: flip var(--dur-flip) var(--ease-in-out) both;
+  animation-delay: calc(var(--i) * var(--stagger));
+}
+
+.consensus .face {
+  box-shadow: var(--glow-consensus);
+}
+
+.high .face {
+  background: var(--high-bg);
+  color: var(--high-fg);
+}
+
+.low .face {
+  background: var(--low-bg);
+  color: var(--low-fg);
+}
+
+@keyframes pick {
+  0% {
+    --lift: -8px;
+    --squash: 1;
+  }
+
+  45% {
+    --lift: -20px;
+    --squash: 1.06;
+  }
+
+  75% {
+    --lift: -16px;
+    --squash: 0.94;
+  }
+
+  100% {
+    --lift: -16px;
+    --squash: 1;
+  }
+}
+
+@keyframes flip {
+  from {
+    --flip: 180deg;
+  }
+
+  to {
+    --flip: 0deg;
+  }
+}
+
+@keyframes crossfade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    translate: none;
+    scale: none;
+    transition: opacity var(--dur-crossfade) linear;
+  }
+
+  .inner,
+  .down .inner {
+    rotate: none;
+    transition: none;
+  }
+
+  .down .face {
+    opacity: 0;
+  }
+
+  .back {
+    rotate: none;
+    transition: opacity var(--dur-crossfade) linear;
+  }
+
+  .root:not(.down) .back {
+    opacity: 0;
+  }
+
+  .selected,
+  .revealed .inner {
+    animation: crossfade var(--dur-crossfade) linear both;
+  }
+}
