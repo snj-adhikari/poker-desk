@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
+  canAgree,
+  hideVotes,
   initialTable,
   summarise,
   tableReducer,
@@ -85,5 +87,35 @@ describe("summarise", () => {
       high: [],
       low: [],
     })
+  })
+})
+
+describe("hideVotes", () => {
+  const votes = [
+    { userId: "sam", value: "3", confidence: 2 },
+    { userId: "mia", value: "8", confidence: null },
+  ]
+
+  it("hides other people's values while voting but keeps that they voted", () => {
+    expect(hideVotes(votes, "voting", "sam")).toEqual([
+      { userId: "sam", value: "3", confidence: 2 },
+      { userId: "mia", value: null, confidence: null },
+    ])
+  })
+
+  it("shows everything once revealed", () => {
+    expect(hideVotes(votes, "revealed", "sam")).toEqual(votes)
+    expect(hideVotes(votes, "arguing", "zoe")).toEqual(votes)
+  })
+})
+
+describe("canAgree", () => {
+  it("only agrees a numeric deck value after reveal", () => {
+    expect(canAgree("voting", "5", deck)).toBe(false)
+    expect(canAgree("revealed", "5", deck)).toBe(true)
+    expect(canAgree("arguing", "8", deck)).toBe(true)
+    expect(canAgree("revealed", "4", deck)).toBe(false)
+    expect(canAgree("revealed", "?", deck)).toBe(false)
+    expect(canAgree("revealed", "coffee", deck)).toBe(false)
   })
 })

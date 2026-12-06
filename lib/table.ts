@@ -115,3 +115,31 @@ export function tableReducer(
       }
   }
 }
+
+export interface PlayVote {
+  userId: string
+  value: string | null
+  confidence: number | null
+}
+
+export interface TablePlay {
+  ticketId: string | null
+  round: { id: string; n: number; status: Phase } | null
+  votes: PlayVote[]
+  previous: PlayVote[]
+  arguments: { id: string; userId: string; body: string }[]
+}
+
+export const hideVotes = (
+  votes: PlayVote[],
+  status: Phase,
+  viewerId: string,
+): PlayVote[] =>
+  status === "voting"
+    ? votes.map((v) =>
+        v.userId === viewerId ? v : { ...v, value: null, confidence: null },
+      )
+    : votes
+
+export const canAgree = (status: Phase, value: string, deck: string[]) =>
+  status !== "voting" && deck.includes(value) && Number.isFinite(Number(value))

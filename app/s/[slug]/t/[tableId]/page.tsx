@@ -12,6 +12,7 @@ import {
 } from "@/lib/mock"
 import { requireUser } from "@/lib/session"
 import { getTable, listMembers, listTickets } from "@/lib/spaces/queries"
+import { getTablePlay } from "@/lib/tables/queries"
 import type { Ticket } from "@/lib/types"
 import { LiveTable } from "./LiveTable"
 
@@ -56,17 +57,16 @@ async function TableView({ params }: Props) {
     listMembers(found.space.id),
     listTickets(found.table.id),
   ])
-  const realTickets: Ticket[] = rows.length
-    ? rows.map((t) => ({
-        id: t.id,
-        tableId: t.tableId,
-        jiraKey: t.jiraKey ?? undefined,
-        title: t.title,
-        url: t.url ?? undefined,
-        order: t.order,
-        finalEstimate: t.finalEstimate ?? undefined,
-      }))
-    : [{ id: "no-ticket", tableId, title: "No tickets yet", order: 1 }]
+  const play = await getTablePlay(found.table.id, user.id, rows)
+  const realTickets: Ticket[] = rows.map((t) => ({
+    id: t.id,
+    tableId: t.tableId,
+    jiraKey: t.jiraKey ?? undefined,
+    title: t.title,
+    url: t.url ?? undefined,
+    order: t.order,
+    finalEstimate: t.finalEstimate ?? undefined,
+  }))
 
   return (
     <LiveTable
@@ -86,6 +86,7 @@ async function TableView({ params }: Props) {
       }))}
       tickets={realTickets}
       currentUserId={user.id}
+      play={play}
     />
   )
 }
