@@ -1,0 +1,79 @@
+"use client"
+
+import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
+
+import {
+  awayTimer,
+  CHANGED,
+  presentMembers,
+  tableChannel,
+  type Present,
+} from "@/lib/realtime/channel"
+
+type Options = {
+  enabled: boolean
+  slug: string
+  tableId: string
+  name: string
+  seed: string
+}
+
+export function useTableRealtime({
+  enabled,
+  slug,
+  tableId,
+  name,
+  seed,
+}: Options) {
+  const router = useRouter()
+  const [present, setPresent] = useState<Present[]>([])
+
+  useEffect(() => {
+    if (!enabled) return
+    const authUrl = new URL("/api/ably/token", location.href)
+    authUrl.search = new URLSearchParams({ slug, tableId }).toString()
+    let closed = false
+    let close = () => {}
+
+    ;(async () => {
+      const probe = await fetch(authUrl).catch(() => null)
+      if (!probe?.ok || closed) return
+      const { Realtime } = await import("ably")
+      if (closed) return
+      const client = new Realtime({ authUrl: authUrl.href })
+      const channel = client.channels.get(tableChannel(tableId))
+      let refreshTimer: ReturnType<typeof setTimeout> | undefined
+      const away = awayTimer((away) =>
+        channel.presence.update({ name, seed, away }).catch(() => {}),
+      )
+      const onVisibility = () =>
+        document.hidden ? away.hidden() : away.visible()
+      const sync = async () =>
+        setPresent(presentMembers(await channel.presence.get()))
+
+      close = () => {
+        clearTimeout(refreshTimer)
+        away.stop()
+        document.removeEventListener("visibilitychange", onVisibility)
+        client.close()
+      }
+
+      channel.subscribe(CHANGED, () => {
+        clearTimeout(refreshTimer)
+        refreshTimer = setTimeout(() => router.refresh(), 250)
+      })
+      channel.presence.subscribe(() => sync().catch(() => {}))
+      document.addEventListener("visibilitychange", onVisibility)
+      await channel.presence.enter({ name, seed, away: false })
+      onVisibility()
+    })().catch((error) => console.warn("Realtime unavailable", error))
+
+    return () => {
+      closed = true
+      close()
+    }
+  }, [enabled, slug, tableId, name, seed, router])
+
+  return present
+}

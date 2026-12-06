@@ -2,9 +2,11 @@
 
 import { and, eq, exists, inArray, sql } from "drizzle-orm"
 import { refresh } from "next/cache"
+import { after } from "next/server"
 
 import { db } from "@/lib/db/client"
 import { argument, round, ticket, vote } from "@/lib/db/schema"
+import { publishChanged } from "@/lib/realtime/server"
 import { requireUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
 import { getTable } from "@/lib/spaces/queries"
@@ -42,6 +44,7 @@ async function onTable(
     deck: found.space.deck,
   })
   if (error) return { error }
+  after(() => publishChanged(found.table.id))
   refresh()
   return {}
 }

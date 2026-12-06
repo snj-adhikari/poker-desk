@@ -38,8 +38,10 @@ import {
   startRound,
 } from "@/lib/tables/actions"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
+import { Members } from "./Members"
 import styles from "./table.module.css"
 import { TicketForm } from "./TicketForm"
+import { useTableRealtime } from "./useTableRealtime"
 
 interface Props {
   space: Space
@@ -207,6 +209,13 @@ export function LiveTable({
       ? posts.map((body, i) => ({ id: String(i), userId: ME, body }))
       : []
   const isDealer = table.dealerId === ME
+  const present = useTableRealtime({
+    enabled: !demo && !!play,
+    slug: space.slug,
+    tableId: table.id,
+    name: me?.name ?? "Player",
+    seed: me?.avatarSeed ?? ME,
+  })
 
   return (
     <main className={styles.page}>
@@ -238,6 +247,8 @@ export function LiveTable({
             ` · last round median ${summarise(view.previous, space.deck).median ?? "none"}`}
         </p>
       </TicketPanel>
+
+      <Members present={present} dealerId={table.dealerId} currentUserId={ME} />
 
       <section className={styles.felt} aria-label="Table">
         {dealer && <Seat {...seatProps(dealer, 0)} />}
