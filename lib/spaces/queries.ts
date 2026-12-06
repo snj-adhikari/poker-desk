@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, asc, count, eq, exists, or } from "drizzle-orm"
+import { and, asc, count, eq, exists, or, sql } from "drizzle-orm"
 
 import { db } from "@/lib/db/client"
 import {
@@ -108,7 +108,24 @@ export async function listTables(
               .where(
                 and(
                   eq(tableInvite.tableId, pokerTable.id),
-                  eq(tableInvite.userId, userId),
+                  or(
+                    eq(tableInvite.userId, userId),
+                    exists(
+                      db
+                        .select()
+                        .from(user)
+                        .where(
+                          and(
+                            eq(user.id, userId),
+                            eq(user.emailVerified, true),
+                            eq(
+                              sql`lower(${user.email})`,
+                              sql`lower(${tableInvite.email})`,
+                            ),
+                          ),
+                        ),
+                    ),
+                  ),
                 ),
               ),
           ),

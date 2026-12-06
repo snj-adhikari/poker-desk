@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server"
 
 import { auth } from "@/lib/auth"
+import { findInvite } from "@/lib/invites/queries"
+import { inviteState } from "@/lib/invites/token"
 import { demoTableHref } from "@/lib/mock"
 import { getSpaceBySlug, getTable } from "@/lib/spaces/queries"
 
@@ -15,6 +17,21 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(url)
   }
 
+  const notFound = () =>
+    NextResponse.rewrite(new URL("/_not-a-space", request.url), {
+      status: 404,
+    })
+
+  const token = pathname.match(/^\/invite\/([^/]+)$/)?.[1]
+  if (token) {
+    const found = await findInvite(decodeURIComponent(token))
+    if (!found) return notFound()
+    if (await getSpaceBySlug(found.slug, session.user.id))
+      return NextResponse.redirect(new URL(`/s/${found.slug}`, request.url))
+    if (inviteState(found) !== "valid") return notFound()
+    return
+  }
+
   const [, slug, tableId] =
     pathname
       .match(/^\/s\/([^/]+)(?:\/t\/([^/]+))?/)
@@ -23,12 +40,15 @@ export async function proxy(request: NextRequest) {
   const visible = tableId
     ? await getTable(slug, tableId, session.user.id)
     : await getSpaceBySlug(slug, session.user.id)
-  if (!visible)
-    return NextResponse.rewrite(new URL("/_not-a-space", request.url), {
-      status: 404,
-    })
+  if (!visible) return notFound()
 }
 
 export const config = {
-  matcher: ["/spaces", "/s/:slug", "/s/:slug/settings", "/s/:slug/t/:tableId"],
+  matcher: [
+    "/spaces",
+    "/s/:slug",
+    "/s/:slug/settings",
+    "/s/:slug/t/:tableId",
+    "/invite/:token",
+  ],
 }

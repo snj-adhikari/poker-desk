@@ -10,6 +10,19 @@ const name = (max: number) =>
 export const spaceSchema = z.object({ name: name(40) })
 export const tableSchema = z.object({ name: name(60) })
 export const roleSchema = z.enum(["admin", "member"])
+export const inviteSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Enter a valid email address")),
+  role: roleSchema,
+  days: z.coerce
+    .number()
+    .int()
+    .min(1, "Use 1 to 30 days")
+    .max(30, "Use 1 to 30 days"),
+})
 
 export const DEFAULT_DECK = [
   "1",
