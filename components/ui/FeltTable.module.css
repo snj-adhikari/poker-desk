@@ -1,0 +1,131 @@
+.table {
+  position: relative;
+  min-block-size: 40rem;
+  color: var(--text);
+  background: #185a43;
+  border: 16px solid #6c3e29;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 3px #d6ae5b,
+    0 5px 0 #3c2116;
+}
+
+.centre {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  translate: -50% -50%;
+  text-align: center;
+}
+
+.seats {
+  list-style: none;
+
+  & li {
+    position: absolute;
+    left: calc(50% + cos(var(--angle)) * 39%);
+    top: calc(50% + sin(var(--angle)) * 30%);
+    translate: -50% -50%;
+  }
+}
+
+@media (width > 640px) {
+  .seats[data-crowded] {
+    & li:nth-child(1) {
+      left: 22%;
+      top: 20%;
+    }
+
+    & li:nth-child(2) {
+      left: 50%;
+      top: 20%;
+    }
+
+    & li:nth-child(3) {
+      left: 78%;
+      top: 20%;
+    }
+
+    & li:nth-child(4) {
+      left: 91%;
+      top: 50%;
+    }
+
+    & li:nth-child(5) {
+      left: 78%;
+      top: 80%;
+    }
+
+    & li:nth-child(6) {
+      left: 50%;
+      top: 80%;
+    }
+
+    & li:nth-child(7) {
+      left: 22%;
+      top: 80%;
+    }
+
+    & li:nth-child(8) {
+      left: 9%;
+      top: 50%;
+    }
+  }
+
+  .seats[data-seven] {
+    & li:nth-child(6) {
+      left: 22%;
+      top: 80%;
+    }
+
+    & li:nth-child(7) {
+      left: 9%;
+      top: 50%;
+    }
+  }
+}
+
+@media (width <= 640px) {
+  .table {
+    min-block-size: 0;
+    padding: var(--space-3);
+    border-radius: var(--radius-xl);
+  }
+
+  .centre {
+    position: static;
+    translate: none;
+    margin-block-end: var(--space-5);
+  }
+
+  .seats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-3);
+
+    & li {
+      position: static;
+      translate: none;
+    }
+  }
+}
+
+.seats[data-many] {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+
+  & li {
+    position: static;
+    translate: none;
+  }
+}
+
+.table:has(.seats[data-many]) .centre {
+  position: static;
+  translate: none;
+  padding-block-start: var(--space-5);
+}

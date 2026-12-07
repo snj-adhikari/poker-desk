@@ -5,8 +5,11 @@ import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { Badge } from "@/components/ui/Badge"
 import { Avatar } from "@/components/ui/Avatar"
+import { Deck } from "@/components/ui/Deck"
+import { FeltTable } from "@/components/ui/FeltTable"
 import { Modal } from "@/components/ui/Modal"
 import { ModeToggle } from "@/components/ui/ModeToggle"
+import { TicketPanel } from "@/components/ui/TicketPanel"
 import { toast } from "@/components/ui/Toast"
 import styles from "./page.module.css"
 
@@ -85,6 +88,7 @@ export function DevUiShell() {
   const [theme, setTheme] = useState<Theme>("arena")
   const [accent, setAccent] = useState<Accent>("default")
   const [modalOpen, setModalOpen] = useState(false)
+  const [previewVote, setPreviewVote] = useState<string>()
 
   const wrapperAttrs: Record<string, string> = { "data-theme": theme }
   if (accent !== "default") wrapperAttrs["data-accent"] = accent
@@ -147,6 +151,41 @@ export function DevUiShell() {
       </header>
 
       <main className={styles.main}>
+        <section className={styles.section} aria-labelledby="table-preview">
+          <h2 className={styles.sectionHeading} id="table-preview">
+            Live table
+          </h2>
+          <TicketPanel
+            ticketKey="PA-101"
+            title="Export trip history as CSV"
+            status="Voting now"
+            statusTone="live"
+          >
+            <p>Round 1</p>
+          </TicketPanel>
+          <FeltTable
+            seats={[
+              {
+                id: "sam",
+                name: "Sam",
+                host: true,
+                you: true,
+                state: previewVote ? "voted" : "thinking",
+              },
+              { id: "mia", name: "Mia", state: "voted" },
+              { id: "theo", name: "Theo", state: "thinking" },
+              { id: "ari", name: "Ari", state: "voted" },
+              { id: "jun", name: "Jun", state: "thinking" },
+              { id: "lola", name: "Lola", state: "voted" },
+              { id: "rafi", name: "Rafi", state: "thinking" },
+              { id: "zane", name: "Zane", state: "voted" },
+            ]}
+          >
+            Pick a card
+          </FeltTable>
+          <Deck unit="hours" value={previewVote} onChange={setPreviewVote} />
+        </section>
+
         <section className={styles.section}>
           <h2 className={styles.sectionHeading}>Colours</h2>
           <div className={styles.swatches}>

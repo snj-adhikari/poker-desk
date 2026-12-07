@@ -18,3 +18,29 @@ test("demo table: pick a card, reveal, see results", async ({ page }) => {
   await expect(page.getByText("Median")).toBeVisible()
   await expect(page.getByRole("radio", { name: "5 hours" })).toBeDisabled()
 })
+
+test("eight seats fit the design table without overlapping", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 641, height: 900 })
+  await page.goto("/design-system")
+  const seats = page
+    .getByRole("region", { name: "Table" })
+    .getByRole("listitem")
+  await expect(seats).toHaveCount(8)
+  const boxes = await Promise.all(
+    (await seats.all()).map((seat) => seat.boundingBox()),
+  )
+  expect(boxes.every((box) => box !== null)).toBe(true)
+  for (let i = 0; i < boxes.length; i++) {
+    const a = boxes[i]!
+    for (const b of boxes.slice(i + 1)) {
+      expect(
+        a.x < b!.x + b!.width &&
+          a.x + a.width > b!.x &&
+          a.y < b!.y + b!.height &&
+          a.y + a.height > b!.y,
+      ).toBe(false)
+    }
+  }
+})

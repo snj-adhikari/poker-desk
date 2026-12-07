@@ -10,6 +10,8 @@
 
 Poker Arena is planning poker that feels like a game night: a table, a deck of cards, a few friends and a quick vote. The look is cool, simple and playful: chunky ink edges, flat colour, a pop of pink, rounded type. Everything here is built on one set of semantic tokens, so the same components work in four themes, each light and dark, with six accent presets on top.
 
+The live table uses a green felt oval with a wood-coloured rail and a dealer at a corner seat. The design site includes an interactive voting preview using the same table and seat components as the app. The navigation mark is available at `public/brand/poker-arena-mark.svg`.
+
 ## Voice
 
 - Cool, simple, playful. Short sentences. Australian English: colour, organise, centre.
