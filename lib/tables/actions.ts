@@ -2,15 +2,16 @@
 
 import { and, eq, exists, inArray, sql } from "drizzle-orm"
 import { refresh } from "next/cache"
+import { cookies } from "next/headers"
 import { after } from "next/server"
 
 import { db } from "@/lib/db/client"
 import { argument, round, ticket, vote } from "@/lib/db/schema"
 import { publishChanged } from "@/lib/realtime/server"
-import { requireUser } from "@/lib/session"
+import { requireTableUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
-import { getTable } from "@/lib/spaces/queries"
 import { canAgree } from "@/lib/table"
+import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import {
   argumentSchema,
   estimateSchema,
@@ -33,8 +34,9 @@ async function onTable(
   dealerOnly: boolean,
   fn: (ctx: Ctx) => Promise<string | void>,
 ): Promise<ActionState> {
-  const user = await requireUser(`/s/${slug}/t/${tableId}`)
-  const found = await getTable(slug, tableId, user.id)
+  const user = await requireTableUser(`/s/${slug}/t/${tableId}`)
+  const token = (await cookies()).get(shareCookieName(tableId))?.value
+  const found = await canJoinTable(slug, tableId, user, token)
   if (!found) return { error: "You cannot see this table" }
   if (dealerOnly && found.table.dealerId !== user.id)
     return { error: "Only the dealer can do that" }

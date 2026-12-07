@@ -39,6 +39,7 @@ import {
 } from "@/lib/tables/actions"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import { Members } from "./Members"
+import { ShareTable } from "./ShareTable"
 import styles from "./table.module.css"
 import { TicketForm } from "./TicketForm"
 import { useTableRealtime } from "./useTableRealtime"
@@ -95,13 +96,36 @@ export function LiveTable({
   const ticketId = ticket?.id
   const voting = view.phase === "voting"
   const summary = voting ? undefined : summarise(votes, space.deck)
-  const dealer = members.find((m) => m.userId === table.dealerId)
-  const players = members.filter((m) => m.userId !== table.dealerId)
+  const currentMember = members.find((m) => m.userId === ME)
+  const present = useTableRealtime({
+    enabled: !demo && !!play,
+    slug: space.slug,
+    tableId: table.id,
+    name: currentMember?.name ?? "Player",
+    seed: currentMember?.avatarSeed ?? ME,
+  })
+  const people = [
+    ...members,
+    ...present
+      .filter(
+        (person) => !members.some((member) => member.userId === person.userId),
+      )
+      .map((person) => ({
+        userId: person.userId,
+        spaceId: space.id,
+        name: person.name,
+        role: "member" as const,
+        avatarSeed: person.seed,
+        avatarStyle: "",
+      })),
+  ]
+  const dealer = people.find((m) => m.userId === table.dealerId)
+  const players = people.filter((m) => m.userId !== table.dealerId)
   const accepted = play
     ? ticket?.finalEstimate
     : state.accepted[state.ticketIndex]
   const voters = Object.keys(votes).length
-  const member = (id: string) => members.find((m) => m.userId === id)
+  const member = (id: string) => people.find((m) => m.userId === id)
 
   useEffect(() => {
     if (state.phase !== "voting") return
@@ -209,14 +233,6 @@ export function LiveTable({
       ? posts.map((body, i) => ({ id: String(i), userId: ME, body }))
       : []
   const isDealer = table.dealerId === ME
-  const present = useTableRealtime({
-    enabled: !demo && !!play,
-    slug: space.slug,
-    tableId: table.id,
-    name: me?.name ?? "Player",
-    seed: me?.avatarSeed ?? ME,
-  })
-
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -229,6 +245,13 @@ export function LiveTable({
           {guide ? "Hide card guide" : "Card guide"}
         </Button>
       </header>
+      {!demo && isDealer && table.status === "open" && (
+        <ShareTable
+          slug={space.slug}
+          tableId={table.id}
+          visibility={table.visibility}
+        />
+      )}
       {guide && <CardGuide values={space.deck} unit={space.unit} />}
 
       <TicketPanel
@@ -278,7 +301,7 @@ export function LiveTable({
             </dl>
           ) : (
             <p>
-              {voters} of {members.length} voted
+              {voters} of {people.length} voted
             </p>
           )}
         </div>

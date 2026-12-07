@@ -14,3 +14,14 @@ pnpm dev
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm e2e
 ```
+
+Public tables can be shared by their dealer. Creating a new link replaces the
+previous one; visitors can join with a 2–24 character display name without
+becoming space members. Keep links private: anyone with one can enter its table.
+Rotating a link blocks subsequent table requests immediately; existing realtime
+connections may remain active briefly until their short-lived token expires.
+
+The guest browser test is skipped unless `GUEST_E2E_DATABASE_URL` points to a
+fresh local database named `poker_guest_e2e`. Apply the migrations first and run
+the app with `POSTGRES_URL` pointing to the same database. Never use a shared or
+production database for this test.
