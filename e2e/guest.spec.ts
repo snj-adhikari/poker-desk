@@ -1,6 +1,85 @@
 import { expect, test } from "@playwright/test"
 import postgres from "postgres"
 
+test("a guest can create and share a table as its dealer", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(60_000)
+  const databaseUrl = process.env.GUEST_E2E_DATABASE_URL
+  if (!databaseUrl) {
+    test.skip(true, "Requires an isolated guest-flow test database")
+    return
+  }
+  const parsedUrl = new URL(databaseUrl)
+  if (
+    !["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsedUrl.hostname) ||
+    parsedUrl.pathname !== "/poker_guest_e2e"
+  ) {
+    throw new Error("Guest flow tests require a local poker_guest_e2e database")
+  }
+  await page.goto("/")
+  await page.getByRole("link", { name: "Create a table" }).click()
+  await page.getByLabel("Your name").fill("Guest dealer")
+  await page.getByLabel("Table name").fill("Planning table")
+  await page.getByRole("button", { name: "Create table" }).click()
+  await expect(page).toHaveURL(/\/s\/[^/]+\/t\/[^/]+$/, { timeout: 20_000 })
+  await expect(
+    page.getByRole("heading", { name: "Planning table" }),
+  ).toBeVisible()
+  const tableUrl = page.url()
+  await page.getByLabel("Title").fill("Estimate this work")
+  await page.getByRole("button", { name: "Add ticket" }).click()
+  await expect(page.getByText("Estimate this work").first()).toBeVisible()
+  await page.getByRole("button", { name: "Start voting" }).click()
+  await expect(page.getByRole("button", { name: "Reveal cards" })).toBeVisible()
+  await page.getByRole("button", { name: "Create public link" }).click()
+  const link = await page.getByLabel("Table link").inputValue()
+  expect(link).toContain("/r/")
+  await page.reload()
+  await expect(
+    page.getByRole("heading", { name: "Planning table" }),
+  ).toBeVisible()
+
+  const guestContext = await browser.newContext()
+  const guest = await guestContext.newPage()
+  await guest.goto(link)
+  await guest.getByLabel("Display name").fill("Another guest")
+  await guest.getByRole("button", { name: "Join table" }).click()
+  await expect(
+    guest.getByRole("heading", { name: "Planning table" }),
+  ).toBeVisible()
+  await expect(
+    guest.getByRole("button", { name: "Create public link" }),
+  ).toHaveCount(0)
+  await guest
+    .locator("label", {
+      has: guest.getByRole("radio", { name: "5 hours", exact: true }),
+    })
+    .click()
+  await page.reload()
+  await page.getByRole("button", { name: "Reveal cards" }).click()
+  await expect(page.getByText("Revealed", { exact: true }).first()).toBeVisible()
+
+  await page.getByRole("button", { name: "Create public link" }).click()
+  await expect(page.getByLabel("Table link")).not.toHaveValue(link)
+  expect((await guest.goto(tableUrl))?.status()).toBe(404)
+  await page.reload()
+  await expect(
+    page.getByRole("heading", { name: "Planning table" }),
+  ).toBeVisible()
+
+  await page.goto("/sign-up")
+  await page.getByLabel("Name", { exact: true }).fill("Registered dealer")
+  await page.getByLabel("Email").fill("guest-dealer@example.test")
+  await page.getByLabel("Password").fill("local-test-password")
+  await page.getByRole("button", { name: "Create account" }).click()
+  await expect(page).toHaveURL("/", { timeout: 20_000 })
+  await page.goto(tableUrl)
+  await expect(page.getByRole("button", { name: "Create public link" })).toBeVisible()
+  await guestContext.close()
+})
+
 test("public link joins a table without granting space or invite-only access", async ({
   browser,
   page,
