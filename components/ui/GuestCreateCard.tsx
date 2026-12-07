@@ -54,9 +54,7 @@ export function GuestCreateCard({
           maxLength={60}
           required
         />
-        {needsName && (
-          <p>Keep this browser session to return as the dealer.</p>
-        )}
+        {needsName && <p>Keep this browser session to return as the dealer.</p>}
         {error && <p role="alert">{error}</p>}
         <Button type="submit" disabled={pending}>
           {pending ? "Creating table…" : "Create table"}

@@ -14,7 +14,8 @@ export async function createGuestTable(name: string, tableName: string) {
   const session = await getSession()
   if (!session) return { error: "Your session has ended. Try again." }
   const parsedTable = tableSchema.safeParse({ name: tableName })
-  if (!parsedTable.success) return { error: parsedTable.error.issues[0].message }
+  if (!parsedTable.success)
+    return { error: parsedTable.error.issues[0].message }
   const parsedName = guestNameSchema.safeParse(name)
   if (session.user.isAnonymous && !parsedName.success)
     return { error: "Enter a name between 2 and 24 characters" }
@@ -36,9 +37,11 @@ export async function createGuestTable(name: string, tableName: string) {
         createdBy: session.user.id,
       })
       .returning({ id: space.id })
-    await tx
-      .insert(spaceMember)
-      .values({ spaceId: createdSpace.id, userId: session.user.id, role: "admin" })
+    await tx.insert(spaceMember).values({
+      spaceId: createdSpace.id,
+      userId: session.user.id,
+      role: "admin",
+    })
     const [table] = await tx
       .insert(pokerTable)
       .values({

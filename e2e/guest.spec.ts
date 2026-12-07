@@ -59,7 +59,9 @@ test("a guest can create and share a table as its dealer", async ({
     .click()
   await page.reload()
   await page.getByRole("button", { name: "Reveal cards" }).click()
-  await expect(page.getByText("Revealed", { exact: true }).first()).toBeVisible()
+  await expect(
+    page.getByText("Revealed", { exact: true }).first(),
+  ).toBeVisible()
 
   await page.getByRole("button", { name: "Create public link" }).click()
   await expect(page.getByLabel("Table link")).not.toHaveValue(link)
@@ -76,7 +78,9 @@ test("a guest can create and share a table as its dealer", async ({
   await page.getByRole("button", { name: "Create account" }).click()
   await expect(page).toHaveURL("/", { timeout: 20_000 })
   await page.goto(tableUrl)
-  await expect(page.getByRole("button", { name: "Create public link" })).toBeVisible()
+  await expect(
+    page.getByRole("button", { name: "Create public link" }),
+  ).toBeVisible()
   await guestContext.close()
 })
 

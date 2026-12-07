@@ -44,7 +44,8 @@ export async function canJoinTable(
     viewer.isAnonymous &&
     found?.table.dealerId === viewer.id &&
     found.table.status === "open"
-  return found && (guestDealer || (validToken && permitsShareLink(found.table, token)))
+  return found &&
+    (guestDealer || (validToken && permitsShareLink(found.table, token)))
     ? { ...found, isSpaceMember: false as const }
     : null
 }

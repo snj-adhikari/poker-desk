@@ -7,10 +7,7 @@ import { CreateForm } from "./CreateForm"
 async function CreateTable() {
   const session = await getSession()
   return (
-    <CreateForm
-      signedIn={!!session}
-      anonymous={!!session?.user.isAnonymous}
-    />
+    <CreateForm signedIn={!!session} anonymous={!!session?.user.isAnonymous} />
   )
 }
 
