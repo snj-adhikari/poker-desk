@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/Button"
 import { CardGuide } from "@/components/ui/CardGuide"
 import { Deck } from "@/components/ui/Deck"
 import { Input } from "@/components/ui/Input"
-import { Seat } from "@/components/ui/Seat"
+import { FeltTable } from "@/components/ui/FeltTable"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import { Timer } from "@/components/ui/Timer"
 import { toast } from "@/components/ui/Toast"
@@ -250,8 +250,12 @@ export function LiveTable({
 
       <Members present={present} dealerId={table.dealerId} currentUserId={ME} />
 
-      <section className={styles.felt} aria-label="Table">
-        {dealer && <Seat {...seatProps(dealer, 0)} />}
+      <FeltTable
+        seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
+          id: m.userId,
+          ...seatProps(m, i),
+        }))}
+      >
         <div className={styles.centre} aria-live="polite">
           {summary ? (
             <dl className={styles.stats}>
@@ -278,21 +282,7 @@ export function LiveTable({
             </p>
           )}
         </div>
-        <ol className={styles.arc}>
-          {players.map((m, i) => (
-            <li
-              key={m.userId}
-              style={
-                {
-                  "--a": `${160 - (i * 140) / Math.max(1, players.length - 1)}deg`,
-                } as React.CSSProperties
-              }
-            >
-              <Seat {...seatProps(m, i + 1)} />
-            </li>
-          ))}
-        </ol>
-      </section>
+      </FeltTable>
 
       {isDealer && (
         <div

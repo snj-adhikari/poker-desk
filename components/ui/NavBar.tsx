@@ -1,4 +1,5 @@
 import Link from "next/link"
+import Image from "next/image"
 import { AccentPicker, ThemePicker } from "./AppearancePicker"
 import { ModeToggle } from "./ModeToggle"
 import styles from "./NavBar.module.css"
@@ -14,6 +15,12 @@ export function NavBar({
   return (
     <header className={styles.bar}>
       <Link href="/" className={styles.brand}>
+        <Image
+          src="/brand/poker-arena-mark.svg"
+          width={36}
+          height={36}
+          alt=""
+        />
         Poker Arena
       </Link>
       {links ? (
