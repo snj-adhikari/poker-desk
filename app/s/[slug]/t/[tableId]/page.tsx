@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { cookies } from "next/headers"
 import { Suspense } from "react"
 import {
   findSpace,
@@ -10,8 +11,9 @@ import {
   tables,
   tickets,
 } from "@/lib/mock"
-import { requireUser } from "@/lib/session"
-import { getTable, listMembers, listTickets } from "@/lib/spaces/queries"
+import { requireTableUser } from "@/lib/session"
+import { listMembers, listTablePeople, listTickets } from "@/lib/spaces/queries"
+import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import { getTablePlay } from "@/lib/tables/queries"
 import type { Ticket } from "@/lib/types"
 import { LiveTable } from "./LiveTable"
@@ -50,13 +52,24 @@ async function TableView({ params }: Props) {
       />
     )
 
-  const user = await requireUser(`/s/${slug}/t/${tableId}`)
-  const found = await getTable(slug, tableId, user.id)
+  const user = await requireTableUser(`/s/${slug}/t/${tableId}`)
+  const token = (await cookies()).get(shareCookieName(tableId))?.value
+  const found = await canJoinTable(slug, tableId, user, token)
   if (!found) notFound()
-  const [people, rows] = await Promise.all([
-    listMembers(found.space.id),
+  const [spaceMembers, participants, rows] = await Promise.all([
+    found.isSpaceMember ? listMembers(found.space.id) : Promise.resolve([]),
+    listTablePeople(found.table.id, found.table.dealerId, user.id),
     listTickets(found.table.id),
   ])
+  const people = [
+    ...spaceMembers,
+    ...participants
+      .filter(
+        (person) =>
+          !spaceMembers.some((member) => member.userId === person.userId),
+      )
+      .map((person) => ({ ...person, role: "member" as const })),
+  ]
   const play = await getTablePlay(found.table.id, user.id, rows)
   const realTickets: Ticket[] = rows.map((t) => ({
     id: t.id,
@@ -72,7 +85,11 @@ async function TableView({ params }: Props) {
     <LiveTable
       space={{ ...found.space, createdBy: found.space.createdBy ?? "" }}
       table={{
-        ...found.table,
+        id: found.table.id,
+        name: found.table.name,
+        kind: found.table.kind,
+        status: found.table.status,
+        visibility: found.table.visibility,
         spaceId: found.space.id,
         dealerId: found.table.dealerId ?? "",
       }}

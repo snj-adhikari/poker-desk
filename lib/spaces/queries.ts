@@ -5,11 +5,14 @@ import { and, asc, count, eq, exists, or, sql } from "drizzle-orm"
 import { db } from "@/lib/db/client"
 import {
   pokerTable,
+  argument,
+  round,
   space,
   spaceMember,
   tableInvite,
   ticket,
   user,
+  vote,
 } from "@/lib/db/schema"
 
 export async function listMySpaces(userId: string) {
@@ -61,6 +64,46 @@ export async function listMembers(spaceId: string) {
     .innerJoin(user, eq(user.id, spaceMember.userId))
     .where(eq(spaceMember.spaceId, spaceId))
     .orderBy(asc(spaceMember.role), asc(user.name))
+}
+
+export async function listTablePeople(
+  tableId: string,
+  dealerId: string | null,
+  viewerId: string,
+) {
+  const participants = (personId: typeof vote.userId) =>
+    exists(
+      db
+        .select()
+        .from(vote)
+        .innerJoin(round, eq(round.id, vote.roundId))
+        .innerJoin(ticket, eq(ticket.id, round.ticketId))
+        .where(and(eq(ticket.tableId, tableId), eq(personId, user.id))),
+    )
+  const authors = exists(
+    db
+      .select()
+      .from(argument)
+      .innerJoin(round, eq(round.id, argument.roundId))
+      .innerJoin(ticket, eq(ticket.id, round.ticketId))
+      .where(and(eq(ticket.tableId, tableId), eq(argument.userId, user.id))),
+  )
+  return db
+    .select({
+      userId: user.id,
+      name: user.name,
+      avatarSeed: user.avatarSeed,
+      avatarStyle: user.avatarStyle,
+    })
+    .from(user)
+    .where(
+      or(
+        eq(user.id, viewerId),
+        dealerId ? eq(user.id, dealerId) : undefined,
+        participants(vote.userId),
+        authors,
+      ),
+    )
 }
 
 export async function listTables(

@@ -1,0 +1,113 @@
+import { expect, test } from "@playwright/test"
+import postgres from "postgres"
+
+test("public link joins a table without granting space or invite-only access", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(60_000)
+  const databaseUrl = process.env.GUEST_E2E_DATABASE_URL
+  if (!databaseUrl) {
+    test.skip(true, "Requires an isolated guest-flow test database")
+    return
+  }
+  const parsedUrl = new URL(databaseUrl)
+  if (
+    !["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsedUrl.hostname) ||
+    parsedUrl.pathname !== "/poker_guest_e2e"
+  ) {
+    throw new Error("Guest flow tests require a local poker_guest_e2e database")
+  }
+  const sql = postgres(databaseUrl, { prepare: false })
+  const signup = await page.request.post("/api/auth/sign-up/email", {
+    data: {
+      name: "Dealer",
+      email: "dealer@example.test",
+      password: "local-test-password",
+    },
+  })
+  expect(signup.ok()).toBe(true)
+  const { user } = await signup.json()
+
+  await sql`insert into "user" (id, name, email) values ('private-member', 'Private Member', 'private@example.test')`
+  await sql`insert into space (id, name, slug, unit, deck, created_by)
+    values ('guest-space', 'Test space', 'guest-space', 'points', '["1","2","3","5"]', ${user.id})`
+  await sql`insert into space_member (space_id, user_id, role)
+    values ('guest-space', ${user.id}, 'admin'), ('guest-space', 'private-member', 'member')`
+  await sql`insert into poker_table (id, space_id, name, dealer_id)
+    values ('guest-table', 'guest-space', 'Guest table', ${user.id}),
+           ('private-table', 'guest-space', 'Private table', ${user.id})`
+  await sql`insert into ticket (id, table_id, title, "order") values ('guest-ticket', 'guest-table', 'Test ticket', 1)`
+  await sql`insert into round (id, ticket_id, n) values ('00000000-0000-4000-8000-000000000001', 'guest-ticket', 1)`
+
+  await page.goto("/s/guest-space/t/guest-table")
+  await page.getByRole("button", { name: "Create public link" }).click()
+  const oldLink = await page.getByLabel("Table link").inputValue()
+  expect(oldLink).toContain("/r/")
+
+  const guestContext = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  })
+  const guest = await guestContext.newPage()
+  await guest.goto(oldLink)
+  await guest.getByLabel("Display name").fill("A")
+  await guest.getByRole("button", { name: "Join table" }).click()
+  await expect(guest).toHaveURL(oldLink)
+  await guest.getByLabel("Display name").fill("Alex")
+  await guest.getByRole("button", { name: "Join table" }).click()
+  await expect(guest).toHaveURL(/\/s\/guest-space\/t\/guest-table$/)
+  await expect(
+    guest.getByRole("heading", { name: "Guest table" }),
+  ).toBeVisible()
+  await expect(guest.getByText("Private Member")).toHaveCount(0)
+  await expect(guest.getByRole("button", { name: "Reveal cards" })).toHaveCount(
+    0,
+  )
+  await guest
+    .locator("label", {
+      has: guest.getByRole("radio", { name: "5 points", exact: true }),
+    })
+    .click()
+  await expect
+    .poll(
+      async () =>
+        (
+          await sql`select count(*)::int as n from vote where round_id = '00000000-0000-4000-8000-000000000001'`
+        )[0].n,
+    )
+    .toBe(1)
+
+  const forbidden = await guest.goto("/s/guest-space/t/private-table")
+  expect(forbidden?.status()).toBe(404)
+  await guest.goto("/s/guest-space")
+  await expect(guest).toHaveURL(/\/sign-in/)
+
+  const memberContext = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+  })
+  const member = await memberContext.newPage()
+  const otherSignup = await member.request.post("/api/auth/sign-up/email", {
+    data: {
+      name: "Visitor",
+      email: "visitor@example.test",
+      password: "local-test-password",
+    },
+  })
+  expect(otherSignup.ok()).toBe(true)
+  await member.goto(oldLink)
+  await expect(member.getByLabel("Display name")).toHaveCount(0)
+  await member.getByRole("button", { name: "Join table" }).click()
+  await expect(member).toHaveURL(/\/s\/guest-space\/t\/guest-table$/)
+  await expect(member.getByText("Private Member")).toHaveCount(0)
+
+  await page.reload()
+  await expect(page.getByText("Alex").first()).toBeVisible()
+  await page.getByRole("button", { name: "Create public link" }).click()
+  await expect(page.getByLabel("Table link")).not.toHaveValue(oldLink)
+  const revoked = await guest.goto("/s/guest-space/t/guest-table")
+  expect(revoked?.status()).toBe(404)
+
+  await memberContext.close()
+  await guestContext.close()
+  await sql.end()
+})

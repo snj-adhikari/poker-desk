@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge"
 import { Avatar } from "@/components/ui/Avatar"
 import { Deck } from "@/components/ui/Deck"
 import { FeltTable } from "@/components/ui/FeltTable"
+import { GuestJoinCard } from "@/components/ui/GuestJoinCard"
 import { Modal } from "@/components/ui/Modal"
 import { ModeToggle } from "@/components/ui/ModeToggle"
 import { TicketPanel } from "@/components/ui/TicketPanel"
@@ -89,6 +90,7 @@ export function DevUiShell() {
   const [accent, setAccent] = useState<Accent>("default")
   const [modalOpen, setModalOpen] = useState(false)
   const [previewVote, setPreviewVote] = useState<string>()
+  const [guestName, setGuestName] = useState("")
 
   const wrapperAttrs: Record<string, string> = { "data-theme": theme }
   if (accent !== "default") wrapperAttrs["data-accent"] = accent
@@ -184,6 +186,19 @@ export function DevUiShell() {
             Pick a card
           </FeltTable>
           <Deck unit="hours" value={previewVote} onChange={setPreviewVote} />
+        </section>
+
+        <section className={styles.section} aria-labelledby="guest-preview">
+          <h2 className={styles.sectionHeading} id="guest-preview">
+            Guest join
+          </h2>
+          <GuestJoinCard
+            tableName="Sprint planning"
+            needsName
+            name={guestName}
+            onNameChange={setGuestName}
+            onSubmit={(event) => event.preventDefault()}
+          />
         </section>
 
         <section className={styles.section}>

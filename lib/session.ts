@@ -17,5 +17,11 @@ export async function requireUser(path: string) {
   return session.user
 }
 
+export async function requireTableUser(path: string) {
+  const session = await getSession()
+  if (!session) redirect(signInUrl(path))
+  return session.user
+}
+
 export const signInUrl = (path: string) =>
   `/sign-in?callbackURL=${encodeURIComponent(path)}` as Route

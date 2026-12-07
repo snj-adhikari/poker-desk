@@ -1,0 +1,18 @@
+.card {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  max-inline-size: 30rem;
+  padding: var(--space-6);
+  color: var(--text);
+  background: var(--surface);
+  border: 0.5rem solid #624331;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-soft);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+  inline-size: 100%;
+}
