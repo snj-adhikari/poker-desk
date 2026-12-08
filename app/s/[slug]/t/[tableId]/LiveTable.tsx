@@ -258,6 +258,7 @@ export function LiveTable({
         ticketKey={ticket?.jiraKey}
         href={ticket?.url}
         title={ticket?.title ?? "No tickets yet"}
+        description={ticket?.description}
         status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
         statusTone={accepted ? "success" : voting ? "live" : "neutral"}
       >

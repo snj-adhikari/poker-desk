@@ -97,10 +97,15 @@ export async function editTicket(
     const parsed = ticketSchema.safeParse(input)
     if (!parsed.success) return invalid(parsed)
     if (!ticketIdSchema.safeParse(ticketId).success) return "Unknown ticket"
-    const { title, jiraKey = null, url = null } = parsed.data
+    const {
+      title,
+      description = null,
+      jiraKey = null,
+      url = null,
+    } = parsed.data
     const changed = await db
       .update(ticket)
-      .set({ title, jiraKey, url })
+      .set({ title, description, jiraKey, url })
       .where(and(eq(ticket.id, ticketId), eq(ticket.tableId, ctx.tableId)))
       .returning({ id: ticket.id })
     if (!changed.length) return "That ticket is no longer here"

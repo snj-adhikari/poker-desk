@@ -160,6 +160,7 @@ export function DevUiShell() {
           <TicketPanel
             ticketKey="PA-101"
             title="Export trip history as CSV"
+            description="Export the selected trip history with dates, distance and fares."
             status="Voting now"
             statusTone="live"
           >

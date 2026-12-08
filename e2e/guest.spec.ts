@@ -37,10 +37,26 @@ test("public link joins a table without granting space or invite-only access", a
   await sql`insert into poker_table (id, space_id, name, dealer_id)
     values ('guest-table', 'guest-space', 'Guest table', ${user.id}),
            ('private-table', 'guest-space', 'Private table', ${user.id})`
-  await sql`insert into ticket (id, table_id, title, "order") values ('guest-ticket', 'guest-table', 'Test ticket', 1)`
-  await sql`insert into round (id, ticket_id, n) values ('00000000-0000-4000-8000-000000000001', 'guest-ticket', 1)`
+  await sql`insert into ticket (id, table_id, title, description, "order") values ('00000000-0000-4000-8000-000000000002', 'guest-table', 'Test ticket', 'Original context', 1)`
+  await sql`insert into round (id, ticket_id, n) values ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', 1)`
 
   await page.goto("/s/guest-space/t/guest-table")
+  await page.getByText("Ticket details", { exact: true }).click()
+  await expect(page.getByText("Original context")).toBeVisible()
+  await page.getByRole("button", { name: "Edit ticket" }).click()
+  const editForm = page.locator("form").filter({
+    has: page.getByRole("button", { name: "Save ticket" }),
+  })
+  await editForm.getByLabel("Details (optional)").fill("Updated context")
+  await editForm.getByRole("button", { name: "Save ticket" }).click()
+  await expect
+    .poll(
+      async () =>
+        (
+          await sql`select description from ticket where id = '00000000-0000-4000-8000-000000000002'`
+        )[0].description,
+    )
+    .toBe("Updated context")
   await page.getByRole("button", { name: "Create public link" }).click()
   const oldLink = await page.getByLabel("Table link").inputValue()
   expect(oldLink).toContain("/r/")
@@ -59,6 +75,8 @@ test("public link joins a table without granting space or invite-only access", a
   await expect(
     guest.getByRole("heading", { name: "Guest table" }),
   ).toBeVisible()
+  await guest.getByText("Ticket details", { exact: true }).click()
+  await expect(guest.getByText("Updated context")).toBeVisible()
   await expect(guest.getByText("Private Member")).toHaveCount(0)
   await expect(guest.getByRole("button", { name: "Reveal cards" })).toHaveCount(
     0,
