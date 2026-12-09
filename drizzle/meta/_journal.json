@@ -22,6 +22,13 @@
       "when": 1796766131846,
       "tag": "0002_wealthy_mercury",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796786971651,
+      "tag": "0003_third_mandroid",
+      "breakpoints": true
     }
   ]
 }

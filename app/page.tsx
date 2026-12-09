@@ -1,11 +1,11 @@
 import { Suspense } from "react"
-import { HomeContent } from "./_components/HomeContent"
+import { HomeRoute } from "./_components/HomeRoute"
 import styles from "./page.module.css"
 
-export default function Home() {
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <Suspense fallback={<main className={styles.hero}>Loading…</main>}>
-      <HomeContent />
+      <HomeRoute searchParams={searchParams} />
     </Suspense>
   )
 }

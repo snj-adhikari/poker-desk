@@ -1,36 +1,10 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Suspense } from "react"
-import { SignInButtons } from "@/app/_components/SignInButtons"
-import { configuredProviders } from "@/lib/auth"
-import { safeCallbackURL } from "@/lib/safe-callback"
-import { SignInForm } from "../_components/SignInForm"
+import { SignInMethods } from "./SignInMethods"
 import styles from "../auth.module.css"
 
 export const metadata: Metadata = { title: "Sign in · Poker Arena" }
-
-async function SignInMethods({
-  searchParams,
-}: {
-  searchParams: PageProps<"/sign-in">["searchParams"]
-}) {
-  const { callbackURL } = await searchParams
-  const target = safeCallbackURL(
-    typeof callbackURL === "string" ? callbackURL : undefined,
-  )
-  return (
-    <>
-      <SignInForm callbackURL={target} />
-      {configuredProviders.length > 0 && <p className={styles.or}>or</p>}
-      <SignInButtons
-        providers={configuredProviders}
-        callbackURL={target}
-        fallbackLink={false}
-        appearance="icons"
-      />
-    </>
-  )
-}
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (

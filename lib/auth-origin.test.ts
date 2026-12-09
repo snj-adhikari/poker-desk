@@ -3,9 +3,13 @@ import { afterEach, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/db/client", () => ({ db: {} }))
 vi.mock("@/lib/db/merge-guest", () => ({ mergeGuestInto: vi.fn() }))
-vi.mock("better-auth/adapters/drizzle", () => ({
-  drizzleAdapter: () => undefined,
-}))
+vi.mock("better-auth/adapters/drizzle", async () => {
+  const { memoryAdapter } = await import("better-auth/adapters/memory")
+  return {
+    drizzleAdapter: () =>
+      memoryAdapter({ user: [], session: [], account: [], verification: [] }),
+  }
+})
 
 afterEach(() => {
   vi.unstubAllEnvs()

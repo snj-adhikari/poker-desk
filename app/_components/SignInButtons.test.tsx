@@ -1,11 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react"
-import { expect, it, vi } from "vitest"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, expect, it, vi } from "vitest"
 import { SignInButtons } from "./SignInButtons"
 
 const signIn = vi.hoisted(() => vi.fn().mockResolvedValue({}))
 vi.mock("@/lib/auth-client", () => ({
   authClient: { signIn: { social: signIn } },
 }))
+afterEach(cleanup)
 
 it("offers accessible icon buttons for the configured providers", () => {
   render(
@@ -26,5 +27,18 @@ it("offers accessible icon buttons for the configured providers", () => {
   expect(signIn).toHaveBeenCalledWith({
     provider: "google",
     callbackURL: "/rooms",
+    errorCallbackURL: "/sign-in?callbackURL=%2Frooms",
+  })
+})
+
+it("sends failed social sign-ins to the sign-in page", () => {
+  render(<SignInButtons providers={["atlassian"]} />)
+  fireEvent.click(
+    screen.getByRole("button", { name: "Continue with Atlassian" }),
+  )
+  expect(signIn).toHaveBeenCalledWith({
+    provider: "atlassian",
+    callbackURL: "/",
+    errorCallbackURL: "/sign-in",
   })
 })

@@ -1,6 +1,7 @@
 import "server-only"
 
 import { betterAuth } from "better-auth"
+import type { BetterAuthOptions } from "better-auth"
 import { drizzleAdapter } from "better-auth/adapters/drizzle"
 import { nextCookies } from "better-auth/next-js"
 import { anonymous } from "better-auth/plugins"
@@ -20,6 +21,7 @@ const google = credentials("GOOGLE")
 const github = credentials("GITHUB")
 const microsoft = credentials("MICROSOFT")
 const atlassian = credentials("ATLASSIAN")
+const database = drizzleAdapter(db, { provider: "pg", schema })
 
 const socialProviders = {
   ...(google && { google }),
@@ -34,7 +36,7 @@ export const configuredProviders = Object.keys(
   socialProviders,
 ) as SocialProvider[]
 
-export const auth = betterAuth({
+const authOptions = {
   secret: process.env.BETTER_AUTH_SECRET,
   baseURL: {
     allowedHosts: [
@@ -48,7 +50,7 @@ export const auth = betterAuth({
       ...(process.env.VERCEL_BRANCH_URL ? [process.env.VERCEL_BRANCH_URL] : []),
     ],
   },
-  database: drizzleAdapter(db, { provider: "pg", schema }),
+  database,
   advanced: { database: { generateId: () => crypto.randomUUID() } },
   emailAndPassword: {
     enabled: true,
@@ -63,6 +65,7 @@ export const auth = betterAuth({
     },
   },
   socialProviders,
+  onAPIError: { errorURL: "/sign-in" },
   account: {
     accountLinking: {
       enabled: true,
@@ -90,6 +93,41 @@ export const auth = betterAuth({
     }),
     nextCookies(),
   ],
+} satisfies BetterAuthOptions
+
+export const auth = betterAuth(authOptions)
+
+const callbackDatabase: typeof database = (options) => {
+  const adapter = database(options)
+  return {
+    ...adapter,
+    create: async (args) => {
+      try {
+        return await adapter.create(args)
+      } catch {
+        throw new Error("Account database operation failed")
+      }
+    },
+    update: async (args) => {
+      try {
+        return await adapter.update(args)
+      } catch {
+        throw new Error("Account database operation failed")
+      }
+    },
+  }
+}
+
+export const atlassianCallbackAuth = betterAuth({
+  ...authOptions,
+  database: callbackDatabase,
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: [...(google ? ["google" as const] : []), "atlassian"],
+      disableImplicitLinking: true,
+    },
+  },
 })
 
 export type Session = typeof auth.$Infer.Session
