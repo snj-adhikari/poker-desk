@@ -88,6 +88,15 @@ describe("summarise", () => {
       low: [],
     })
   })
+
+  it("summarises custom numbers alongside deck values", () => {
+    expect(summarise({ a: "4.5", b: "5" }, deck)).toMatchObject({
+      consensus: true,
+      median: 4.75,
+      spread: 0.5,
+      estimate: "5",
+    })
+  })
 })
 
 describe("hideVotes", () => {
@@ -114,8 +123,13 @@ describe("canAgree", () => {
     expect(canAgree("voting", "5", deck)).toBe(false)
     expect(canAgree("revealed", "5", deck)).toBe(true)
     expect(canAgree("arguing", "8", deck)).toBe(true)
-    expect(canAgree("revealed", "4", deck)).toBe(false)
+    expect(canAgree("revealed", "4", deck)).toBe(true)
     expect(canAgree("revealed", "?", deck)).toBe(false)
     expect(canAgree("revealed", "coffee", deck)).toBe(false)
+  })
+
+  it("allows a positive custom number after reveal", () => {
+    expect(canAgree("revealed", "4.5", deck)).toBe(true)
+    expect(canAgree("arguing", "0", deck)).toBe(false)
   })
 })

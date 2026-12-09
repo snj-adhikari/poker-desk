@@ -16,6 +16,29 @@
   padding-top: var(--space-5);
 }
 
+.custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+  margin-block-start: var(--space-4);
+}
+
+.custom label {
+  flex-basis: 100%;
+  font-weight: 600;
+}
+
+.customInput {
+  inline-size: 8rem;
+  min-block-size: 2.5rem;
+  padding-inline: var(--space-3);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+}
+
 .option {
   position: relative;
   cursor: pointer;

@@ -12,8 +12,8 @@ export function AppDocument({
   return (
     <html
       lang="en"
-      data-theme="arena"
-      data-accent="default"
+      data-theme="felt"
+      data-accent="pink"
       suppressHydrationWarning
     >
       <head>
