@@ -1,5 +1,6 @@
 import Link from "next/link"
 import Image from "next/image"
+import { demoTableHref } from "@/lib/mock"
 import { AccentPicker, ThemePicker } from "./AppearancePicker"
 import { ModeToggle } from "./ModeToggle"
 import styles from "./NavBar.module.css"
@@ -41,6 +42,11 @@ export function NavBar({
         <span className={styles.links} />
       )}
       <div className={styles.controls}>
+        {links && (
+          <Link href={demoTableHref} className={styles.demo}>
+            See demo
+          </Link>
+        )}
         {account}
         <ThemePicker />
         <AccentPicker />

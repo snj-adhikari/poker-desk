@@ -2,6 +2,9 @@
 
 Playful planning poker around an oval green felt table.
 
+Use **See demo** in the navigation to try the public example table without
+signing in. The shared link preview uses a static image of that table.
+
 The planned Jira integration is read-only: connect a site and select a board
 and sprint or backlog when creating a room, then estimate its tickets one at a
 time with expandable details. Without Jira, use manually entered topics.
