@@ -25,7 +25,7 @@ const socialProviders = {
   ...(google && { google }),
   ...(github && { github }),
   ...(microsoft && { microsoft }),
-  ...(atlassian && { atlassian }),
+  ...(atlassian && { atlassian: { ...atlassian, scope: ["read:me"] } }),
 }
 
 export type SocialProvider = "google" | "github" | "microsoft" | "atlassian"

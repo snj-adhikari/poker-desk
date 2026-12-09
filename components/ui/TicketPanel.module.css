@@ -25,6 +25,16 @@
   line-height: var(--title-lh);
 }
 
+.details {
+  & summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+}
+
 .description {
   color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-block-start: var(--space-2);
 }

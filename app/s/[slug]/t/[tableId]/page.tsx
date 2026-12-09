@@ -76,6 +76,7 @@ async function TableView({ params }: Props) {
     tableId: t.tableId,
     jiraKey: t.jiraKey ?? undefined,
     title: t.title,
+    description: t.description ?? undefined,
     url: t.url ?? undefined,
     order: t.order,
     finalEstimate: t.finalEstimate ?? undefined,

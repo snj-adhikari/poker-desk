@@ -15,6 +15,13 @@
       "when": 1796418802539,
       "tag": "0001_rls_deny_all",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796766131846,
+      "tag": "0002_wealthy_mercury",
+      "breakpoints": true
     }
   ]
 }
