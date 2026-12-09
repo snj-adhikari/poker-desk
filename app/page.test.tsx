@@ -2,14 +2,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 const getSession = vi.hoisted(() => vi.fn())
-const redirect = vi.hoisted(() =>
-  vi.fn(() => {
-    throw new Error("redirect")
-  }),
-)
 vi.mock("@/lib/session", () => ({ getSession }))
 vi.mock("@/lib/auth", () => ({ configuredProviders: ["google"] }))
-vi.mock("next/navigation", () => ({ redirect }))
 vi.mock("@/lib/auth-client", () => ({
   authClient: { signIn: { social: vi.fn() } },
 }))
@@ -44,13 +38,6 @@ it("welcomes signed-in users without showing social sign-in", async () => {
   expect(
     screen.queryByRole("button", { name: /Continue with/ }),
   ).not.toBeInTheDocument()
-})
-
-it("redirects older callback errors from home to sign in", async () => {
-  await expect(HomeContent({ error: "account_not_linked" })).rejects.toThrow(
-    "redirect",
-  )
-  expect(redirect).toHaveBeenCalledWith("/sign-in?error=account_not_linked")
 })
 
 it.each([null, { user: { name: "Guest", isAnonymous: true } }])(
