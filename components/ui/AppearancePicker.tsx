@@ -79,7 +79,7 @@ function Picker<T extends string>({
 }
 
 export function ThemePicker({ className }: { className?: string }) {
-  const value = useHtmlAttr("theme", "arena") as Theme
+  const value = useHtmlAttr("theme", "felt") as Theme
   return (
     <Picker
       label="Theme"
@@ -92,7 +92,7 @@ export function ThemePicker({ className }: { className?: string }) {
 }
 
 export function AccentPicker({ className }: { className?: string }) {
-  const value = useHtmlAttr("accent", "default") as Accent
+  const value = useHtmlAttr("accent", "pink") as Accent
   return (
     <Picker
       label="Accent"

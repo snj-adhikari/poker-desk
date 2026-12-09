@@ -46,20 +46,30 @@ export function summarise(
     .map(([userId, value]) => ({
       userId,
       n: Number(value),
-      step: deck.indexOf(value),
+      value,
     }))
-    .filter((v) => Number.isFinite(v.n) && v.step >= 0)
+    .filter((v) => Number.isFinite(v.n) && v.n > 0)
   if (numeric.length === 0) return { consensus: false, high: [], low: [] }
 
+  const ordered = [
+    ...new Set([
+      ...deck.filter((v) => Number.isFinite(Number(v)) && Number(v) > 0),
+      ...numeric.map((v) => v.value),
+    ]),
+  ].sort((a, b) => Number(a) - Number(b))
+  const stepped = numeric.map((v) => ({
+    ...v,
+    step: ordered.indexOf(v.value),
+  }))
   const ns = numeric.map((v) => v.n).sort((a, b) => a - b)
   const mid = Math.floor(ns.length / 2)
   const median = ns.length % 2 ? ns[mid] : (ns[mid - 1] + ns[mid]) / 2
   const mean = ns.reduce((a, b) => a + b, 0) / ns.length
-  const steps = numeric.map((v) => v.step)
+  const steps = stepped.map((v) => v.step)
   const consensus = Math.max(...steps) - Math.min(...steps) <= 1
   const max = ns[ns.length - 1]
   const min = ns[0]
-  const estimate = deck.find((v) => Number(v) >= median)
+  const estimate = ordered.find((v) => Number(v) >= median)
 
   return {
     mean: Math.round(mean * 10) / 10,
@@ -142,4 +152,7 @@ export const hideVotes = (
     : votes
 
 export const canAgree = (status: Phase, value: string, deck: string[]) =>
-  status !== "voting" && deck.includes(value) && Number.isFinite(Number(value))
+  status !== "voting" &&
+  Number.isFinite(Number(value)) &&
+  Number(value) > 0 &&
+  (deck.includes(value) || Number(value) <= 999)

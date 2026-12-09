@@ -26,6 +26,7 @@ type Ctx = {
   userId: string
   tableId: string
   deck: string[]
+  unit: "hours" | "points"
 }
 
 async function onTable(
@@ -44,6 +45,7 @@ async function onTable(
     userId: user.id,
     tableId: found.table.id,
     deck: found.space.deck,
+    unit: found.space.unit,
   })
   if (error) return { error }
   after(() => publishChanged(found.table.id))
@@ -153,7 +155,16 @@ export async function castVote(
     const parsed = voteSchema.safeParse(input)
     if (!parsed.success) return invalid(parsed)
     const { roundId, value, confidence = null } = parsed.data
-    if (!ctx.deck.includes(value)) return "That card is not in this deck"
+    if (
+      !ctx.deck.includes(value) &&
+      !(
+        ctx.unit === "hours" &&
+        Number.isFinite(Number(value)) &&
+        Number(value) > 0 &&
+        Number(value) <= 999
+      )
+    )
+      return "Choose a card from the deck or enter custom hours"
     return db.transaction(async (tx) => {
       const [open] = await tx
         .select({ id: round.id })

@@ -1,14 +1,27 @@
 .card {
   display: grid;
   justify-items: start;
-  gap: var(--space-3);
-  max-inline-size: 30rem;
-  padding: var(--space-6);
-  color: var(--text);
-  background: var(--surface);
-  border: 0.5rem solid #624331;
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-soft);
+  gap: var(--space-4);
+  max-inline-size: 34rem;
+  padding: clamp(var(--space-6), 6vw, var(--space-8));
+  color: #f8f4df;
+  background:
+    radial-gradient(circle at 20% 10%, #267d56 0, transparent 48%), #14543b;
+  border: 0.6rem solid #68452e;
+  border-radius: 48% 48% 1.5rem 1.5rem / 1.25rem 1.25rem 1.5rem 1.5rem;
+  box-shadow:
+    0 0 0 3px #c99a43,
+    var(--shadow-soft);
+}
+
+.card h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3rem);
+  text-shadow: 0 2px 0 #0a3524;
+}
+
+.card p {
+  color: #e5eedf;
 }
 
 .form {

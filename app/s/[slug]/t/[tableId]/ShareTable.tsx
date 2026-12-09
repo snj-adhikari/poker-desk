@@ -5,6 +5,7 @@ import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { createShareLink } from "@/lib/tables/share-actions"
+import styles from "./table.module.css"
 
 export function ShareTable({
   slug,
@@ -32,7 +33,7 @@ export function ShareTable({
   }
 
   return (
-    <section aria-label="Share table">
+    <section className={styles.share} aria-label="Share table">
       <p>
         {visibility === "invite" && !link
           ? "Creating a link makes this table visible to everyone in the space and anyone with the link."

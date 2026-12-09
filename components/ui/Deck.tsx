@@ -1,15 +1,34 @@
 "use client"
 
-import { useId } from "react"
+import { useId, useState } from "react"
 import clsx from "clsx"
 import { cardFace } from "@/lib/cards"
 import type { Unit } from "@/lib/types"
 import { PlayingCard } from "./PlayingCard"
+import { Button } from "./Button"
 import styles from "./Deck.module.css"
 import utilStyles from "@/styles/utilities.module.css"
 
 const DECKS = {
-  hours: ["1", "2", "3", "5", "8", "13", "21", "34", "?", "coffee"],
+  hours: [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+    "9",
+    "10",
+    "13",
+    "15",
+    "16",
+    "21",
+    "34",
+    "?",
+    "coffee",
+  ],
   fibonacci: ["0", "1", "2", "3", "5", "8", "13", "21", "34", "?"],
 }
 
@@ -37,13 +56,27 @@ export function Deck({
   className,
 }: DeckProps) {
   const autoName = useId()
+  const customId = useId()
+  const [custom, setCustom] = useState("")
+  const shownValues =
+    value && /^\d+(\.\d+)?$/.test(value) && !values.includes(value)
+      ? [...values, value]
+      : values
+
+  function useCustom() {
+    const number = Number(custom)
+    if (!Number.isFinite(number) || number <= 0) return
+    onChange?.(String(number))
+    setCustom("")
+  }
+
   return (
     <fieldset className={clsx(styles.root, className)} disabled={disabled}>
       <legend className={styles.legend}>
         {legend ?? `Your estimate (${unit})`}
       </legend>
       <div className={styles.row}>
-        {values.map((v, i) => (
+        {shownValues.map((v, i) => (
           <label key={v} className={styles.option}>
             <input
               type="radio"
@@ -68,6 +101,31 @@ export function Deck({
           </label>
         ))}
       </div>
+      {deck === "hours" && unit === "hours" && (
+        <div className={styles.custom}>
+          <label htmlFor={customId}>Custom hours</label>
+          <input
+            id={customId}
+            type="number"
+            min="0.5"
+            max="999"
+            step="0.5"
+            inputMode="decimal"
+            value={custom}
+            onChange={(event) => setCustom(event.target.value)}
+            className={styles.customInput}
+          />
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            disabled={!custom || Number(custom) <= 0}
+            onClick={useCustom}
+          >
+            Use custom
+          </Button>
+        </div>
+      )}
     </fieldset>
   )
 }
