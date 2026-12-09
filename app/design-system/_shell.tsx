@@ -165,6 +165,7 @@ export function DevUiShell() {
             <TicketPanel
               ticketKey="PA-101"
               title="Export trip history as CSV"
+              description="Export the selected trip history with dates, distance and fares."
               status="Voting now"
               statusTone="live"
             >
@@ -207,7 +208,10 @@ export function DevUiShell() {
           />
         </section>
 
-        <section className={styles.section} aria-labelledby="guest-create-preview">
+        <section
+          className={styles.section}
+          aria-labelledby="guest-create-preview"
+        >
           <h2 className={styles.sectionHeading} id="guest-create-preview">
             Guest table creation
           </h2>
