@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { authClient } from "@/lib/auth-client"
+import { socialErrorCallbackURL } from "@/lib/social-error"
 
 export function ConnectAtlassian() {
   const [pending, setPending] = useState(false)
@@ -15,7 +16,7 @@ export function ConnectAtlassian() {
       const result = await authClient.linkSocial({
         provider: "atlassian",
         callbackURL: "/me?linked=atlassian",
-        errorCallbackURL: "/sign-in",
+        errorCallbackURL: socialErrorCallbackURL("atlassian"),
       })
       if (!result.error) return
     } catch {}

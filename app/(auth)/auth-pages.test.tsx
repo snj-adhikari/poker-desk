@@ -35,6 +35,7 @@ it("explains an unlinked account accessibly and preserves the return destination
     await SignInMethods({
       searchParams: Promise.resolve({
         error: "account_not_linked",
+        provider: "atlassian",
         callbackURL: "/rooms",
       }),
     }),
@@ -61,7 +62,61 @@ it("explains legacy homepage error redirects without a callback URL", async () =
     }),
   )
   expect(screen.getByRole("alert")).toHaveTextContent(/existing account/i)
+  expect(screen.getByRole("alert")).not.toHaveTextContent(/atlassian/i)
 })
+
+it.each(["google", "github", "microsoft", "unknown", "Atlassian"])(
+  "uses generic account-link recovery for provider %s",
+  async (provider) => {
+    render(
+      await SignInMethods({
+        searchParams: Promise.resolve({
+          error: "account_not_linked",
+          provider,
+        }),
+      }),
+    )
+    expect(screen.getByRole("alert")).toHaveTextContent(/existing account/i)
+    expect(screen.getByRole("alert")).not.toHaveTextContent(/atlassian/i)
+  },
+)
+
+it("uses generic recovery for ambiguous provider context", async () => {
+  render(
+    await SignInMethods({
+      searchParams: Promise.resolve({
+        error: "account_not_linked",
+        provider: ["atlassian", "google"],
+      }),
+    }),
+  )
+  expect(screen.getByRole("alert")).not.toHaveTextContent(/atlassian/i)
+})
+
+it.each([
+  "email_does_not_match",
+  "account_already_linked_to_different_user",
+  "linking_unavailable",
+])("uses generic wording for contextless %s errors", async (error) => {
+  render(await SignInMethods({ searchParams: Promise.resolve({ error }) }))
+  expect(screen.getByRole("alert")).not.toHaveTextContent(/atlassian/i)
+})
+
+it.each([
+  "email_does_not_match",
+  "account_already_linked_to_different_user",
+  "linking_unavailable",
+])(
+  "uses Atlassian wording only with validated Atlassian context for %s",
+  async (error) => {
+    render(
+      await SignInMethods({
+        searchParams: Promise.resolve({ error, provider: "atlassian" }),
+      }),
+    )
+    expect(screen.getByRole("alert")).toHaveTextContent(/atlassian/i)
+  },
+)
 
 it("explains an expired social sign-in", async () => {
   render(

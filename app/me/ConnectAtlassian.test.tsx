@@ -22,7 +22,7 @@ it("starts an explicit Atlassian account link", async () => {
     expect(linkSocial).toHaveBeenCalledWith({
       provider: "atlassian",
       callbackURL: "/me?linked=atlassian",
-      errorCallbackURL: "/sign-in",
+      errorCallbackURL: "/sign-in?provider=atlassian",
     }),
   )
 })

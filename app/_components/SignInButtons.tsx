@@ -7,6 +7,7 @@ import { toast } from "@/components/ui/Toast"
 import { authClient } from "@/lib/auth-client"
 import type { SocialProvider } from "@/lib/auth"
 import { safeCallbackURL } from "@/lib/safe-callback"
+import { socialErrorCallbackURL } from "@/lib/social-error"
 import styles from "./SignInButtons.module.css"
 
 const LABELS: Record<SocialProvider, string> = {
@@ -47,10 +48,7 @@ export function SignInButtons({
     if (preview) return
     setPending(provider)
     const target = safeCallbackURL(callbackURL)
-    const errorCallbackURL =
-      target === "/"
-        ? "/sign-in"
-        : `/sign-in?callbackURL=${encodeURIComponent(target)}`
+    const errorCallbackURL = socialErrorCallbackURL(provider, target)
     const { error } = await authClient.signIn.social({
       provider,
       callbackURL: target,
