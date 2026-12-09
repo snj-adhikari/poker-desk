@@ -243,15 +243,25 @@ export const round = pgTable(
   "round",
   {
     id: id(),
-    ticketId: text("ticket_id")
-      .notNull()
-      .references(() => ticket.id, { onDelete: "cascade" }),
+    ticketId: text("ticket_id").references(() => ticket.id, {
+      onDelete: "cascade",
+    }),
+    tableId: text("table_id").references(() => pokerTable.id, {
+      onDelete: "cascade",
+    }),
     n: integer("n").notNull(),
     status: roundStatus("status").notNull().default("voting"),
     revealedAt: timestamp("revealed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [unique("round_ticket_id_n_unique").on(t.ticketId, t.n)],
+  (t) => [
+    unique("round_ticket_id_n_unique").on(t.ticketId, t.n),
+    unique("round_table_id_n_unique").on(t.tableId, t.n),
+    check(
+      "round_target_check",
+      sql`(${t.ticketId} is null) <> (${t.tableId} is null)`,
+    ),
+  ],
 )
 
 export const vote = pgTable(

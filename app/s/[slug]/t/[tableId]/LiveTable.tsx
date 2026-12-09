@@ -33,10 +33,12 @@ import {
   agreeEstimate,
   argueRound,
   castVote,
+  clearVotes,
   editTicket,
   removeTicket,
   revealRound,
   startRound,
+  startFreeRound,
 } from "@/lib/tables/actions"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import { Members } from "./Members"
@@ -93,7 +95,9 @@ export function LiveTable({
   const votes = myVote ? { ...view.votes, [ME]: myVote } : view.votes
   const roundId = play?.round?.id
   const started = !play || !!roundId
-  const ticket: Ticket | undefined = tickets[view.ticketIndex]
+  const ticket: Ticket | undefined = play
+    ? tickets.find((t) => t.id === play.ticketId)
+    : tickets[view.ticketIndex]
   const ticketId = ticket?.id
   const voting = view.phase === "voting"
   const summary = voting ? undefined : summarise(votes, space.deck)
@@ -157,10 +161,12 @@ export function LiveTable({
 
   function vote(value: string) {
     if (!play) return dispatch({ type: "vote", userId: ME, value })
-    if (!roundId) return
     startTransition(async () => {
       setMyVote(value)
-      const { error } = await castVote(space.slug, table.id, { roundId, value })
+      const { error } = await castVote(space.slug, table.id, {
+        roundId: !voting && !ticket ? null : (roundId ?? null),
+        value,
+      })
       if (error) toast.error(error)
     })
   }
@@ -267,15 +273,16 @@ export function LiveTable({
         <TicketPanel
           ticketKey={ticket?.jiraKey}
           href={ticket?.url}
-          title={ticket?.title ?? "No tickets yet"}
+          title={ticket?.title ?? "Open estimation"}
           description={ticket?.description}
           status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
           statusTone={accepted ? "success" : voting ? "live" : "neutral"}
         >
           <p className={styles.note}>
-            {view.round ? `Round ${view.round} · ` : "Not started · "}
-            ticket {Math.min(view.ticketIndex + 1, tickets.length)} of{" "}
-            {tickets.length}
+            {view.round ? `Round ${view.round} · ` : ""}
+            {ticket
+              ? `ticket ${view.ticketIndex + 1} of ${tickets.length}`
+              : "No ticket needed"}
             {accepted && ` · accepted ${accepted} ${space.unit}`}
             {view.previous &&
               ` · last round median ${summarise(view.previous, space.deck).median ?? "none"}`}
@@ -323,9 +330,9 @@ export function LiveTable({
           role="group"
           aria-label="Dealer controls"
         >
-          {!started && ticket && (
-            <Button onClick={() => startOn(ticket)} disabled={pending}>
-              Start voting
+          {!ticket && tickets.length > 0 && (
+            <Button onClick={() => startOn(tickets[0])} disabled={pending}>
+              Start ticket
             </Button>
           )}
           {started && voting && (
@@ -333,7 +340,7 @@ export function LiveTable({
               Reveal cards
             </Button>
           )}
-          {summary?.consensus && summary.estimate && !accepted && (
+          {ticket && summary?.consensus && summary.estimate && !accepted && (
             <Button
               onClick={() => accept(summary.estimate!)}
               disabled={pending}
@@ -351,13 +358,29 @@ export function LiveTable({
               variant="secondary"
               disabled={pending}
               onClick={() =>
-                play ? startOn(ticket) : dispatch({ type: "revote" })
+                play
+                  ? ticket
+                    ? startOn(ticket)
+                    : roundId &&
+                      run(() => startFreeRound(space.slug, table.id, roundId))
+                  : dispatch({ type: "revote" })
               }
             >
               Re-vote
             </Button>
           )}
-          {tickets.length > 0 && (
+          {play && roundId && voting && voters > 0 && (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() =>
+                run(() => clearVotes(space.slug, table.id, roundId))
+              }
+            >
+              Clear votes
+            </Button>
+          )}
+          {ticket && tickets.length > 0 && (
             <Button
               variant="ghost"
               disabled={pending}
@@ -430,8 +453,13 @@ export function LiveTable({
       <Deck
         values={space.deck}
         unit={space.unit}
-        value={votes[ME]}
-        disabled={!voting || !started}
+        value={!voting && !ticket && play ? undefined : votes[ME]}
+        legend={
+          !voting && !ticket && play
+            ? `Start a new estimate (${space.unit})`
+            : undefined
+        }
+        disabled={!voting && (!!ticket || !play)}
         onChange={vote}
       />
 

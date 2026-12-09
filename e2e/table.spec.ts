@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test"
 
+test("design system previews ticket-free estimation", async ({ page }) => {
+  await page.goto("/design-system")
+  const preview = page.getByRole("region", { name: "Open estimation preview" })
+  await expect(preview.getByText("No ticket needed")).toBeVisible()
+  await expect(
+    preview.getByRole("region", { name: "Table", exact: true }),
+  ).toBeVisible()
+})
+
 test("demo table: pick a card, reveal, see results", async ({ page }) => {
   await page.goto("/")
   await page.getByRole("link", { name: "Try the demo table" }).click()
@@ -25,6 +34,7 @@ test("eight seats fit the design table without overlapping", async ({
   await page.goto("/design-system")
   const seats = page
     .getByRole("region", { name: "Table", exact: true })
+    .first()
     .getByRole("listitem")
   await expect(seats).toHaveCount(8)
   for (const width of [641, 1100, 1440]) {
@@ -54,7 +64,9 @@ for (const path of ["/s/harbour-squad/t/sprint-42", "/design-system"]) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(path)
     const ticket = page.getByRole("region", { name: /^Ticket / }).first()
-    const table = page.getByRole("region", { name: "Table", exact: true })
+    const table = page
+      .getByRole("region", { name: "Table", exact: true })
+      .first()
     await expect(ticket).toBeVisible()
     await expect(table).toBeVisible()
     const desktopTicket = await ticket.boundingBox()

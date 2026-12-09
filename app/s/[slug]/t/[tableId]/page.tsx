@@ -70,7 +70,7 @@ async function TableView({ params }: Props) {
       )
       .map((person) => ({ ...person, role: "member" as const })),
   ]
-  const play = await getTablePlay(found.table.id, user.id, rows)
+  const play = await getTablePlay(found.table.id, user.id)
   const realTickets: Ticket[] = rows.map((t) => ({
     id: t.id,
     tableId: t.tableId,

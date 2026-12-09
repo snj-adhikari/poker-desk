@@ -77,16 +77,26 @@ export async function listTablePeople(
         .select()
         .from(vote)
         .innerJoin(round, eq(round.id, vote.roundId))
-        .innerJoin(ticket, eq(ticket.id, round.ticketId))
-        .where(and(eq(ticket.tableId, tableId), eq(personId, user.id))),
+        .leftJoin(ticket, eq(ticket.id, round.ticketId))
+        .where(
+          and(
+            or(eq(ticket.tableId, tableId), eq(round.tableId, tableId)),
+            eq(personId, user.id),
+          ),
+        ),
     )
   const authors = exists(
     db
       .select()
       .from(argument)
       .innerJoin(round, eq(round.id, argument.roundId))
-      .innerJoin(ticket, eq(ticket.id, round.ticketId))
-      .where(and(eq(ticket.tableId, tableId), eq(argument.userId, user.id))),
+      .leftJoin(ticket, eq(ticket.id, round.ticketId))
+      .where(
+        and(
+          or(eq(ticket.tableId, tableId), eq(round.tableId, tableId)),
+          eq(argument.userId, user.id),
+        ),
+      ),
   )
   return db
     .select({

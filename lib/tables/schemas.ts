@@ -38,7 +38,7 @@ export const ticketIdSchema = id
 export const roundIdSchema = id
 
 export const voteSchema = z.object({
-  roundId: id,
+  roundId: id.nullable(),
   value: cardValue,
   confidence: z.int().min(1).max(3).optional(),
 })

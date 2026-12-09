@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, asc, desc, eq, ne } from "drizzle-orm"
+import { and, asc, desc, eq, ne, or } from "drizzle-orm"
 
 import { db } from "@/lib/db/client"
 import { argument, round, ticket, vote } from "@/lib/db/schema"
@@ -15,7 +15,6 @@ const voteFields = {
 export async function getTablePlay(
   tableId: string,
   viewerId: string,
-  tickets: { id: string; finalEstimate: string | null }[],
 ): Promise<TablePlay> {
   const [latest] = await db
     .select({
@@ -25,15 +24,14 @@ export async function getTablePlay(
       status: round.status,
     })
     .from(round)
-    .innerJoin(ticket, eq(ticket.id, round.ticketId))
-    .where(eq(ticket.tableId, tableId))
+    .leftJoin(ticket, eq(ticket.id, round.ticketId))
+    .where(or(eq(ticket.tableId, tableId), eq(round.tableId, tableId)))
     .orderBy(desc(round.createdAt), desc(round.n))
     .limit(1)
 
   if (!latest)
     return {
-      ticketId:
-        (tickets.find((t) => !t.finalEstimate) ?? tickets[0])?.id ?? null,
+      ticketId: null,
       round: null,
       votes: [],
       previous: [],
@@ -48,7 +46,9 @@ export async function getTablePlay(
       .innerJoin(round, eq(round.id, vote.roundId))
       .where(
         and(
-          eq(round.ticketId, latest.ticketId),
+          latest.ticketId
+            ? eq(round.ticketId, latest.ticketId)
+            : eq(round.tableId, tableId),
           eq(round.n, latest.n - 1),
           ne(round.status, "voting"),
         ),
