@@ -58,10 +58,12 @@ export function Deck({
   const autoName = useId()
   const customId = useId()
   const [custom, setCustom] = useState("")
+  const currentValues =
+    unit === "hours" ? [...new Set([...DECKS.hours, ...values])] : values
   const shownValues =
-    value && /^\d+(\.\d+)?$/.test(value) && !values.includes(value)
-      ? [...values, value]
-      : values
+    value && /^\d+(\.\d+)?$/.test(value) && !currentValues.includes(value)
+      ? [...currentValues, value]
+      : currentValues
 
   function useCustom() {
     const number = Number(custom)
