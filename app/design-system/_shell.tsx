@@ -12,6 +12,8 @@ import { GuestJoinCard } from "@/components/ui/GuestJoinCard"
 import { Modal } from "@/components/ui/Modal"
 import { ModeToggle } from "@/components/ui/ModeToggle"
 import { TicketPanel } from "@/components/ui/TicketPanel"
+import { SignInButtons } from "@/app/_components/SignInButtons"
+import authStyles from "@/app/(auth)/auth.module.css"
 import stageStyles from "@/components/ui/TableStage.module.css"
 import { toast } from "@/components/ui/Toast"
 import styles from "./page.module.css"
@@ -157,6 +159,45 @@ export function DevUiShell() {
       </header>
 
       <main className={styles.main}>
+        <section className={styles.section} aria-labelledby="auth-preview">
+          <h2 className={styles.sectionHeading} id="auth-preview">
+            Sign in and create account
+          </h2>
+          <div className={styles.componentRow}>
+            <div className={authStyles.page}>
+              <h3 className={authStyles.title}>Sign in</h3>
+              <div className={authStyles.form}>
+                <Input label="Email" type="email" />
+                <Input label="Password" type="password" />
+                <Button size="lg">Sign in</Button>
+              </div>
+              <p className={authStyles.or}>or</p>
+              <SignInButtons
+                providers={["google", "github", "atlassian"]}
+                appearance="icons"
+                preview
+              />
+              <div className={authStyles.links}>Create an account</div>
+            </div>
+            <div className={authStyles.page}>
+              <h3 className={authStyles.title}>Create account</h3>
+              <div className={authStyles.form}>
+                <Input label="Name" />
+                <Input label="Email" type="email" />
+                <Input label="Password" type="password" />
+                <Button size="lg">Create account</Button>
+              </div>
+              <p className={authStyles.or}>or</p>
+              <SignInButtons
+                providers={["google", "github", "atlassian"]}
+                appearance="icons"
+                preview
+              />
+              <div className={authStyles.links}>Already have an account? Sign in</div>
+            </div>
+          </div>
+        </section>
+
         <section className={styles.section} aria-labelledby="table-preview">
           <h2 className={styles.sectionHeading} id="table-preview">
             Live table

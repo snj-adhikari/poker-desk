@@ -21,10 +21,12 @@ async function SignInMethods({
   return (
     <>
       <SignInForm callbackURL={target} />
+      {configuredProviders.length > 0 && <p className={styles.or}>or</p>}
       <SignInButtons
         providers={configuredProviders}
         callbackURL={target}
         fallbackLink={false}
+        appearance="icons"
       />
     </>
   )
