@@ -49,6 +49,11 @@ it.each([null, { user: { name: "Guest", isAnonymous: true } }])(
     expect(
       await screen.findByRole("button", { name: "Continue with Google" }),
     ).toBeVisible()
+    expect(
+      screen
+        .getByRole("button", { name: "Continue with Google" })
+        .querySelector("img"),
+    ).toHaveAttribute("alt", "")
   },
 )
 
