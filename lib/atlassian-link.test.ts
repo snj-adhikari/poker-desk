@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeAll, beforeEach, expect, it, vi } from "vitest"
+import { socialErrorCallbackURL } from "./social-error"
 
 const store = vi.hoisted(() => ({
   user: [] as Record<string, unknown>[],
@@ -98,7 +99,14 @@ async function signUp(email = "person@example.com") {
 async function start(path: string, cookie = "") {
   const response = await post(
     path,
-    { provider: "atlassian", callbackURL: "/me", errorCallbackURL: "/sign-in" },
+    {
+      provider: "atlassian",
+      callbackURL: "/me",
+      errorCallbackURL: socialErrorCallbackURL(
+        "atlassian",
+        path === "/link-social" ? undefined : "/me",
+      ),
+    },
     cookie,
   )
   expect(response.status).toBe(200)
@@ -139,7 +147,9 @@ it("does not implicitly link an unverified Atlassian email", async () => {
   await signUp()
   store.user[0].emailVerified = true
   const response = await callback(await start("/sign-in/social"))
-  expect(response.headers.get("location")).toContain("error=account_not_linked")
+  expect(response.headers.get("location")).toBe(
+    "/sign-in?provider=atlassian&callbackURL=%2Fme&error=account_not_linked",
+  )
   expect(
     store.account.filter((a) => a.providerId === "atlassian"),
   ).toHaveLength(0)
@@ -197,8 +207,8 @@ it("rejects a provider identity already owned by another user", async () => {
 it("rejects a link when the email addresses differ", async () => {
   const cookie = await signUp("different@example.com")
   const response = await callback(await start("/link-social", cookie))
-  expect(response.headers.get("location")).toContain(
-    "error=email_does_not_match",
+  expect(response.headers.get("location")).toBe(
+    "/sign-in?provider=atlassian&error=email_does_not_match",
   )
   expect(
     store.account.filter((a) => a.providerId === "atlassian"),
