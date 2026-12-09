@@ -1,5 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import { SignInButtons } from "@/app/_components/SignInButtons"
+import { configuredProviders } from "@/lib/auth"
 import { SignUpForm } from "../_components/SignUpForm"
 import styles from "../auth.module.css"
 
@@ -14,6 +16,12 @@ export default function SignUpPage() {
         change it later.
       </p>
       <SignUpForm />
+      {configuredProviders.length > 0 && <p className={styles.or}>or</p>}
+      <SignInButtons
+        providers={configuredProviders}
+        fallbackLink={false}
+        appearance="icons"
+      />
       <div className={styles.links}>
         <Link href="/sign-in">Already have an account? Sign in</Link>
       </div>

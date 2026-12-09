@@ -3,3 +3,27 @@
   gap: var(--space-3);
   inline-size: min(100%, 22rem);
 }
+
+.icons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.circle {
+  inline-size: 52px;
+  padding: 0;
+  border-radius: 50%;
+  background: #fff;
+
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background: #f2f2f2;
+  }
+}
+
+.status {
+  margin: 0;
+  color: var(--muted);
+}

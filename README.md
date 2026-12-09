@@ -2,6 +2,9 @@
 
 Playful planning poker around an oval green felt table.
 
+Use **See demo** in the navigation to try the public example table without
+signing in. The shared link preview uses a static image of that table.
+
 The planned Jira integration is read-only: connect a site and select a board
 and sprint or backlog when creating a room, then estimate its tickets one at a
 time with expandable details. Without Jira, use manually entered topics.
@@ -10,6 +13,9 @@ The Jira connection and ticket navigation are not yet implemented.
 - Production: https://poker-desk-pi.vercel.app
 - Design system: [design-system/](design-system/README.md), the [Design System artifact](https://claude.ai/artifact/DRsrhNRBmoWxZp8EvS5CLp) and the [canvas](https://claude.ai/artifact/6BFcAG61pys8t6zrLMYT4W); rendered at `/design-system` and published at https://poker-arena-design.pages.dev
 - Coding standards: [.claude/skills/poker-arena-coding/SKILL.md](.claude/skills/poker-arena-coding/SKILL.md)
+
+Social provider icons are from [Simple Icons](https://simpleicons.org/), under
+CC0 1.0; provider names and marks remain their owners' trademarks.
 
 ## Develop
 
