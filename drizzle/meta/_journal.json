@@ -29,6 +29,13 @@
       "when": 1796786971651,
       "tag": "0003_third_mandroid",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796789357552,
+      "tag": "0004_conscious_tag",
+      "breakpoints": true
     }
   ]
 }

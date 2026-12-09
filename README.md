@@ -120,6 +120,10 @@ are not broadcast live: other viewers may need to refresh. Presence-only
 people may show an initial until their profile is loaded. Guest-to-account
 linking retains its existing behavior of copying the guest avatar to the account.
 
+Players can pick a card without a ticket to start an open estimate. Votes stay
+hidden until the dealer reveals them; picking a card after a ticket-free reveal
+starts a new estimate. The dealer can clear votes or start a ticket when needed.
+
 Dealers can add optional details to manual tickets; players can expand those
 details during a round. Apply the database migrations before deploying.
 

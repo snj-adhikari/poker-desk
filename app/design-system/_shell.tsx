@@ -95,6 +95,7 @@ export function DevUiShell() {
   const [accent, setAccent] = useState<Accent>("default")
   const [modalOpen, setModalOpen] = useState(false)
   const [previewVote, setPreviewVote] = useState<string>()
+  const [openVote, setOpenVote] = useState<string>()
   const [guestName, setGuestName] = useState("")
   const [hostName, setHostName] = useState("")
   const [guestTableName, setGuestTableName] = useState("")
@@ -242,6 +243,27 @@ export function DevUiShell() {
             </FeltTable>
           </div>
           <Deck unit="hours" value={previewVote} onChange={setPreviewVote} />
+        </section>
+
+        <section className={styles.section} aria-labelledby="open-preview">
+          <h2 className={styles.sectionHeading} id="open-preview">
+            Open estimation preview
+          </h2>
+          <div className={stageStyles.stage}>
+            <TicketPanel title="Open estimation" status="Voting now">
+              <p>No ticket needed</p>
+            </TicketPanel>
+            <FeltTable
+              seats={[
+                { id: "sam", name: "Sam", host: true, you: true, state: openVote ? "voted" : "thinking" },
+                { id: "mia", name: "Mia", state: "voted" },
+                { id: "theo", name: "Theo", state: "thinking" },
+              ]}
+            >
+              Pick a card
+            </FeltTable>
+          </div>
+          <Deck unit="hours" value={openVote} onChange={setOpenVote} />
         </section>
 
         <section className={styles.section} aria-labelledby="guest-preview">

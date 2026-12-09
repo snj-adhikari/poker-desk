@@ -1,6 +1,67 @@
 import { expect, test } from "@playwright/test"
 import postgres from "postgres"
 
+test("guests can estimate without a ticket and start another estimate", async ({
+  browser,
+  page,
+}) => {
+  test.setTimeout(60_000)
+  const databaseUrl = process.env.GUEST_E2E_DATABASE_URL
+  if (!databaseUrl) {
+    test.skip(true, "Requires an isolated guest-flow test database")
+    return
+  }
+  const parsedUrl = new URL(databaseUrl)
+  if (
+    !["localhost", "127.0.0.1", "::1", "[::1]"].includes(parsedUrl.hostname) ||
+    parsedUrl.pathname !== "/poker_guest_e2e"
+  ) {
+    throw new Error("Guest flow tests require a local poker_guest_e2e database")
+  }
+  await page.goto("/")
+  await page.getByRole("link", { name: "Create room" }).click()
+  await page.getByLabel("Your name").fill("Dealer")
+  await page.getByLabel("Table name").fill("Open estimates")
+  await page.getByRole("button", { name: "Create table" }).click()
+  await expect(page.getByText("No ticket needed")).toBeVisible()
+  await page
+    .locator("label", {
+      has: page.getByRole("radio", { name: "3 hours", exact: true }),
+    })
+    .click()
+  await page.getByRole("button", { name: "Create public link" }).click()
+  const link = await page.getByLabel("Table link").inputValue()
+  const guestContext = await browser.newContext()
+  const guest = await guestContext.newPage()
+  await guest.goto(link)
+  await guest.getByLabel("Display name").fill("Player")
+  await guest.getByRole("button", { name: "Join table" }).click()
+  await guest
+    .locator("label", {
+      has: guest.getByRole("radio", { name: "5 hours", exact: true }),
+    })
+    .click()
+  await page.reload()
+  const playerSeat = page
+    .getByRole("region", { name: "Table", exact: true })
+    .getByRole("listitem")
+    .filter({ hasText: "Player" })
+  await expect(playerSeat.getByText("Voted", { exact: true })).toBeVisible()
+  await expect(playerSeat.getByText("5", { exact: true })).toHaveCount(0)
+  await page.getByRole("button", { name: "Reveal cards" }).click()
+  await expect(playerSeat.getByText("5", { exact: true })).toBeVisible()
+  await guest.reload()
+  await guest
+    .locator("label", {
+      has: guest.getByRole("radio", { name: "8 hours", exact: true }),
+    })
+    .click()
+  await page.reload()
+  await expect(page.getByRole("button", { name: "Reveal cards" })).toBeVisible()
+  await expect(playerSeat.getByText("Voted", { exact: true })).toBeVisible()
+  await guestContext.close()
+})
+
 test("a guest can create and share a table as its dealer", async ({
   browser,
   page,
