@@ -91,6 +91,19 @@ own provider callback registration before social sign-in can work.
 forces every login onto that host. `VERCEL_URL` and `VERCEL_BRANCH_URL` add the
 current deployment and branch preview hosts.
 
+If Atlassian reports that an account is not linked, sign in with the existing
+method and connect Atlassian from `/me`. Both accounts must use the same email;
+an Atlassian identity already attached to another user cannot be moved this way.
+This only connects sign-in, not Jira access.
+
+Apply database migrations before enabling Atlassian sign-in. Migration 0003
+enforces unique provider identities and fails if duplicates already exist;
+investigate duplicates before migrating rather than deleting accounts blindly.
+Atlassian callbacks fail closed until the constraint is present. To run the
+optional concurrency test, migrate a dedicated local PostgreSQL database named
+`poker_auth_test` and set `AUTH_E2E_DATABASE_URL` to its `127.0.0.1` URL. Never
+use a shared or production database.
+
 Visitors can create a table without signing in and act as its dealer. The guest
 dealer must keep the same browser session to return, or sign in to keep their
 table. Public tables can be shared by their dealer. Creating a new link replaces the

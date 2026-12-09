@@ -82,7 +82,10 @@ export const account = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("account_user_id_idx").on(t.userId)],
+  (t) => [
+    index("account_user_id_idx").on(t.userId),
+    unique("account_provider_identity_unique").on(t.providerId, t.accountId),
+  ],
 )
 
 export const verification = pgTable(
