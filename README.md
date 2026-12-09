@@ -20,6 +20,16 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm e2e
 ```
 
+Social sign-in uses the current approved host for its OAuth callback, keeping
+the state cookie on the same origin. Register
+`https://poker.notjustweb.com/api/auth/callback/google` alongside the existing
+Vercel and local callbacks in the Google OAuth client. Configure equivalent
+callback URLs for each other enabled provider. Preview deployments need their
+own provider callback registration before social sign-in can work.
+`BETTER_AUTH_URL`, when set, adds its host to the allowed hosts; it no longer
+forces every login onto that host. `VERCEL_URL` and `VERCEL_BRANCH_URL` add the
+current deployment and branch preview hosts.
+
 Visitors can create a table without signing in and act as its dealer. The guest
 dealer must keep the same browser session to return, or sign in to keep their
 table. Public tables can be shared by their dealer. Creating a new link replaces the

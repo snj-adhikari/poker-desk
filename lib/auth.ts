@@ -36,7 +36,18 @@ export const configuredProviders = Object.keys(
 
 export const auth = betterAuth({
   secret: process.env.BETTER_AUTH_SECRET,
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL: {
+    allowedHosts: [
+      "poker.notjustweb.com",
+      "poker-desk-pi.vercel.app",
+      "localhost:3000",
+      ...(process.env.BETTER_AUTH_URL
+        ? [new URL(process.env.BETTER_AUTH_URL).host]
+        : []),
+      ...(process.env.VERCEL_URL ? [process.env.VERCEL_URL] : []),
+      ...(process.env.VERCEL_BRANCH_URL ? [process.env.VERCEL_BRANCH_URL] : []),
+    ],
+  },
   database: drizzleAdapter(db, { provider: "pg", schema }),
   advanced: { database: { generateId: () => crypto.randomUUID() } },
   emailAndPassword: {
