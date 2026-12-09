@@ -50,7 +50,11 @@ async function Settings({ params }: Props) {
         <ul className={styles.list}>
           {members.map((m) => (
             <li key={m.userId} className={styles.row}>
-              <Avatar seed={m.avatarSeed ?? m.name} size="sm" />
+              <Avatar
+                seed={m.avatarSeed ?? m.name}
+                style={m.avatarStyle}
+                size="sm"
+              />
               <span className={styles.grow}>
                 {m.name}
                 {m.userId === user.id && " (you)"}

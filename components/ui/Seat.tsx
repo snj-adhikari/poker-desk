@@ -10,6 +10,7 @@ type SeatResult = "high" | "low" | "consensus"
 interface SeatProps {
   name: string
   seed?: string
+  avatarStyle?: string | null
   state?: SeatState
   value?: string
   result?: SeatResult
@@ -36,6 +37,7 @@ const RESULT: Record<SeatResult, string> = {
 export function Seat({
   name,
   seed,
+  avatarStyle,
   state = "idle",
   value,
   result,
@@ -69,7 +71,7 @@ export function Seat({
         )}
       </div>
       <span className={styles.avatar}>
-        <Avatar seed={seed ?? name} size="md" />
+        <Avatar seed={seed ?? name} style={avatarStyle} size="md" />
         {host && (
           <span className={styles.host} title="Dealer">
             <span aria-hidden="true">D</span>

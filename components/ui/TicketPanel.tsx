@@ -41,7 +41,12 @@ export function TicketPanel({
         {status && <Badge tone={statusTone}>{status}</Badge>}
       </div>
       <h2 className={styles.title}>{title}</h2>
-      {description && <p className={styles.description}>{description}</p>}
+      {description && (
+        <details className={styles.details}>
+          <summary className={utilStyles.focusRing}>Ticket details</summary>
+          <p className={styles.description}>{description}</p>
+        </details>
+      )}
       {children}
     </section>
   )

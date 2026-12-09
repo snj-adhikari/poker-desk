@@ -227,6 +227,7 @@ export const ticket = pgTable(
       .references(() => pokerTable.id, { onDelete: "cascade" }),
     jiraKey: text("jira_key"),
     title: text("title").notNull(),
+    description: text("description"),
     url: text("url"),
     order: integer("order").notNull(),
     finalEstimate: text("final_estimate"),

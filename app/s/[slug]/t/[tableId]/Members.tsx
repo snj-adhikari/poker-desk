@@ -1,15 +1,17 @@
 import { Avatar } from "@/components/ui/Avatar"
 import { Badge } from "@/components/ui/Badge"
 import type { Present } from "@/lib/realtime/channel"
+import type { Member } from "@/lib/types"
 import styles from "./members.module.css"
 
 interface Props {
   present: Present[]
+  members: Member[]
   dealerId: string
   currentUserId: string
 }
 
-export function Members({ present, dealerId, currentUserId }: Props) {
+export function Members({ present, members, dealerId, currentUserId }: Props) {
   if (!present.length) return null
   return (
     <section className={styles.members} aria-labelledby="members-heading">
@@ -17,7 +19,14 @@ export function Members({ present, dealerId, currentUserId }: Props) {
       <ul className={styles.list}>
         {present.map((p) => (
           <li key={p.userId} className={p.away ? styles.away : undefined}>
-            <Avatar seed={p.seed} name={p.name} size="sm" />
+            <Avatar
+              seed={
+                members.find((m) => m.userId === p.userId)?.avatarSeed ?? p.seed
+              }
+              style={members.find((m) => m.userId === p.userId)?.avatarStyle}
+              name={p.name}
+              size="sm"
+            />
             <span>
               {p.name}
               {p.userId === currentUserId && " (you)"}

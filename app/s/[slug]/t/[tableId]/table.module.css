@@ -49,6 +49,14 @@
   font-size: var(--small-size);
 }
 
+.detailsInput {
+  height: auto;
+  min-width: 16rem;
+  max-width: 100%;
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
 .centre {
   padding: var(--space-3) var(--space-4);
   text-align: center;

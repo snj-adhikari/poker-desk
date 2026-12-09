@@ -1,6 +1,11 @@
 # Poker Arena
 
-Playful planning poker for Jira teams: live table, synchronised reveal, argue on conflict, estimates written back to Jira.
+Playful planning poker around an oval green felt table.
+
+The planned Jira integration is read-only: connect a site and select a board
+and sprint or backlog when creating a room, then estimate its tickets one at a
+time with expandable details. Without Jira, use manually entered topics.
+The Jira connection and ticket navigation are not yet implemented.
 
 - Production: https://poker-desk-pi.vercel.app
 - Design system: [design-system/](design-system/README.md), the [Design System artifact](https://claude.ai/artifact/DRsrhNRBmoWxZp8EvS5CLp) and the [canvas](https://claude.ai/artifact/6BFcAG61pys8t6zrLMYT4W); rendered at `/design-system` and published at https://poker-arena-design.pages.dev
@@ -22,6 +27,17 @@ previous one; visitors can join with a 2–24 character display name without
 becoming space members. Keep links private: anyone with one can enter its table.
 Rotating a link blocks subsequent table requests immediately; existing realtime
 connections may remain active briefly until their short-lived token expires.
+
+Signed-in users can choose an avatar style and re-roll it on `/me`; saving
+stores the selection on their account. This picker does not edit individual
+DiceBear options, and saving clears previously stored custom options. Table
+views use saved avatars for people loaded from the database, but avatar changes
+are not broadcast live: other viewers may need to refresh. Presence-only
+people may show an initial until their profile is loaded. Guest-to-account
+linking retains its existing behavior of copying the guest avatar to the account.
+
+Dealers can add optional details to manual tickets; players can expand those
+details during a round. Apply the database migrations before deploying.
 
 The guest browser test is skipped unless `GUEST_E2E_DATABASE_URL` points to a
 fresh local database named `poker_guest_e2e`. Apply the migrations first and run

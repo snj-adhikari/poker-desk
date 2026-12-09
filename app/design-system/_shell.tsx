@@ -165,6 +165,7 @@ export function DevUiShell() {
             <TicketPanel
               ticketKey="PA-101"
               title="Export trip history as CSV"
+              description="Export the selected trip history with dates, distance and fares."
               status="Voting now"
               statusTone="live"
             >
@@ -207,7 +208,10 @@ export function DevUiShell() {
           />
         </section>
 
-        <section className={styles.section} aria-labelledby="guest-create-preview">
+        <section
+          className={styles.section}
+          aria-labelledby="guest-create-preview"
+        >
           <h2 className={styles.sectionHeading} id="guest-create-preview">
             Guest table creation
           </h2>
@@ -343,13 +347,14 @@ export function DevUiShell() {
               <Avatar
                 key={size}
                 seed="crystal"
+                style="thumbs"
                 name={`Crystal (${size})`}
                 size={size}
               />
             ))}
-            <Avatar seed="sanjay" name="Sanjay" size="md" />
-            <Avatar seed="theo" name="Theo" size="md" />
-            <Avatar seed="mika" name="Mika" size="md" />
+            <Avatar seed="sanjay" style="adventurer" name="Sanjay" size="md" />
+            <Avatar seed="theo" style="bottts" name="Theo" size="md" />
+            <Avatar seed="mika" name="Mika (initial fallback)" size="md" />
           </div>
         </section>
 

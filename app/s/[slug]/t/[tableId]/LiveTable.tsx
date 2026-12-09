@@ -211,6 +211,7 @@ export function LiveTable({
     return {
       name: m.name,
       seed: m.avatarSeed,
+      avatarStyle: m.avatarStyle,
       you: m.userId === ME,
       host: m.userId === table.dealerId,
       index,
@@ -255,13 +256,19 @@ export function LiveTable({
       )}
       {guide && <CardGuide values={space.deck} unit={space.unit} />}
 
-      <Members present={present} dealerId={table.dealerId} currentUserId={ME} />
+      <Members
+        present={present}
+        members={members}
+        dealerId={table.dealerId}
+        currentUserId={ME}
+      />
 
       <div className={stageStyles.stage}>
         <TicketPanel
           ticketKey={ticket?.jiraKey}
           href={ticket?.url}
           title={ticket?.title ?? "No tickets yet"}
+          description={ticket?.description}
           status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
           statusTone={accepted ? "success" : voting ? "live" : "neutral"}
         >
@@ -380,6 +387,7 @@ export function LiveTable({
                 key={`${outlier}-${id}`}
                 name={member(id)?.name ?? id}
                 seed={member(id)?.avatarSeed}
+                avatarStyle={member(id)?.avatarStyle}
                 value={votes[id]}
                 outlier={outlier}
                 reason={reasonOf(id) || "No reason posted yet."}
@@ -391,6 +399,7 @@ export function LiveTable({
                 key={a.id}
                 name={member(a.userId)?.name ?? "Former member"}
                 seed={member(a.userId)?.avatarSeed}
+                avatarStyle={member(a.userId)?.avatarStyle}
                 value={votes[a.userId] || "-"}
                 reason={a.body}
               />

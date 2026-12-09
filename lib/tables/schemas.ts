@@ -12,6 +12,10 @@ export const ticketSchema = z.object({
     .trim()
     .min(1, "Add a title")
     .max(200, "Use 200 characters or fewer"),
+  description: z.preprocess(
+    blankToUndefined,
+    z.string().trim().max(5000, "Use 5,000 characters or fewer").optional(),
+  ),
   jiraKey: z.preprocess(
     blankToUndefined,
     z

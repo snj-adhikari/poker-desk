@@ -1,10 +1,12 @@
 import clsx from "clsx"
+import { avatarDataUri } from "@/lib/avatar-render"
 import styles from "./Avatar.module.css"
 
 type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl"
 
 interface AvatarProps {
   seed?: string
+  style?: string | null
   name?: string
   size?: AvatarSize
   className?: string
@@ -33,12 +35,19 @@ const sizeMap: Record<AvatarSize, number> = {
   xl: 80,
 }
 
-export function Avatar({ seed, name, size = "md", className }: AvatarProps) {
+export function Avatar({
+  seed,
+  style,
+  name,
+  size = "md",
+  className,
+}: AvatarProps) {
   const key = seed ?? name ?? "?"
   const palette = palettes[hashSeed(key) % palettes.length]
   const dim = sizeMap[size]
   const initial = key.charAt(0).toUpperCase()
   const fontSize = Math.round(dim * 0.4)
+  const uri = avatarDataUri(seed, style)
 
   return (
     <span
@@ -46,27 +55,33 @@ export function Avatar({ seed, name, size = "md", className }: AvatarProps) {
       role={name ? "img" : "presentation"}
       aria-label={name}
     >
-      <svg
-        width={dim}
-        height={dim}
-        viewBox={`0 0 ${dim} ${dim}`}
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <circle cx={dim / 2} cy={dim / 2} r={dim / 2} fill={palette.bg} />
-        <text
-          x="50%"
-          y="50%"
-          dominantBaseline="central"
-          textAnchor="middle"
-          fontSize={fontSize}
-          fontWeight="600"
-          fontFamily="var(--font-ui)"
-          fill={palette.fg}
+      {uri ? (
+        // The SVG is generated locally from validated style and seed, never injected as markup.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={uri} width={dim} height={dim} alt="" />
+      ) : (
+        <svg
+          width={dim}
+          height={dim}
+          viewBox={`0 0 ${dim} ${dim}`}
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
         >
-          {initial}
-        </text>
-      </svg>
+          <circle cx={dim / 2} cy={dim / 2} r={dim / 2} fill={palette.bg} />
+          <text
+            x="50%"
+            y="50%"
+            dominantBaseline="central"
+            textAnchor="middle"
+            fontSize={fontSize}
+            fontWeight="600"
+            fontFamily="var(--font-ui)"
+            fill={palette.fg}
+          >
+            {initial}
+          </text>
+        </svg>
+      )}
     </span>
   )
 }

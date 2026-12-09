@@ -34,6 +34,7 @@ export interface Ticket {
   tableId: string
   jiraKey?: string
   title: string
+  description?: string
   url?: string
   order: number
   finalEstimate?: string
