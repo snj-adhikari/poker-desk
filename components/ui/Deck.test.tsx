@@ -16,7 +16,6 @@ it("offers custom hours without adding custom points", () => {
   rerender(<Deck deck="fibonacci" values={["1", "2"]} onChange={onChange} />)
   expect(screen.queryByLabelText("Custom hours")).not.toBeInTheDocument()
 })
-
 it("adds current hour cards to rooms created with an older deck", () => {
   render(<Deck unit="hours" values={["1", "2", "3", "5"]} />)
   expect(screen.getByRole("radio", { name: "4 hours" })).toBeInTheDocument()
