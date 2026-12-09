@@ -210,6 +210,7 @@ export function LiveTable({
     return {
       name: m.name,
       seed: m.avatarSeed,
+      avatarStyle: m.avatarStyle,
       you: m.userId === ME,
       host: m.userId === table.dealerId,
       index,
@@ -271,7 +272,12 @@ export function LiveTable({
         </p>
       </TicketPanel>
 
-      <Members present={present} dealerId={table.dealerId} currentUserId={ME} />
+      <Members
+        present={present}
+        members={members}
+        dealerId={table.dealerId}
+        currentUserId={ME}
+      />
 
       <FeltTable
         seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
@@ -377,6 +383,7 @@ export function LiveTable({
                 key={`${outlier}-${id}`}
                 name={member(id)?.name ?? id}
                 seed={member(id)?.avatarSeed}
+                avatarStyle={member(id)?.avatarStyle}
                 value={votes[id]}
                 outlier={outlier}
                 reason={reasonOf(id) || "No reason posted yet."}
@@ -388,6 +395,7 @@ export function LiveTable({
                 key={a.id}
                 name={member(a.userId)?.name ?? "Former member"}
                 seed={member(a.userId)?.avatarSeed}
+                avatarStyle={member(a.userId)?.avatarStyle}
                 value={votes[a.userId] || "-"}
                 reason={a.body}
               />

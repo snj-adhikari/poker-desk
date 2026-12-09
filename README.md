@@ -21,6 +21,14 @@ becoming space members. Keep links private: anyone with one can enter its table.
 Rotating a link blocks subsequent table requests immediately; existing realtime
 connections may remain active briefly until their short-lived token expires.
 
+Signed-in users can choose an avatar style and re-roll it on `/me`; saving
+stores the selection on their account. This picker does not edit individual
+DiceBear options, and saving clears previously stored custom options. Table
+views use saved avatars for people loaded from the database, but avatar changes
+are not broadcast live: other viewers may need to refresh. Presence-only
+people may show an initial until their profile is loaded. Guest-to-account
+linking retains its existing behavior of copying the guest avatar to the account.
+
 The guest browser test is skipped unless `GUEST_E2E_DATABASE_URL` points to a
 fresh local database named `poker_guest_e2e`. Apply the migrations first and run
 the app with `POSTGRES_URL` pointing to the same database. Never use a shared or

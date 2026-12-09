@@ -323,13 +323,14 @@ export function DevUiShell() {
               <Avatar
                 key={size}
                 seed="crystal"
+                style="thumbs"
                 name={`Crystal (${size})`}
                 size={size}
               />
             ))}
-            <Avatar seed="sanjay" name="Sanjay" size="md" />
-            <Avatar seed="theo" name="Theo" size="md" />
-            <Avatar seed="mika" name="Mika" size="md" />
+            <Avatar seed="sanjay" style="adventurer" name="Sanjay" size="md" />
+            <Avatar seed="theo" style="bottts" name="Theo" size="md" />
+            <Avatar seed="mika" name="Mika (initial fallback)" size="md" />
           </div>
         </section>
 

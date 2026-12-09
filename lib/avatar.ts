@@ -1,4 +1,5 @@
 import type * as collection from "@dicebear/collection"
+import { z } from "zod"
 
 export type AvatarStyle = keyof typeof collection
 
@@ -11,6 +12,15 @@ export const AVATAR_STYLES = [
   "notionists",
   "thumbs",
 ] as const satisfies readonly AvatarStyle[]
+
+export const avatarSelectionSchema = z.strictObject({
+  seed: z
+    .string()
+    .min(1)
+    .max(128)
+    .refine((value) => value.trim().length > 0),
+  style: z.enum(AVATAR_STYLES),
+})
 
 export function randomAvatarStyle(): (typeof AVATAR_STYLES)[number] {
   return AVATAR_STYLES[Math.floor(Math.random() * AVATAR_STYLES.length)]
