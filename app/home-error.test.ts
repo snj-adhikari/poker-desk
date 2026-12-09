@@ -15,9 +15,7 @@ it("redirects legacy homepage OAuth errors to the sign-in page", async () => {
       searchParams: Promise.resolve({ error: "account_not_linked" }),
     }),
   ).rejects.toThrow("redirect:/sign-in?error=account_not_linked")
-  expect(redirect).toHaveBeenLastCalledWith(
-    "/sign-in?error=account_not_linked",
-  )
+  expect(redirect).toHaveBeenLastCalledWith("/sign-in?error=account_not_linked")
   await expect(
     HomeRoute({
       searchParams: Promise.resolve({
@@ -27,9 +25,7 @@ it("redirects legacy homepage OAuth errors to the sign-in page", async () => {
       }),
     }),
   ).rejects.toThrow("redirect:/sign-in?error=account_not_linked")
-  expect(redirect).toHaveBeenLastCalledWith(
-    "/sign-in?error=account_not_linked",
-  )
+  expect(redirect).toHaveBeenLastCalledWith("/sign-in?error=account_not_linked")
 })
 
 it("preserves only a safe return destination on a legacy error", async () => {
@@ -79,7 +75,5 @@ it("preserves validated provider context for legacy redirects", async () => {
       }),
     }),
   ).rejects.toThrow("redirect:/sign-in?error=account_not_linked")
-  expect(redirect).toHaveBeenLastCalledWith(
-    "/sign-in?error=account_not_linked",
-  )
+  expect(redirect).toHaveBeenLastCalledWith("/sign-in?error=account_not_linked")
 })

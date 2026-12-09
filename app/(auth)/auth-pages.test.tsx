@@ -70,7 +70,10 @@ it.each(["google", "github", "microsoft", "unknown", "Atlassian"])(
   async (provider) => {
     render(
       await SignInMethods({
-        searchParams: Promise.resolve({ error: "account_not_linked", provider }),
+        searchParams: Promise.resolve({
+          error: "account_not_linked",
+          provider,
+        }),
       }),
     )
     expect(screen.getByRole("alert")).toHaveTextContent(/existing account/i)
@@ -94,13 +97,10 @@ it.each([
   "email_does_not_match",
   "account_already_linked_to_different_user",
   "linking_unavailable",
-])(
-  "uses generic wording for contextless %s errors",
-  async (error) => {
-    render(await SignInMethods({ searchParams: Promise.resolve({ error }) }))
-    expect(screen.getByRole("alert")).not.toHaveTextContent(/atlassian/i)
-  },
-)
+])("uses generic wording for contextless %s errors", async (error) => {
+  render(await SignInMethods({ searchParams: Promise.resolve({ error }) }))
+  expect(screen.getByRole("alert")).not.toHaveTextContent(/atlassian/i)
+})
 
 it.each([
   "email_does_not_match",
