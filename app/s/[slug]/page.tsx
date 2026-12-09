@@ -78,7 +78,11 @@ async function Lobby({ params }: Props) {
         <ul className={styles.wrap}>
           {members.map((m) => (
             <li key={m.userId} className={styles.row}>
-              <Avatar seed={m.avatarSeed ?? m.name} size="sm" />
+              <Avatar
+                seed={m.avatarSeed ?? m.name}
+                style={m.avatarStyle}
+                size="sm"
+              />
               {m.name}
             </li>
           ))}

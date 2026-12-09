@@ -16,7 +16,12 @@ export async function NavAccount() {
   }
   return (
     <div className={styles.account}>
-      <Avatar name={session.user.name} size="sm" />
+      <Avatar
+        seed={session.user.avatarSeed ?? undefined}
+        style={session.user.avatarStyle}
+        name={session.user.name}
+        size="sm"
+      />
       <span className={styles.name}>{session.user.name}</span>
       <SignOutButton />
     </div>

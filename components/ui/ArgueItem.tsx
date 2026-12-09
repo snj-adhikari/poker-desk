@@ -6,6 +6,7 @@ import styles from "./ArgueItem.module.css"
 interface ArgueItemProps {
   name: string
   seed?: string
+  avatarStyle?: string | null
   value: string
   outlier?: "high" | "low"
   reason: string
@@ -16,6 +17,7 @@ interface ArgueItemProps {
 export function ArgueItem({
   name,
   seed,
+  avatarStyle,
   value,
   outlier,
   reason,
@@ -27,7 +29,7 @@ export function ArgueItem({
       className={clsx(styles.root, outlier && styles[outlier], className)}
       style={{ "--i": index } as React.CSSProperties}
     >
-      <Avatar seed={seed ?? name} size="sm" />
+      <Avatar seed={seed ?? name} style={avatarStyle} size="sm" />
       <div className={styles.body}>
         <div className={styles.head}>
           <strong>{name}</strong>

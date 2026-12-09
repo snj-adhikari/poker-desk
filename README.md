@@ -28,6 +28,14 @@ becoming space members. Keep links private: anyone with one can enter its table.
 Rotating a link blocks subsequent table requests immediately; existing realtime
 connections may remain active briefly until their short-lived token expires.
 
+Signed-in users can choose an avatar style and re-roll it on `/me`; saving
+stores the selection on their account. This picker does not edit individual
+DiceBear options, and saving clears previously stored custom options. Table
+views use saved avatars for people loaded from the database, but avatar changes
+are not broadcast live: other viewers may need to refresh. Presence-only
+people may show an initial until their profile is loaded. Guest-to-account
+linking retains its existing behavior of copying the guest avatar to the account.
+
 Dealers can add optional details to manual tickets; players can expand those
 details during a round. Apply the database migrations before deploying.
 
