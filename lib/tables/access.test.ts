@@ -55,6 +55,23 @@ describe("table authorisation", () => {
     expect(mocks.getTable).not.toHaveBeenCalled()
   })
 
+  it("allows an anonymous dealer to return without granting space membership", async () => {
+    const owned = { ...found, table: { ...found.table, dealerId: "dealer" } }
+    mocks.limit.mockResolvedValue([owned])
+    expect(
+      await canJoinTable("team", "table", { id: "dealer", isAnonymous: true }),
+    ).toEqual({ ...owned, isSpaceMember: false })
+    expect(
+      await canJoinTable("team", "table", { id: "other", isAnonymous: true }),
+    ).toBeNull()
+    mocks.limit.mockResolvedValue([
+      { ...owned, table: { ...owned.table, status: "closed" } },
+    ])
+    expect(
+      await canJoinTable("team", "table", { id: "dealer", isAnonymous: true }),
+    ).toBeNull()
+  })
+
   it("allows a non-member only with the current public-table token", async () => {
     expect(
       await canJoinTable(

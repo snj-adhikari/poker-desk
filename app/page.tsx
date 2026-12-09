@@ -14,6 +14,9 @@ export default function Home() {
         Estimate tickets together at a live table: pick a card, reveal at once,
         argue the outliers, agree a number.
       </p>
+      <Button href="/create-table" size="lg">
+        Create a table
+      </Button>
       <Button href={demoTableHref} size="lg">
         Try the demo table
       </Button>

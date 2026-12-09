@@ -8,14 +8,14 @@ import { redirect } from "next/navigation"
 import { db } from "@/lib/db/client"
 import { pokerTable, user } from "@/lib/db/schema"
 import { hashToken, newInviteToken } from "@/lib/invites/token"
-import { getSession, requireUser } from "@/lib/session"
-import { getTable } from "@/lib/spaces/queries"
-import { findSharedTable, shareCookieName } from "./access"
+import { getSession, requireTableUser } from "@/lib/session"
+import { canJoinTable, findSharedTable, shareCookieName } from "./access"
 import { guestNameSchema } from "./share"
 
 export async function createShareLink(slug: string, tableId: string) {
-  const viewer = await requireUser(`/s/${slug}/t/${tableId}`)
-  const found = await getTable(slug, tableId, viewer.id)
+  const viewer = await requireTableUser(`/s/${slug}/t/${tableId}`)
+  const tokenCookie = (await cookies()).get(shareCookieName(tableId))?.value
+  const found = await canJoinTable(slug, tableId, viewer, tokenCookie)
   if (!found || found.table.dealerId !== viewer.id)
     return { error: "Only the dealer can create a share link" }
   if (found.table.status !== "open") return { error: "This table is closed" }

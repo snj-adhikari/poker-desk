@@ -32,14 +32,20 @@ export async function canJoinTable(
     const member = await getTable(slug, tableId, viewer.id)
     if (member) return { ...member, isSpaceMember: true as const }
   }
-  if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null
+  const validToken = token && /^[A-Za-z0-9_-]{43}$/.test(token)
+  if (!validToken && !viewer.isAnonymous) return null
   const [found] = await db
     .select({ space, table: pokerTable })
     .from(pokerTable)
     .innerJoin(space, eq(space.id, pokerTable.spaceId))
     .where(and(eq(space.slug, slug), eq(pokerTable.id, tableId)))
     .limit(1)
-  return found && permitsShareLink(found.table, token)
+  const guestDealer =
+    viewer.isAnonymous &&
+    found?.table.dealerId === viewer.id &&
+    found.table.status === "open"
+  return found &&
+    (guestDealer || (validToken && permitsShareLink(found.table, token)))
     ? { ...found, isSpaceMember: false as const }
     : null
 }

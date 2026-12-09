@@ -5,7 +5,7 @@ import Image from "next/image"
 
 import { Button } from "./Button"
 import { Input } from "./Input"
-import styles from "./GuestJoinCard.module.css"
+import styles from "./GuestCard.module.css"
 
 type Props = {
   tableName: string

@@ -7,10 +7,12 @@ import { Badge } from "@/components/ui/Badge"
 import { Avatar } from "@/components/ui/Avatar"
 import { Deck } from "@/components/ui/Deck"
 import { FeltTable } from "@/components/ui/FeltTable"
+import { GuestCreateCard } from "@/components/ui/GuestCreateCard"
 import { GuestJoinCard } from "@/components/ui/GuestJoinCard"
 import { Modal } from "@/components/ui/Modal"
 import { ModeToggle } from "@/components/ui/ModeToggle"
 import { TicketPanel } from "@/components/ui/TicketPanel"
+import stageStyles from "@/components/ui/TableStage.module.css"
 import { toast } from "@/components/ui/Toast"
 import styles from "./page.module.css"
 
@@ -91,6 +93,8 @@ export function DevUiShell() {
   const [modalOpen, setModalOpen] = useState(false)
   const [previewVote, setPreviewVote] = useState<string>()
   const [guestName, setGuestName] = useState("")
+  const [hostName, setHostName] = useState("")
+  const [guestTableName, setGuestTableName] = useState("")
 
   const wrapperAttrs: Record<string, string> = { "data-theme": theme }
   if (accent !== "default") wrapperAttrs["data-accent"] = accent
@@ -157,35 +161,37 @@ export function DevUiShell() {
           <h2 className={styles.sectionHeading} id="table-preview">
             Live table
           </h2>
-          <TicketPanel
-            ticketKey="PA-101"
-            title="Export trip history as CSV"
-            description="Export the selected trip history with dates, distance and fares."
-            status="Voting now"
-            statusTone="live"
-          >
-            <p>Round 1</p>
-          </TicketPanel>
-          <FeltTable
-            seats={[
-              {
-                id: "sam",
-                name: "Sam",
-                host: true,
-                you: true,
-                state: previewVote ? "voted" : "thinking",
-              },
-              { id: "mia", name: "Mia", state: "voted" },
-              { id: "theo", name: "Theo", state: "thinking" },
-              { id: "ari", name: "Ari", state: "voted" },
-              { id: "jun", name: "Jun", state: "thinking" },
-              { id: "lola", name: "Lola", state: "voted" },
-              { id: "rafi", name: "Rafi", state: "thinking" },
-              { id: "zane", name: "Zane", state: "voted" },
-            ]}
-          >
-            Pick a card
-          </FeltTable>
+          <div className={stageStyles.stage}>
+            <TicketPanel
+              ticketKey="PA-101"
+              title="Export trip history as CSV"
+              description="Export the selected trip history with dates, distance and fares."
+              status="Voting now"
+              statusTone="live"
+            >
+              <p>Round 1</p>
+            </TicketPanel>
+            <FeltTable
+              seats={[
+                {
+                  id: "sam",
+                  name: "Sam",
+                  host: true,
+                  you: true,
+                  state: previewVote ? "voted" : "thinking",
+                },
+                { id: "mia", name: "Mia", state: "voted" },
+                { id: "theo", name: "Theo", state: "thinking" },
+                { id: "ari", name: "Ari", state: "voted" },
+                { id: "jun", name: "Jun", state: "thinking" },
+                { id: "lola", name: "Lola", state: "voted" },
+                { id: "rafi", name: "Rafi", state: "thinking" },
+                { id: "zane", name: "Zane", state: "voted" },
+              ]}
+            >
+              Pick a card
+            </FeltTable>
+          </div>
           <Deck unit="hours" value={previewVote} onChange={setPreviewVote} />
         </section>
 
@@ -198,6 +204,23 @@ export function DevUiShell() {
             needsName
             name={guestName}
             onNameChange={setGuestName}
+            onSubmit={(event) => event.preventDefault()}
+          />
+        </section>
+
+        <section
+          className={styles.section}
+          aria-labelledby="guest-create-preview"
+        >
+          <h2 className={styles.sectionHeading} id="guest-create-preview">
+            Guest table creation
+          </h2>
+          <GuestCreateCard
+            needsName
+            name={hostName}
+            tableName={guestTableName}
+            onNameChange={setHostName}
+            onTableNameChange={setGuestTableName}
             onSubmit={(event) => event.preventDefault()}
           />
         </section>

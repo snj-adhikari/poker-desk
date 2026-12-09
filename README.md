@@ -15,7 +15,9 @@ pnpm typecheck && pnpm lint && pnpm test && pnpm build
 pnpm e2e
 ```
 
-Public tables can be shared by their dealer. Creating a new link replaces the
+Visitors can create a table without signing in and act as its dealer. The guest
+dealer must keep the same browser session to return, or sign in to keep their
+table. Public tables can be shared by their dealer. Creating a new link replaces the
 previous one; visitors can join with a 2–24 character display name without
 becoming space members. Keep links private: anyone with one can enter its table.
 Rotating a link blocks subsequent table requests immediately; existing realtime

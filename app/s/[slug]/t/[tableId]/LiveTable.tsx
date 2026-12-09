@@ -15,6 +15,7 @@ import { Deck } from "@/components/ui/Deck"
 import { Input } from "@/components/ui/Input"
 import { FeltTable } from "@/components/ui/FeltTable"
 import { TicketPanel } from "@/components/ui/TicketPanel"
+import stageStyles from "@/components/ui/TableStage.module.css"
 import { Timer } from "@/components/ui/Timer"
 import { toast } from "@/components/ui/Toast"
 import { argueReasons, scriptedVotes } from "@/lib/mock"
@@ -254,59 +255,61 @@ export function LiveTable({
       )}
       {guide && <CardGuide values={space.deck} unit={space.unit} />}
 
-      <TicketPanel
-        ticketKey={ticket?.jiraKey}
-        href={ticket?.url}
-        title={ticket?.title ?? "No tickets yet"}
-        description={ticket?.description}
-        status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
-        statusTone={accepted ? "success" : voting ? "live" : "neutral"}
-      >
-        <p className={styles.note}>
-          {view.round ? `Round ${view.round} · ` : "Not started · "}
-          ticket {Math.min(view.ticketIndex + 1, tickets.length)} of{" "}
-          {tickets.length}
-          {accepted && ` · accepted ${accepted} ${space.unit}`}
-          {view.previous &&
-            ` · last round median ${summarise(view.previous, space.deck).median ?? "none"}`}
-        </p>
-      </TicketPanel>
-
       <Members present={present} dealerId={table.dealerId} currentUserId={ME} />
 
-      <FeltTable
-        seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
-          id: m.userId,
-          ...seatProps(m, i),
-        }))}
-      >
-        <div className={styles.centre} aria-live="polite">
-          {summary ? (
-            <dl className={styles.stats}>
-              <div>
-                <dt>Mean</dt>
-                <dd>{summary.mean ?? "-"}</dd>
-              </div>
-              <div>
-                <dt>Median</dt>
-                <dd>{summary.median ?? "-"}</dd>
-              </div>
-              <div>
-                <dt>Spread</dt>
-                <dd>{summary.spread ?? "-"}</dd>
-              </div>
-              <div>
-                <dt>Result</dt>
-                <dd>{summary.consensus ? "Consensus" : "Conflict"}</dd>
-              </div>
-            </dl>
-          ) : (
-            <p>
-              {voters} of {people.length} voted
-            </p>
-          )}
-        </div>
-      </FeltTable>
+      <div className={stageStyles.stage}>
+        <TicketPanel
+          ticketKey={ticket?.jiraKey}
+          href={ticket?.url}
+          title={ticket?.title ?? "No tickets yet"}
+          description={ticket?.description}
+          status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
+          statusTone={accepted ? "success" : voting ? "live" : "neutral"}
+        >
+          <p className={styles.note}>
+            {view.round ? `Round ${view.round} · ` : "Not started · "}
+            ticket {Math.min(view.ticketIndex + 1, tickets.length)} of{" "}
+            {tickets.length}
+            {accepted && ` · accepted ${accepted} ${space.unit}`}
+            {view.previous &&
+              ` · last round median ${summarise(view.previous, space.deck).median ?? "none"}`}
+          </p>
+        </TicketPanel>
+
+        <FeltTable
+          seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
+            id: m.userId,
+            ...seatProps(m, i),
+          }))}
+        >
+          <div className={styles.centre} aria-live="polite">
+            {summary ? (
+              <dl className={styles.stats}>
+                <div>
+                  <dt>Mean</dt>
+                  <dd>{summary.mean ?? "-"}</dd>
+                </div>
+                <div>
+                  <dt>Median</dt>
+                  <dd>{summary.median ?? "-"}</dd>
+                </div>
+                <div>
+                  <dt>Spread</dt>
+                  <dd>{summary.spread ?? "-"}</dd>
+                </div>
+                <div>
+                  <dt>Result</dt>
+                  <dd>{summary.consensus ? "Consensus" : "Conflict"}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p>
+                {voters} of {people.length} voted
+              </p>
+            )}
+          </div>
+        </FeltTable>
+      </div>
 
       {isDealer && (
         <div
