@@ -13,6 +13,7 @@ import { Modal } from "@/components/ui/Modal"
 import { ModeToggle } from "@/components/ui/ModeToggle"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import { SignInButtons } from "@/app/_components/SignInButtons"
+import { HomeHero } from "@/app/_components/HomeHero"
 import authStyles from "@/app/(auth)/auth.module.css"
 import stageStyles from "@/components/ui/TableStage.module.css"
 import { toast } from "@/components/ui/Toast"
@@ -159,6 +160,13 @@ export function DevUiShell() {
       </header>
 
       <main className={styles.main}>
+        <section className={styles.section} aria-labelledby="home-preview">
+          <h2 className={styles.sectionHeading} id="home-preview">
+            Homepage
+          </h2>
+          <HomeHero providers={["google", "github", "atlassian"]} preview />
+          <HomeHero name="Sam" providers={[]} preview />
+        </section>
         <section className={styles.section} aria-labelledby="auth-preview">
           <h2 className={styles.sectionHeading} id="auth-preview">
             Sign in and create account

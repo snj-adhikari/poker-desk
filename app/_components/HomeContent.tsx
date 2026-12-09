@@ -1,26 +1,13 @@
-import { Badge } from "@/components/ui/Badge"
+import { redirect } from "next/navigation"
 import { configuredProviders } from "@/lib/auth"
 import { getSession } from "@/lib/session"
-import { RoomEntry } from "./RoomEntry"
-import { SignInButtons } from "./SignInButtons"
-import styles from "../page.module.css"
+import { HomeHero } from "./HomeHero"
 
-export async function HomeContent() {
+export async function HomeContent({ error }: { error?: string } = {}) {
+  if (error) redirect(`/sign-in?${new URLSearchParams({ error })}`)
+
   const session = await getSession()
   const account = session && !session.user.isAnonymous ? session.user : null
 
-  return (
-    <main className={styles.hero}>
-      <Badge>Planning poker</Badge>
-      <h1 className={styles.title}>
-        {account ? `Welcome back, ${account.name}` : "Poker Arena"}
-      </h1>
-      <p className={styles.lede}>
-        Estimate tickets together at a live table: pick a card, reveal at once,
-        argue the outliers, agree a number.
-      </p>
-      <RoomEntry />
-      {!account && <SignInButtons providers={configuredProviders} />}
-    </main>
-  )
+  return <HomeHero name={account?.name} providers={configuredProviders} />
 }

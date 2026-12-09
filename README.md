@@ -2,6 +2,11 @@
 
 Playful planning poker around an oval green felt table.
 
+![Poker Arena's green felt planning-poker table](public/brand/social-preview.png)
+
+[Play Poker Arena](https://poker.notjustweb.com) ·
+[Explore the design system](https://poker-arena-design.pages.dev)
+
 Use **See demo** in the navigation to try the public example table without
 signing in. The shared link preview uses a static image of that table.
 
@@ -10,21 +15,71 @@ and sprint or backlog when creating a room, then estimate its tickets one at a
 time with expandable details. Without Jira, use manually entered topics.
 The Jira connection and ticket navigation are not yet implemented.
 
-- Production: https://poker-desk-pi.vercel.app
+- Production: https://poker.notjustweb.com (also https://poker-desk-pi.vercel.app)
 - Design system: [design-system/](design-system/README.md), the [Design System artifact](https://claude.ai/artifact/DRsrhNRBmoWxZp8EvS5CLp) and the [canvas](https://claude.ai/artifact/6BFcAG61pys8t6zrLMYT4W); rendered at `/design-system` and published at https://poker-arena-design.pages.dev
 - Coding standards: [.claude/skills/poker-arena-coding/SKILL.md](.claude/skills/poker-arena-coding/SKILL.md)
 
 Social provider icons are from [Simple Icons](https://simpleicons.org/), under
 CC0 1.0; provider names and marks remain their owners' trademarks.
+The homepage shows room actions for everyone, social sign-in for visitors, and
+a personalised welcome for signed-in accounts. The design system previews both.
 
-## Develop
+## How it fits together
+
+```mermaid
+flowchart LR
+  Browser["Browser: room and voting UI"] --> App["Next.js app on Vercel"]
+  App --> Auth["Better Auth"]
+  Auth --> Providers["Configured sign-in providers"]
+  App --> DB["Supabase Postgres"]
+  App --> Ably["Ably realtime"]
+  Design["Design system preview"] --> Pages["Cloudflare Pages"]
+```
+
+Jira board and sprint connection is planned, not yet available.
+
+## Local setup
+
+Use Node.js 24 or newer and pnpm 10.17.1. Create a Postgres database for
+development, then configure the variables in `.env.local` using `.env.example`
+as a list of names. Set `POSTGRES_URL` to the pooled connection and
+`POSTGRES_URL_NON_POOLING` to the direct connection used by migrations. Set
+`BETTER_AUTH_SECRET` to a strong unique secret and `BETTER_AUTH_URL` to
+`http://localhost:3000`. Add `ABLY_API_KEY` for live realtime; without it,
+realtime does not work. Set both client variables for each social provider you
+want to enable. Keep real values out of Git and shared documentation.
 
 ```sh
+cp .env.example .env.local
 pnpm install
+pnpm db:migrate
 pnpm dev
+```
+
+Open http://localhost:3000. Apply migrations only to the intended database;
+`pnpm db:migrate` uses `POSTGRES_URL_NON_POOLING`.
+
+## Checks
+
+```sh
 pnpm typecheck && pnpm lint && pnpm test && pnpm build
+pnpm format:check
+pnpm build:design
 pnpm e2e
 ```
+
+## Deployment
+
+The app deploys from `main` to Vercel. Configure the database, Better Auth,
+Ably and enabled provider variables in the Vercel project for each environment;
+register each deployed origin's OAuth callback with its provider. Apply any
+required database migrations to the intended database before deploying code
+that depends on them, and verify the resulting deployment and login flows.
+Never put credentials in the repository.
+
+The design system is deployed separately on Cloudflare Pages: connect `main`,
+run `pnpm build:design`, and publish `out-design`. The app's `/design-system`
+route is intentionally unavailable in Vercel production.
 
 Social sign-in uses the current approved host for its OAuth callback, keeping
 the state cookie on the same origin. Register
