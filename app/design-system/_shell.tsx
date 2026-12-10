@@ -11,6 +11,7 @@ import { GuestCreateCard } from "@/components/ui/GuestCreateCard"
 import { GuestJoinCard } from "@/components/ui/GuestJoinCard"
 import { Modal } from "@/components/ui/Modal"
 import { ModeToggle } from "@/components/ui/ModeToggle"
+import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import { SignInButtons } from "@/app/_components/SignInButtons"
 import { HomeHero } from "@/app/_components/HomeHero"
@@ -264,6 +265,14 @@ export function DevUiShell() {
             </FeltTable>
           </div>
           <Deck unit="hours" value={openVote} onChange={setOpenVote} />
+          <OptionalTickets jira={<div>
+            <h3>Import from Jira</h3>
+            <p>Connect Atlassian to choose a board and import tickets. Access is read-only.</p>
+            <Button variant="secondary" disabled>Connect to Atlassian</Button>
+          </div>}>
+            <Input label="Title" name="preview-ticket-title" />
+            <Button variant="secondary">Add ticket</Button>
+          </OptionalTickets>
         </section>
 
         <section className={styles.section} aria-labelledby="guest-preview">

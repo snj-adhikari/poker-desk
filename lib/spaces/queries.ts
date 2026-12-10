@@ -200,5 +200,5 @@ export async function listTickets(tableId: string) {
     .select()
     .from(ticket)
     .where(eq(ticket.tableId, tableId))
-    .orderBy(asc(ticket.order))
+    .orderBy(asc(ticket.order), asc(ticket.id))
 }
