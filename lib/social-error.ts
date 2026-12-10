@@ -1,6 +1,8 @@
 import type { SocialProvider } from "@/lib/auth"
 import { safeCallbackURL } from "@/lib/safe-callback"
 
+export const PENDING_LINK_KEY = "pending-link"
+
 export function socialProvider(value: unknown): SocialProvider | undefined {
   return value === "google" ||
     value === "github" ||
