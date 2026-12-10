@@ -52,6 +52,10 @@ const authOptions = {
   },
   database,
   advanced: { database: { generateId: () => crypto.randomUUID() } },
+  // ponytail: per-instance memory limit, move to shared storage if guest sign-ins are abused
+  rateLimit: {
+    customRules: { "/sign-in/anonymous": { window: 60, max: 30 } },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

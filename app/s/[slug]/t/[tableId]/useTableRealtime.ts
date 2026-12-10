@@ -59,10 +59,14 @@ export function useTableRealtime({
         client.close()
       }
 
-      channel.subscribe(CHANGED, () => {
+      const scheduleRefresh = () => {
         clearTimeout(refreshTimer)
         refreshTimer = setTimeout(() => router.refresh(), 250)
+      }
+      channel.on("attached", ({ resumed }) => {
+        if (!resumed) scheduleRefresh()
       })
+      channel.subscribe(CHANGED, scheduleRefresh)
       channel.presence.subscribe(() => sync().catch(() => {}))
       document.addEventListener("visibilitychange", onVisibility)
       await channel.presence.enter({ name, seed, away: false })
