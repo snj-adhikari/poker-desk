@@ -24,7 +24,11 @@ export function SignInForm({ callbackURL }: { callbackURL: string }) {
     })
     if (error) {
       setPending(false)
-      setError(error.message ?? "Couldn't sign in. Try again.")
+      setError(
+        error.code === "INVALID_EMAIL_OR_PASSWORD"
+          ? "That email and password don't match. Check them or reset your password."
+          : (error.message ?? "Couldn't sign in. Try again."),
+      )
       return
     }
     router.replace(callbackURL as Route)

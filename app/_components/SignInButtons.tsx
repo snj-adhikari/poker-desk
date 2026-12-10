@@ -7,15 +7,8 @@ import { toast } from "@/components/ui/Toast"
 import { authClient } from "@/lib/auth-client"
 import type { SocialProvider } from "@/lib/auth"
 import { safeCallbackURL } from "@/lib/safe-callback"
-import { socialErrorCallbackURL } from "@/lib/social-error"
+import { PROVIDER_LABELS, socialErrorCallbackURL } from "@/lib/social-error"
 import styles from "./SignInButtons.module.css"
-
-const LABELS: Record<SocialProvider, string> = {
-  google: "Google",
-  github: "GitHub",
-  microsoft: "Microsoft",
-  atlassian: "Atlassian",
-}
 
 interface SignInButtonsProps {
   providers: SocialProvider[]
@@ -56,7 +49,9 @@ export function SignInButtons({
     })
     if (error) {
       setPending(null)
-      toast.error(error.message ?? `Couldn't sign in with ${LABELS[provider]}`)
+      toast.error(
+        error.message ?? `Couldn't sign in with ${PROVIDER_LABELS[provider]}`,
+      )
     }
   }
 
@@ -73,8 +68,8 @@ export function SignInButtons({
                 ? styles.circle
                 : undefined
             }
-            aria-label={`Continue with ${LABELS[p]}`}
-            title={`Continue with ${LABELS[p]}`}
+            aria-label={`Continue with ${PROVIDER_LABELS[p]}`}
+            title={`Continue with ${PROVIDER_LABELS[p]}`}
             disabled={pending !== null}
             onClick={() => signIn(p)}
           >
@@ -88,14 +83,14 @@ export function SignInButtons({
             ) : pending === p ? (
               "Redirecting…"
             ) : (
-              `Continue with ${LABELS[p]}`
+              `Continue with ${PROVIDER_LABELS[p]}`
             )}
           </Button>
         ))}
       </div>
       {appearance === "icons" && pending && (
         <p role="status" className={styles.status}>
-          Redirecting to {LABELS[pending]}…
+          Redirecting to {PROVIDER_LABELS[pending]}…
         </p>
       )}
     </>

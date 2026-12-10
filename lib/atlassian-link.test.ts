@@ -230,7 +230,7 @@ it("sends a missing-state callback to the sign-in page", async () => {
     new Request(`${origin}/api/auth/callback/google?code=test`),
   )
   expect(response.headers.get("location")).toBe(
-    "/sign-in?error=state_not_found",
+    "/sign-in?error=state_not_found&provider=google",
   )
 })
 
