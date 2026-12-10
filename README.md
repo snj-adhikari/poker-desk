@@ -45,9 +45,11 @@ development, then configure the variables in `.env.local` using `.env.example`
 as a list of names. Set `POSTGRES_URL` to the pooled connection and
 `POSTGRES_URL_NON_POOLING` to the direct connection used by migrations. Set
 `BETTER_AUTH_SECRET` to a strong unique secret and `BETTER_AUTH_URL` to
-`http://localhost:3000`. Add `ABLY_API_KEY` for live realtime; without it,
-realtime does not work. Set both client variables for each social provider you
-want to enable. Keep real values out of Git and shared documentation.
+`http://localhost:3000`. Add the full Ably API key as `ABLY_API_KEY` for live
+realtime; without it, realtime does not work. The server and browser use Ably's
+server and device SDKs respectively, including on monthly active user pricing.
+Set both client variables for each social provider you want to enable. Keep real
+values out of Git and shared documentation.
 
 ```sh
 cp .env.example .env.local

@@ -39,9 +39,9 @@ export function useTableRealtime({
     ;(async () => {
       const probe = await fetch(authUrl).catch(() => null)
       if (!probe?.ok || closed) return
-      const { Realtime } = await import("ably")
+      const { createClient } = await import("@ably/pubsub-device")
       if (closed) return
-      const client = new Realtime({ authUrl: authUrl.href })
+      const client = createClient({ authUrl: authUrl.href })
       const channel = client.channels.get(tableChannel(tableId))
       let refreshTimer: ReturnType<typeof setTimeout> | undefined
       const away = awayTimer((away) =>

@@ -23,9 +23,10 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@ably/pubsub-device": "^3.3.0",
+    "@ably/pubsub-server": "^3.3.0",
     "@dicebear/collection": "^9.4.2",
     "@dicebear/core": "^9.4.3",
-    "ably": "^2.30.0",
     "better-auth": "^1.7.29",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
