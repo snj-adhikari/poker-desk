@@ -14,6 +14,7 @@ import { CardGuide } from "@/components/ui/CardGuide"
 import { Deck } from "@/components/ui/Deck"
 import { Input } from "@/components/ui/Input"
 import { FeltTable } from "@/components/ui/FeltTable"
+import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import stageStyles from "@/components/ui/TableStage.module.css"
 import { Timer } from "@/components/ui/Timer"
@@ -30,6 +31,7 @@ import {
 import {
   addArgument,
   addTicket,
+  advanceTicket,
   agreeEstimate,
   argueRound,
   castVote,
@@ -42,6 +44,7 @@ import {
 } from "@/lib/tables/actions"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import { Members } from "./Members"
+import { JiraImport } from "./JiraImport"
 import { ShareTable } from "./ShareTable"
 import styles from "./table.module.css"
 import { TicketForm } from "./TicketForm"
@@ -383,10 +386,11 @@ export function LiveTable({
           {ticket && tickets.length > 0 && (
             <Button
               variant="ghost"
-              disabled={pending}
+              disabled={pending || view.ticketIndex >= tickets.length - 1}
               onClick={() =>
                 play
-                  ? startOn(tickets[(view.ticketIndex + 1) % tickets.length])
+                  ? roundId &&
+                    run(() => advanceTicket(space.slug, table.id, roundId))
                   : dispatch({ type: "next" })
               }
             >
@@ -464,8 +468,9 @@ export function LiveTable({
       />
 
       {play && isDealer && (
-        <section className={styles.argue} aria-labelledby="tickets-heading">
-          <h2 id="tickets-heading">Tickets</h2>
+        <OptionalTickets
+          jira={<JiraImport slug={space.slug} tableId={table.id} />}
+        >
           {ticket && (
             <div className={styles.controls}>
               <Button variant="ghost" onClick={() => setEditing(!editing)}>
@@ -510,7 +515,7 @@ export function LiveTable({
               run(() => addTicket(space.slug, table.id, input))
             }
           />
-        </section>
+        </OptionalTickets>
       )}
     </main>
   )

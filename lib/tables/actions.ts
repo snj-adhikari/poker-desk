@@ -71,7 +71,12 @@ async function lockTable(tx: Transaction, tableId: string) {
 
 async function latestRound(tx: Transaction, tableId: string) {
   const [latest] = await tx
-    .select({ id: round.id, tableId: round.tableId, status: round.status })
+    .select({
+      id: round.id,
+      tableId: round.tableId,
+      ticketId: round.ticketId,
+      status: round.status,
+    })
     .from(round)
     .where(belongsToTable(tableId))
     .orderBy(desc(round.createdAt), desc(round.n))
@@ -169,6 +174,37 @@ export async function startRound(
         .onConflictDoNothing()
         .returning({ id: round.id })
       if (!started.length) return "A round just started, try again"
+    })
+  })
+}
+
+export async function advanceTicket(
+  slug: string,
+  tableId: string,
+  roundId: string,
+) {
+  return onTable(slug, tableId, true, async (ctx) => {
+    if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
+    return db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      const latest = await latestRound(tx, ctx.tableId)
+      if (latest?.id !== roundId || !latest.ticketId)
+        return "The round changed. Refresh and try again"
+      const tickets = await tx
+        .select({ id: ticket.id })
+        .from(ticket)
+        .where(eq(ticket.tableId, ctx.tableId))
+        .orderBy(ticket.order, ticket.id)
+      const currentIndex = tickets.findIndex(
+        (item) => item.id === latest.ticketId,
+      )
+      const next = currentIndex < 0 ? undefined : tickets[currentIndex + 1]
+      if (!next) return "There are no more tickets"
+      await tx.insert(round).values({
+        ticketId: next.id,
+        n: sql`(select coalesce(max(${round.n}), 0) + 1 from ${round} where ${round.ticketId} = ${next.id})`,
+        createdAt: sql`clock_timestamp()`,
+      })
     })
   })
 }

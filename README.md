@@ -10,10 +10,9 @@ Playful planning poker around an oval green felt table.
 Use **See demo** in the navigation to try the public example table without
 signing in. The shared link preview uses a static image of that table.
 
-The planned Jira integration is read-only: connect a site and select a board
-and sprint or backlog when creating a room, then estimate its tickets one at a
-time with expandable details. Without Jira, use manually entered topics.
-The Jira connection and ticket navigation are not yet implemented.
+The dealer can optionally connect Jira, select a site and board, and import
+selected tickets from the board, a sprint or backlog. Estimate one ticket at a
+time, or use manual topics or ticket-free voting without connecting Jira.
 
 - Production: https://poker.notjustweb.com (also https://poker-desk-pi.vercel.app)
 - Design system: [design-system/](design-system/README.md), the [Design System artifact](https://claude.ai/artifact/DRsrhNRBmoWxZp8EvS5CLp) and the [canvas](https://claude.ai/artifact/6BFcAG61pys8t6zrLMYT4W); rendered at `/design-system` and published at https://poker-arena-design.pages.dev
@@ -36,7 +35,8 @@ flowchart LR
   Design["Design system preview"] --> Pages["Cloudflare Pages"]
 ```
 
-Jira board and sprint connection is planned, not yet available.
+Jira import uses separate read-only Atlassian consent; it does not invite
+participants or write estimates back to Jira.
 
 ## Local setup
 
@@ -50,6 +50,14 @@ realtime; without it, realtime does not work. The server and browser use Ably's
 server and device SDKs respectively, including on monthly active user pricing.
 Set both client variables for each social provider you want to enable. Keep real
 values out of Git and shared documentation.
+
+For Jira import, configure `ATLASSIAN_JIRA_CLIENT_ID`,
+`ATLASSIAN_JIRA_CLIENT_SECRET`, `ATLASSIAN_JIRA_REDIRECT_URI` and
+`JIRA_TOKEN_ENCRYPTION_KEY`. The key must be a randomly generated, base64-encoded
+32-byte key. Register the exact `/api/jira/callback` URL and the requested
+read-only Jira scopes in the Atlassian OAuth app. The callback origin must match
+the app origin being used; configure each environment accordingly. Jira consent
+expires and requires reconnection; no refresh token is stored.
 
 ```sh
 cp .env.example .env.local
@@ -125,6 +133,10 @@ linking retains its existing behavior of copying the guest avatar to the account
 Players can pick a card without a ticket to start an open estimate. Votes stay
 hidden until the dealer reveals them; picking a card after a ticket-free reveal
 starts a new estimate. The dealer can clear votes or start a ticket when needed.
+Manual ticket entry is optional and can be expanded from the table. Jira import
+requires separate consent even if Atlassian sign-in is connected. Imported
+tickets are snapshots, and the dealer can advance through them in order without
+wrapping at the end.
 
 Dealers can add optional details to manual tickets; players can expand those
 details during a round. Apply the database migrations before deploying.
