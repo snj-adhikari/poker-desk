@@ -92,11 +92,13 @@ You'll need **Node.js 24+**, **pnpm 10.17.1**, and a local **Postgres** database
 These are the minimum for the app to run. Keep the real values out of Git.
 
 **Database — `POSTGRES_URL` and `POSTGRES_URL_NON_POOLING`**
+
 1. Create a project at [supabase.com](https://supabase.com) (or run any local Postgres).
 2. In the dashboard: **Project Settings → Database → Connection string**.
 3. `POSTGRES_URL` is the **pooled** connection (port 6543); `POSTGRES_URL_NON_POOLING` is the **direct** one (port 5432), used by migrations.
 
 **Auth — `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL`**
+
 1. Generate a secret:
    ```sh
    openssl rand -base64 32
@@ -104,16 +106,19 @@ These are the minimum for the app to run. Keep the real values out of Git.
 2. Set `BETTER_AUTH_URL` to `http://localhost:3000` for local dev.
 
 **Realtime — `ABLY_API_KEY`**
+
 1. Sign up at [ably.com](https://ably.com) and create an app.
 2. **App → API Keys** → copy the full key (looks like `name:secret`). No key means no live table.
 
 **Social sign-in (optional, per provider)** — e.g. Google:
+
 1. In [Google Cloud Console](https://console.cloud.google.com) → **APIs & Services → Credentials → Create OAuth client ID** (Web application).
 2. Add redirect URI `http://localhost:3000/api/auth/callback/google`.
 3. Copy the client ID and secret into the two client vars for that provider.
 4. Repeat for any other provider you enable.
 
 **Jira import (optional) — `ATLASSIAN_JIRA_*` and `JIRA_TOKEN_ENCRYPTION_KEY`**
+
 1. Create an OAuth 2.0 app at [developer.atlassian.com](https://developer.atlassian.com/console/myapps/).
 2. Add read-only Jira scopes and the exact callback `http://localhost:3000/api/jira/callback` (the origin must match the app origin).
 3. Copy the client ID/secret into `ATLASSIAN_JIRA_CLIENT_ID` / `ATLASSIAN_JIRA_CLIENT_SECRET`, and set `ATLASSIAN_JIRA_REDIRECT_URI` to that callback.
