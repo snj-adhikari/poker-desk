@@ -1,15 +1,15 @@
 import "server-only"
 
-import { Rest } from "ably"
+import { createHttpClient, type PubSubHttpClient } from "@ably/pubsub-server"
 
 import { CHANGED, tableChannel } from "@/lib/realtime/channel"
 
-let rest: Rest | undefined
+let rest: PubSubHttpClient | undefined
 
 export function ablyRest() {
   const key = process.env.ABLY_API_KEY
   if (!key) return null
-  rest ??= new Rest({ key })
+  rest ??= createHttpClient({ key })
   return rest
 }
 
