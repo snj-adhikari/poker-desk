@@ -35,7 +35,7 @@ export function signInErrorMessage(code: string, provider?: SocialProvider) {
   const account = label ? `${label} account` : "social account"
   switch (code) {
     case "account_not_linked":
-      return "Sign in to your existing account first."
+      return "This email is already used with a different sign-in method. Sign in to your existing account with that method."
     case "email_does_not_match":
       return `The ${label ?? "provider"} email does not match your account email. Use the same email for both accounts.`
     case "account_already_linked_to_different_user":

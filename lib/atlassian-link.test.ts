@@ -20,23 +20,28 @@ vi.mock("better-auth/adapters/drizzle", async () => {
 
 const origin = "http://localhost:3000"
 let handler: (request: Request) => Promise<Response>
-let googleProvider: Awaited<
+type Provider = Awaited<
   (typeof import("./auth"))["auth"]["$context"]
 >["socialProviders"][number]
+let googleProvider: Provider
+let providers: Provider[]
 
 beforeAll(async () => {
   vi.stubEnv("ATLASSIAN_CLIENT_ID", "test-client")
   vi.stubEnv("ATLASSIAN_CLIENT_SECRET", "test-secret")
   vi.stubEnv("GOOGLE_CLIENT_ID", "test-google")
   vi.stubEnv("GOOGLE_CLIENT_SECRET", "test-secret")
+  vi.stubEnv("GITHUB_CLIENT_ID", "test-github")
+  vi.stubEnv("GITHUB_CLIENT_SECRET", "test-secret")
+  vi.stubEnv("MICROSOFT_CLIENT_ID", "test-microsoft")
+  vi.stubEnv("MICROSOFT_CLIENT_SECRET", "test-secret")
   vi.stubEnv("BETTER_AUTH_SECRET", "test-secret-with-at-least-32-characters")
   vi.stubEnv("BETTER_AUTH_URL", origin)
   const route = await import("@/app/api/auth/[...all]/route")
   handler = route.GET
   const { auth } = await import("./auth")
-  googleProvider = (await auth.$context).socialProviders.find(
-    (provider) => provider.id === "google",
-  )!
+  providers = (await auth.$context).socialProviders
+  googleProvider = providers.find((provider) => provider.id === "google")!
 })
 
 beforeEach(() => {
@@ -247,38 +252,49 @@ it("fails closed when the provider identity uniqueness constraint is missing", a
   ).toHaveLength(0)
 })
 
-it("keeps Google automatic linking on its original callback", async () => {
-  await signUp()
-  store.user[0].emailVerified = true
-  vi.spyOn(googleProvider, "validateAuthorizationCode").mockResolvedValue({
-    accessToken: "google-access",
-  })
-  vi.spyOn(googleProvider, "getUserInfo").mockResolvedValue({
-    user: {
-      name: "Person",
-      email: "person@example.com",
-      emailVerified: true,
-    },
-    data: { sub: "google-123" },
-  })
-  const response = await post("/sign-in/social", {
-    provider: "google",
-    callbackURL: "/rooms",
-    errorCallbackURL: "/sign-in",
-  })
-  const body = await response.json()
-  const state = new URL(body.url).searchParams.get("state")
-  const callbackResponse = await handler(
-    new Request(`${origin}/api/auth/callback/google?state=${state}&code=test`, {
-      headers: { cookie: cookies(response) },
-    }),
-  )
-  expect(callbackResponse.headers.get("location")).toBe("/rooms")
-  expect(store.account.find((a) => a.providerId === "google")?.userId).toBe(
-    store.user[0].id,
-  )
-  vi.restoreAllMocks()
-})
+it.each(["google", "github", "microsoft"] as const)(
+  "never implicitly links a %s sign-in to an existing account",
+  async (id) => {
+    await signUp()
+    store.user[0].emailVerified = true
+    const provider = providers.find((p) => p.id === id)!
+    vi.spyOn(provider, "validateAuthorizationCode").mockResolvedValue({
+      accessToken: "provider-access",
+    })
+    vi.spyOn(provider, "getUserInfo").mockResolvedValue({
+      user: {
+        name: "Person",
+        email: "person@example.com",
+        emailVerified: true,
+      },
+      data: { id: `${id}-123`, sub: `${id}-123`, oid: `${id}-123` },
+    })
+    const response = await post("/sign-in/social", {
+      provider: id,
+      callbackURL: "/rooms",
+      errorCallbackURL: socialErrorCallbackURL(id, "/rooms"),
+    })
+    const body = await response.json()
+    const state = new URL(body.url).searchParams.get("state")
+    const callbackResponse = await handler(
+      new Request(
+        `${origin}/api/auth/callback/${id}?state=${state}&code=test`,
+        {
+          headers: { cookie: cookies(response) },
+        },
+      ),
+    )
+    const location = new URL(
+      callbackResponse.headers.get("location") ?? "",
+      origin,
+    )
+    expect(location.pathname).toBe("/sign-in")
+    expect(location.searchParams.get("error")).toBe("account_not_linked")
+    expect(location.searchParams.get("provider")).toBe(id)
+    expect(store.account.some((a) => a.providerId === id)).toBe(false)
+    vi.restoreAllMocks()
+  },
+)
 
 it("redirects unexpected social callback failures to sign-in", async () => {
   vi.spyOn(googleProvider, "validateAuthorizationCode").mockResolvedValue({

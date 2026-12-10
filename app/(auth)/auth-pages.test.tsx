@@ -268,3 +268,20 @@ it("explains a wrong email or password inline", async () => {
     ),
   ).toBeVisible()
 })
+
+it.each(["google", "github", "microsoft"])(
+  "explains a %s sign-in blocked by an existing account",
+  async (provider) => {
+    render(
+      await SignInMethods({
+        searchParams: Promise.resolve({
+          error: "account_not_linked",
+          provider,
+        }),
+      }),
+    )
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "This email is already used with a different sign-in method. Sign in to your existing account with that method.",
+    )
+  },
+)
