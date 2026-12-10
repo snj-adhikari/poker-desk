@@ -16,6 +16,23 @@ const json = (body: unknown, status = 200) =>
 afterEach(() => vi.unstubAllGlobals())
 
 describe("Jira read client", () => {
+  it("retrieves a board's issues in Jira order", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValue(
+        json({ isLast: true, issues: [issue("A-1"), issue("A-2")] }),
+      )
+    vi.stubGlobal("fetch", fetch)
+    expect(
+      (await createJiraReadClient(token).listBoardIssues(cloudId, 1)).map(
+        (item) => item.key,
+      ),
+    ).toEqual(["A-1", "A-2"])
+    expect(String(fetch.mock.calls[0][0])).toContain(
+      "/rest/software/1.0/board/1/issue",
+    )
+  })
+
   it("lists accessible resources using only the Atlassian API and a bearer token", async () => {
     const resource = {
       id: cloudId,
@@ -40,6 +57,13 @@ describe("Jira read client", () => {
         },
       }),
     )
+  })
+
+  it("bounds Jira requests with a timeout", async () => {
+    const fetch = vi.fn().mockResolvedValue(json([]))
+    vi.stubGlobal("fetch", fetch)
+    await createJiraReadClient(token).listAccessibleResources()
+    expect(fetch.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal)
   })
 
   it("paginates boards and sprints by returned count, preserving order", async () => {

@@ -6,14 +6,17 @@ import {
   waitFor,
 } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-import { ME, members, space, tables } from "@/lib/mock"
+import { ME, members, space, tables, tickets } from "@/lib/mock"
 import { LiveTable } from "./LiveTable"
 
 const castVote = vi.hoisted(() => vi.fn(async () => ({})))
+const startRound = vi.hoisted(() => vi.fn(async () => ({})))
+const advanceTicket = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock("server-only", () => ({}))
 vi.mock("@/lib/tables/actions", () => ({
   addArgument: vi.fn(),
   addTicket: vi.fn(),
+  advanceTicket,
   agreeEstimate: vi.fn(),
   argueRound: vi.fn(),
   castVote,
@@ -21,11 +24,76 @@ vi.mock("@/lib/tables/actions", () => ({
   editTicket: vi.fn(),
   removeTicket: vi.fn(),
   revealRound: vi.fn(),
-  startRound: vi.fn(),
+  startRound,
   startFreeRound: vi.fn(),
 }))
 vi.mock("./useTableRealtime", () => ({ useTableRealtime: () => [] }))
+vi.mock("./JiraImport", () => ({
+  JiraImport: () => <p>Connect to Atlassian</p>,
+}))
 afterEach(cleanup)
+
+it("advances to the next ticket without wrapping after the last ticket", async () => {
+  const selectedTickets = tickets.slice(0, 2)
+  const table = { ...tables[0], dealerId: ME }
+  const play = {
+    ticketId: selectedTickets[0].id,
+    round: { id: "round-1", n: 1, status: "revealed" as const },
+    votes: [],
+    previous: [],
+    arguments: [],
+  }
+  const { rerender } = render(
+    <LiveTable
+      space={space}
+      table={table}
+      members={members}
+      tickets={selectedTickets}
+      currentUserId={ME}
+      play={play}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Next ticket" }))
+  await waitFor(() =>
+    expect(advanceTicket).toHaveBeenCalledWith(space.slug, table.id, "round-1"),
+  )
+  rerender(
+    <LiveTable
+      space={space}
+      table={table}
+      members={members}
+      tickets={selectedTickets}
+      currentUserId={ME}
+      play={{ ...play, ticketId: selectedTickets[1].id }}
+    />,
+  )
+  expect(screen.getByRole("button", { name: "Next ticket" })).toBeDisabled()
+})
+
+it("keeps manual ticket entry optional while offering Jira", () => {
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: ME }}
+      members={members}
+      tickets={[]}
+      currentUserId={ME}
+      play={{
+        ticketId: null,
+        round: null,
+        votes: [],
+        previous: [],
+        arguments: [],
+      }}
+    />,
+  )
+
+  expect(screen.getByText(/estimate without a ticket/i)).toBeVisible()
+  expect(screen.getByText("Connect to Atlassian")).toBeVisible()
+  expect(screen.queryByLabelText("Title")).not.toBeVisible()
+  fireEvent.click(screen.getByText("Add a ticket manually"))
+  expect(screen.getByLabelText("Title")).toBeVisible()
+})
 
 it("allows a player to submit an estimate without a ticket or started round", async () => {
   render(

@@ -103,6 +103,7 @@ export function createJiraReadClient(accessToken: string) {
         },
         redirect: "error",
         cache: "no-store",
+        signal: AbortSignal.timeout(10000),
       })
     } catch {
       throw new JiraReadError("network")
@@ -227,6 +228,15 @@ export function createJiraReadClient(accessToken: string) {
       requireId(boardId)
       return issuePages(
         `${sitePath(cloudId)}/rest/software/1.0/board/${boardId}/backlog`,
+      )
+    },
+    async listBoardIssues(
+      cloudId: string,
+      boardId: number,
+    ): Promise<JiraIssue[]> {
+      requireId(boardId)
+      return issuePages(
+        `${sitePath(cloudId)}/rest/software/1.0/board/${boardId}/issue`,
       )
     },
   }
