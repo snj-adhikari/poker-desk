@@ -1,9 +1,22 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { authClient } from "@/lib/auth-client"
-import { socialErrorCallbackURL } from "@/lib/social-error"
+import { PENDING_LINK_KEY, socialErrorCallbackURL } from "@/lib/social-error"
+
+async function startLink() {
+  try {
+    const result = await authClient.linkSocial({
+      provider: "atlassian",
+      callbackURL: "/me?linked=atlassian",
+      errorCallbackURL: socialErrorCallbackURL("atlassian"),
+    })
+    return !result.error
+  } catch {
+    return false
+  }
+}
 
 export function ConnectAtlassian() {
   const [pending, setPending] = useState(false)
@@ -12,17 +25,20 @@ export function ConnectAtlassian() {
   async function connect() {
     setPending(true)
     setError(false)
-    try {
-      const result = await authClient.linkSocial({
-        provider: "atlassian",
-        callbackURL: "/me?linked=atlassian",
-        errorCallbackURL: socialErrorCallbackURL("atlassian"),
-      })
-      if (!result.error) return
-    } catch {}
+    if (await startLink()) return
     setPending(false)
     setError(true)
   }
+
+  useEffect(() => {
+    const queued = sessionStorage.getItem(PENDING_LINK_KEY)
+    if (!queued) return
+    sessionStorage.removeItem(PENDING_LINK_KEY)
+    const [provider, queuedAt] = queued.split(":")
+    if (provider !== "atlassian" || !(Date.now() - Number(queuedAt) < 600_000))
+      return
+    void startLink().then((started) => started || setError(true))
+  }, [])
 
   return (
     <section>

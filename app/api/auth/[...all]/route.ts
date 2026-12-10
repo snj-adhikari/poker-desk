@@ -3,12 +3,38 @@ import { sql } from "drizzle-orm"
 
 import { atlassianCallbackAuth, auth } from "@/lib/auth"
 import { db } from "@/lib/db/client"
+import { socialProvider } from "@/lib/social-error"
 
 const normalHandler = toNextJsHandler(auth)
 const atlassianHandler = toNextJsHandler(atlassianCallbackAuth)
 
+function signInError(request: Request, error: string, provider?: string) {
+  const url = new URL("/sign-in", request.url)
+  url.searchParams.set("error", error)
+  if (provider) url.searchParams.set("provider", provider)
+  return Response.redirect(url)
+}
+
+function withProvider(request: Request, response: Response, provider?: string) {
+  const location = response.headers.get("location")
+  if (!provider || !location) return response
+  const url = new URL(location, request.url)
+  if (url.pathname !== "/sign-in" || url.searchParams.has("provider"))
+    return response
+  url.searchParams.set("provider", provider)
+  const redirected = new Response(response.body, response)
+  redirected.headers.set(
+    "location",
+    location.startsWith("/") ? `${url.pathname}${url.search}` : url.toString(),
+  )
+  return redirected
+}
+
 async function handle(request: Request) {
   const path = new URL(request.url).pathname
+  const provider = socialProvider(
+    path.match(/^\/api\/auth\/callback\/([^/]+)$/)?.[1],
+  )
   if (path === "/api/auth/callback/atlassian") {
     try {
       const result = await db.execute<{ ready: boolean }>(sql`
@@ -26,16 +52,13 @@ async function handle(request: Request) {
       `)
       if (result[0]?.ready) {
         const response = await atlassianHandler.GET(request)
-        if (response.status < 400) return response
+        if (response.status < 400)
+          return withProvider(request, response, provider)
       }
     } catch {
-      return Response.redirect(
-        new URL("/sign-in?error=linking_unavailable", request.url),
-      )
+      return signInError(request, "linking_unavailable", provider)
     }
-    return Response.redirect(
-      new URL("/sign-in?error=linking_unavailable", request.url),
-    )
+    return signInError(request, "linking_unavailable", provider)
   }
   if (path === "/api/auth/link-social" && request.method === "POST") {
     const body = await request
@@ -55,15 +78,12 @@ async function handle(request: Request) {
   if (path.startsWith("/api/auth/callback/")) {
     try {
       const response = await normalHandler.GET(request)
-      if (response.status < 400) return response
+      if (response.status < 400)
+        return withProvider(request, response, provider)
     } catch {
-      return Response.redirect(
-        new URL("/sign-in?error=internal_server_error", request.url),
-      )
+      return signInError(request, "internal_server_error", provider)
     }
-    return Response.redirect(
-      new URL("/sign-in?error=internal_server_error", request.url),
-    )
+    return signInError(request, "internal_server_error", provider)
   }
   return normalHandler.GET(request)
 }

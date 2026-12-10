@@ -25,3 +25,24 @@ it("requests the Atlassian identity scope needed to sign in", async () => {
 
   expect(url.searchParams.get("scope")?.split(" ")).toContain("read:me")
 })
+
+it.each(["production", "preview", undefined])(
+  "logs only that a password reset was requested (%s)",
+  async (env) => {
+    vi.resetModules()
+    vi.stubEnv("BETTER_AUTH_SECRET", "test-secret-with-at-least-32-characters")
+    if (env) vi.stubEnv("VERCEL_ENV", env)
+    const info = vi.spyOn(console, "info").mockImplementation(() => {})
+    const { auth } = await import("./auth")
+    const { options } = await auth.$context
+    const send = options.emailAndPassword?.sendResetPassword as
+      ((data: unknown) => Promise<void>) | undefined
+    await send?.({
+      user: { email: "person@example.com" },
+      url: "https://example.com/reset/secret-token",
+      token: "secret-token",
+    })
+    expect(info).toHaveBeenCalledExactlyOnceWith("Password reset requested")
+    info.mockRestore()
+  },
+)

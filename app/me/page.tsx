@@ -47,9 +47,7 @@ async function Profile({
         seed={profile.seed ?? sessionUser.id}
         style={profile.style}
       />
-      {linked === "atlassian" && (
-        <p role="status">Atlassian account connected.</p>
-      )}
+      {linked === "atlassian" && <p role="status">Atlassian connected</p>}
       {configuredProviders.includes("atlassian") && <ConnectAtlassian />}
     </>
   )

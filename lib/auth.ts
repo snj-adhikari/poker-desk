@@ -55,13 +55,9 @@ const authOptions = {
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-    // ponytail: no email provider yet, reset links are only logged outside production
-    sendResetPassword: async ({ user, url }) => {
-      if (process.env.VERCEL_ENV === "production") {
-        console.info("Password reset requested")
-      } else {
-        console.info("Password reset requested", { email: user.email, url })
-      }
+    // ponytail: no email provider yet, so reset links are not delivered
+    sendResetPassword: async () => {
+      console.info("Password reset requested")
     },
   },
   socialProviders,
@@ -70,6 +66,7 @@ const authOptions = {
     accountLinking: {
       enabled: true,
       trustedProviders: google ? ["google"] : [],
+      disableImplicitLinking: true,
     },
   },
   user: {
