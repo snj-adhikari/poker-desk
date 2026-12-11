@@ -13,13 +13,20 @@
 }
 
 .select {
-  padding: var(--space-1) var(--space-3);
+  appearance: none;
+  padding: var(--space-1) calc(var(--space-3) + 0.75em + var(--space-2))
+    var(--space-1) var(--space-3);
   border: 1px solid var(--hairline);
   border-radius: var(--radius-pill);
-  background: var(--surface);
+  background: var(--surface) url("/assets/chevron-down-dark.svg") no-repeat
+    right var(--space-3) center / 0.75em auto;
   color: var(--text);
   font: inherit;
   font-size: var(--eyebrow-size);
   text-transform: capitalize;
   cursor: pointer;
+}
+
+:global([data-mode="dark"]) .select {
+  background-image: url("/assets/chevron-down-light.svg");
 }
