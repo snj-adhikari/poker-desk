@@ -2,6 +2,7 @@ import { NextRequest } from "next/server"
 import { expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 const dealerForRequest = vi.hoisted(() => vi.fn())
+const loadGrant = vi.hoisted(() => vi.fn())
 const listAccessibleResources = vi.hoisted(() => vi.fn())
 const listBoards = vi.hoisted(() => vi.fn())
 const listBoardIssues = vi.hoisted(() => vi.fn())
@@ -20,31 +21,26 @@ vi.mock("@/lib/jira/request", () => ({
     encryptionKey: Buffer.alloc(32, 7).toString("base64"),
   }),
   dealerForRequest,
-  jiraGrantCookie: "jira_access",
 }))
-import { sealGrant } from "@/lib/jira/grant"
+vi.mock("@/lib/jira/store", () => ({ loadGrant }))
 import { GET } from "./route"
 
 const tableId = "1324a887-45db-4bf4-8e99-ef0ff456d421"
 const cloudId = "3a9bc3e2-25a4-4c03-9ca4-d3a6a6599598"
-const cookie = sealGrant(
-  {
-    userId: "u",
-    sessionId: "s",
-    slug: "room",
-    tableId,
-    accessToken: "token",
-    expiresAt: Date.now() + 60000,
-  },
-  Buffer.alloc(32, 7).toString("base64"),
-)
+const grant = {
+  userId: "u",
+  sessionId: "s",
+  slug: "room",
+  tableId,
+  accessToken: "token",
+  expiresAt: Date.now() + 60000,
+}
 
 it("refuses Jira data when the requester is not the dealer", async () => {
   dealerForRequest.mockResolvedValueOnce(null)
   const result = await GET(
     new NextRequest(
       `https://poker.example/api/jira/data?slug=room&tableId=${tableId}&kind=sites`,
-      { headers: { cookie: `jira_access=${cookie}` } },
     ),
   )
   expect(result.status).toBe(403)
@@ -54,6 +50,7 @@ it("loads all tickets for the selected accessible board", async () => {
   dealerForRequest.mockResolvedValue({
     session: { user: { id: "u" }, session: { id: "s" } },
   })
+  loadGrant.mockResolvedValue(grant)
   listAccessibleResources.mockResolvedValue([
     {
       id: cloudId,
@@ -68,7 +65,6 @@ it("loads all tickets for the selected accessible board", async () => {
   const result = await GET(
     new NextRequest(
       `https://poker.example/api/jira/data?slug=room&tableId=${tableId}&kind=issues&cloudId=${cloudId}&boardId=1&source=board`,
-      { headers: { cookie: `jira_access=${cookie}` } },
     ),
   )
   expect(result.status).toBe(200)
@@ -80,6 +76,7 @@ it("only lists boards for a site in the dealer's accessible resources", async ()
   dealerForRequest.mockResolvedValue({
     session: { user: { id: "u" }, session: { id: "s" } },
   })
+  loadGrant.mockResolvedValue(grant)
   listAccessibleResources.mockResolvedValue([
     {
       id: cloudId,
@@ -91,7 +88,6 @@ it("only lists boards for a site in the dealer's accessible resources", async ()
   const result = await GET(
     new NextRequest(
       `https://poker.example/api/jira/data?slug=room&tableId=${tableId}&kind=boards&cloudId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa`,
-      { headers: { cookie: `jira_access=${cookie}` } },
     ),
   )
   expect(result.status).toBe(403)

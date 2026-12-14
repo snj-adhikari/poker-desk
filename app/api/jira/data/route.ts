@@ -1,12 +1,8 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createJiraReadClient, JiraReadError } from "@/lib/jira/client"
-import { openGrant } from "@/lib/jira/grant"
-import {
-  dealerForRequest,
-  jiraConfig,
-  jiraGrantCookie,
-} from "@/lib/jira/request"
+import { dealerForRequest, jiraConfig } from "@/lib/jira/request"
+import { loadGrant } from "@/lib/jira/store"
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams
@@ -40,11 +36,10 @@ export async function GET(request: NextRequest) {
       { status: 503 },
     )
   }
-  const grant = openGrant(
-    request.cookies.get(jiraGrantCookie)?.value ?? "",
-    config.encryptionKey,
+  const grant = await loadGrant(
     dealer.session.session.id,
     tableId,
+    config.encryptionKey,
     Date.now(),
   )
   if (!grant || grant.userId !== dealer.session.user.id || grant.slug !== slug)

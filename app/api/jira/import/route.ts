@@ -4,12 +4,8 @@ import { z } from "zod"
 import { db } from "@/lib/db/client"
 import { pokerTable, ticket } from "@/lib/db/schema"
 import { createJiraReadClient } from "@/lib/jira/client"
-import { openGrant } from "@/lib/jira/grant"
-import {
-  dealerForRequest,
-  jiraConfig,
-  jiraGrantCookie,
-} from "@/lib/jira/request"
+import { dealerForRequest, jiraConfig } from "@/lib/jira/request"
+import { loadGrant } from "@/lib/jira/store"
 import { publishChanged } from "@/lib/realtime/server"
 import { ticketSchema } from "@/lib/tables/schemas"
 
@@ -60,11 +56,10 @@ export async function POST(request: NextRequest) {
       { error: "Only the dealer can import tickets" },
       { status: 403 },
     )
-  const grant = openGrant(
-    request.cookies.get(jiraGrantCookie)?.value ?? "",
-    config.encryptionKey,
+  const grant = await loadGrant(
     dealer.session.session.id,
     tableId,
+    config.encryptionKey,
     Date.now(),
   )
   if (!grant || grant.userId !== dealer.session.user.id || grant.slug !== slug)

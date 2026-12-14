@@ -299,6 +299,24 @@ export const argument = pgTable(
   (t) => [index("argument_round_id_idx").on(t.roundId)],
 )
 
+export const jiraGrant = pgTable(
+  "jira_grant",
+  {
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => session.id, { onDelete: "cascade" }),
+    tableId: text("table_id")
+      .notNull()
+      .references(() => pokerTable.id, { onDelete: "cascade" }),
+    sealed: text("sealed").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.sessionId, t.tableId] }),
+    index("jira_grant_expires_at_idx").on(t.expiresAt),
+  ],
+)
+
 export const jiraConnection = pgTable("jira_connection", {
   spaceId: text("space_id")
     .primaryKey()

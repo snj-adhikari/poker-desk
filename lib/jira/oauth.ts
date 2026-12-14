@@ -33,7 +33,7 @@ export async function exchangeCode(
   if (!response.ok) throw new Error("Jira connection failed")
   const parsed = z
     .object({
-      access_token: z.string().min(1).max(2048),
+      access_token: z.string().min(1).max(8192),
       expires_in: z.number().int().positive().max(86400),
     })
     .safeParse(await response.json())
