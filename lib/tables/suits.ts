@@ -1,6 +1,6 @@
 "use server"
 
-import { and, eq } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { db } from "@/lib/db/client"
 import { tableSuit } from "@/lib/db/schema"
 import { pickNewSuits } from "@/lib/player-suit"
