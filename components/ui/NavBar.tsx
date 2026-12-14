@@ -1,5 +1,5 @@
-import Link from "next/link"
 import Image from "next/image"
+import { HoverPrefetchLink } from "./HoverPrefetchLink"
 import { demoTableHref } from "@/lib/mock"
 import { AccentPicker, ThemePicker } from "./AppearancePicker"
 import { ModeToggle } from "./ModeToggle"
@@ -15,7 +15,7 @@ export function NavBar({
   const showDesignSystem = process.env.VERCEL_ENV !== "production"
   return (
     <header className={styles.bar}>
-      <Link href="/" className={styles.brand}>
+      <HoverPrefetchLink href="/" className={styles.brand}>
         <Image
           src="/brand/poker-arena-mark.svg"
           width={36}
@@ -23,19 +23,19 @@ export function NavBar({
           alt=""
         />
         Poker Arena
-      </Link>
+      </HoverPrefetchLink>
       {links ? (
         <nav aria-label="Main" className={styles.links}>
-          <Link href="/spaces" className={styles.link}>
+          <HoverPrefetchLink href="/spaces" className={styles.link}>
             Spaces
-          </Link>
-          <Link href="/me" className={styles.link}>
+          </HoverPrefetchLink>
+          <HoverPrefetchLink href="/me" className={styles.link}>
             Me
-          </Link>
+          </HoverPrefetchLink>
           {showDesignSystem && (
-            <Link href="/design-system" className={styles.link}>
+            <HoverPrefetchLink href="/design-system" className={styles.link}>
               Design system
-            </Link>
+            </HoverPrefetchLink>
           )}
         </nav>
       ) : (
@@ -43,9 +43,9 @@ export function NavBar({
       )}
       <div className={styles.controls}>
         {links && (
-          <Link href={demoTableHref} className={styles.demo}>
+          <HoverPrefetchLink href={demoTableHref} className={styles.demo}>
             See demo
-          </Link>
+          </HoverPrefetchLink>
         )}
         {account}
         <ThemePicker />

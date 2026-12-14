@@ -4,13 +4,15 @@ import { afterEach, expect, it, vi } from "vitest"
 import { useTableRealtime } from "./useTableRealtime"
 
 const refresh = vi.hoisted(() => vi.fn())
+const clientOptions = vi.hoisted(() => [] as Record<string, unknown>[])
 const channelListeners = vi.hoisted(
   () => new Map<string, (change: { resumed: boolean }) => void>(),
 )
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }))
 vi.mock("@ably/pubsub-device", () => ({
-  createClient: () => ({
+  createClient: (options: Record<string, unknown>) => ({
+    ...(clientOptions.push(options), {}),
     close: vi.fn(),
     channels: {
       get: () => ({
@@ -32,14 +34,18 @@ afterEach(() => {
   cleanup()
   refresh.mockClear()
   channelListeners.clear()
+  clientOptions.length = 0
   vi.unstubAllGlobals()
 })
 
+const tokenFetch = vi.fn()
+
 function renderRealtime() {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response("{}", { status: 200 })),
+  tokenFetch.mockReset()
+  tokenFetch.mockImplementation(async () =>
+    Response.json({ keyName: "k", nonce: "n" }),
   )
+  vi.stubGlobal("fetch", tokenFetch)
   renderHook(() =>
     useTableRealtime({
       enabled: true,
@@ -68,4 +74,27 @@ it("does not refresh when an attachment resumes without losing messages", async 
 
   await new Promise((resolve) => setTimeout(resolve, 400))
   expect(refresh).not.toHaveBeenCalled()
+})
+
+it("reuses the probe's token request so connecting asks the token route once", async () => {
+  renderRealtime()
+  await waitFor(() => expect(clientOptions).toHaveLength(1))
+  const { authUrl, authCallback } = clientOptions[0] as {
+    authUrl?: string
+    authCallback: (
+      params: unknown,
+      done: (error: unknown, token?: unknown) => void,
+    ) => void
+  }
+  expect(authUrl).toBeUndefined()
+  expect(tokenFetch).toHaveBeenCalledTimes(1)
+
+  const first = await new Promise((resolve) =>
+    authCallback({}, (_error, token) => resolve(token)),
+  )
+  expect(first).toEqual({ keyName: "k", nonce: "n" })
+  expect(tokenFetch).toHaveBeenCalledTimes(1)
+
+  await new Promise((resolve) => authCallback({}, () => resolve(null)))
+  expect(tokenFetch).toHaveBeenCalledTimes(2)
 })
