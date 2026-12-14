@@ -134,6 +134,17 @@ These are the minimum for the app to run. Keep the real values out of Git.
 
 Jira consent expires and needs reconnecting; no refresh token is stored.
 
+## Player suits
+
+- 12 designs — 4 suits (hearts, diamonds, clubs, spades) × 3 colour variants — assigned at random when a player first joins a table
+- Assignment is per room: the same user may get a different suit in a different table; it is stored in `table_suit` (Postgres) so it stays fixed on reconnect and across rounds
+- Up to 10 players guaranteed unique within a table; past 10, a random repeat is picked
+- Players can change their own suit via the seat picker (shows all 12 designs; designs already taken by others in the room are disabled)
+- Any change is broadcast over Ably so every open client updates immediately
+- Suit colours drive the card back via `--card-back` / `--card-back-dot` CSS custom properties; the suit symbol appears in the top-left corner of face-up art cards (J, Q, K, special named)
+- Pip cards (Ace, 2–10) use a 3-row CSS grid — rank top / art middle / hours label bottom — so no element overlaps
+- Key components: `lib/player-suit.ts` (palettes, `pickNewSuits`, `suitFromIndex`), `lib/tables/suits.ts` (DB assign/update), `components/ui/PlayingCard.tsx` + `PlayingCard.module.css`
+
 ## Checks
 
 ```sh
