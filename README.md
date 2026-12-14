@@ -156,6 +156,50 @@ Jira consent expires and needs reconnecting; no refresh token is stored.
 - `.chip` — small site-name pill (surface-2 background, pill radius)
 - `.selects` — `grid auto-fit minmax(160px,1fr)` row for site / board / ticket list selects
 
+## Account menu
+
+- Signed-in users see only their avatar at the far right of the nav bar; clicking it opens a dropdown with their display name, Spaces, Me and Sign out
+- Signed-out visitors see Sign in and Sign up buttons at the far right instead
+- Menu is keyboard accessible: `aria-expanded` / `aria-haspopup` on the trigger, closes on Escape (focus returns to trigger) and on outside click
+- Display name is editable on the Me page (1–40 chars, trimmed, persisted to the database via server action, reflected in the nav on next load)
+- The Atlassian sign-in section on the Me page shows a Connected button (disabled) once linked
+
+## Player suits
+
+- 12 designs — 4 suits (hearts, diamonds, clubs, spades) × 3 colour variants — assigned at random when a player first joins a table
+- Assignment is per room: the same user may get a different suit in a different table; it is stored in `table_suit` (Postgres) so it stays fixed on reconnect and across rounds
+- Up to 10 players guaranteed unique within a table; past 10, a random repeat is picked
+- Players can change their own suit via the seat picker (shows all 12 designs; designs already taken by others in the room are disabled)
+- Any change is broadcast over Ably so every open client updates immediately
+- Suit colours drive the card back via `--card-back` / `--card-back-dot` CSS custom properties; the suit symbol appears in the top-left corner of face-up art cards (J, Q, K, special named)
+- Pip cards (Ace, 2–10) use a 3-row CSS grid — rank top / art middle / hours label bottom — so no element overlaps
+- Key components: `lib/player-suit.ts` (palettes, `pickNewSuits`, `suitFromIndex`), `lib/tables/suits.ts` (DB assign/update), `components/ui/PlayingCard.tsx` + `PlayingCard.module.css`
+
+## Reveal stats and roles
+
+On reveal, the stats panel shows the overall max and min numeric votes alongside mean, median, spread, and consensus.
+
+Players can optionally set a Dev or QA role for each table they join; they are prompted once on join and can change it later. Players with no role count in the overall stats but not in any role breakdown.
+
+When at least one player in a role has cast a numeric vote, the reveal panel shows a per-role max/min block (Dev max/min and QA max/min independently). Votes using non-numeric cards (`?`, `coffee`, `skip`) are excluded from all max/min calculations.
+
+- Stats logic: `lib/table.ts` — `summarise` (overall) and `summariseByRole` (per role)
+- Role persistence: `lib/tables/actions.ts` — `setParticipantRole`; `lib/tables/queries.ts` — hydrated in `getTablePlay`
+- UI: `app/s/[slug]/t/[tableId]/LiveTable.tsx` (role prompt + stats panel), `components/ui/Seat.tsx` (role tag beside name)
+- Schema: `table_participant` table with `participant_role` enum (`dev`, `qa`)
+
+## Room chat and the Dealer bot
+
+- Each table has its own Ably channel, `chat:<tableId>`; other rooms never receive its messages
+- Players can only subscribe and read history. Sending goes through the `sendChatMessage` server action, which checks the sender can join that table (space member, share link or guest dealer), then publishes. Clients cannot publish to the channel
+- Messages are trimmed, stripped of control characters and cut to 500 characters, and rendered as plain text (no HTML)
+- Rate limit: 1 message per second per user, kept in server memory per instance, so it is a basic guard rather than a hard cap
+- The last 50 messages load on join through Ably history. There is no database table, so no migration. Turn on **Persist all messages** for the `chat` namespace in the Ably dashboard (**Settings → Channel rules**), otherwise history only reaches back a couple of minutes
+- The panel is a floating dock: collapsed it shows an unread badge, open it auto-scrolls and sends on Enter. Own messages sit on the right
+- The Dealer is a labelled bot sender that posts round events: new round, cards revealed (max and min), votes cleared, argue started, round agreed
+- Post a Dealer line from server code with `publishBotMessage(tableId, event)` from `lib/chat/bot.ts`. `BotEvent` is a typed union in `lib/chat/format.ts`; `chipsWon` and `penaltyVote` are already formatted and ready for the chips work to call. A new event type needs one `case` in `formatBotEvent`
+- Key files: `lib/chat/` (message rules, rate limit, bot), `components/ui/ChatPanel.tsx`, `app/s/[slug]/t/[tableId]/useTableChat.ts`
+
 ## Checks
 
 ```sh

@@ -17,7 +17,7 @@ vi.mock("@/lib/session", () => ({ getSession: mocks.session }))
 vi.mock("@/lib/db/client", () => ({ db: { update: mocks.update } }))
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }))
 
-import { saveAvatar } from "./actions"
+import { saveAvatar, saveDisplayName } from "./actions"
 import { user } from "@/lib/db/schema"
 
 beforeEach(() => {
@@ -73,5 +73,57 @@ describe("saveAvatar", () => {
       (await saveAvatar({ seed: "seed", style: "thumbs" })).error,
     ).toBeTruthy()
     expect(mocks.revalidate).not.toHaveBeenCalled()
+  })
+})
+
+describe("saveDisplayName", () => {
+  it("rejects unauthenticated and anonymous sessions", async () => {
+    for (const session of [
+      null,
+      { user: { id: "guest", isAnonymous: true } },
+    ]) {
+      mocks.session.mockResolvedValue(session)
+      expect((await saveDisplayName("Ada")).error).toBeTruthy()
+    }
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it("rejects non-string input", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    expect((await saveDisplayName(42)).error).toBeTruthy()
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it("rejects empty string after trim", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    expect((await saveDisplayName("   ")).error).toMatch(/between 1/i)
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it("rejects names longer than 40 characters", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    expect((await saveDisplayName("a".repeat(41))).error).toMatch(/between 1/i)
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it("saves a valid trimmed name", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    expect(await saveDisplayName("  Ada  ")).toEqual({})
+    expect(mocks.set).toHaveBeenCalledWith({ name: "Ada" })
+  })
+
+  it("accepts a name of exactly 40 characters", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    expect(await saveDisplayName("a".repeat(40))).toEqual({})
   })
 })

@@ -18,12 +18,22 @@ export type TableAction =
   | { type: "accept"; value: string }
   | { type: "next" }
 
+export type ParticipantRole = "dev" | "qa"
+
+export interface RoleStats {
+  role: ParticipantRole
+  max: string
+  min: string
+}
+
 export interface Summary {
   mean?: number
   median?: number
   spread?: number
   consensus: boolean
   estimate?: string
+  maxValue?: string
+  minValue?: string
   high: string[]
   low: string[]
 }
@@ -77,6 +87,8 @@ export function summarise(
     spread: max - min,
     consensus,
     estimate,
+    maxValue: String(max),
+    minValue: String(min),
     high: consensus
       ? []
       : numeric.filter((v) => v.n === max).map((v) => v.userId),
@@ -84,6 +96,29 @@ export function summarise(
       ? []
       : numeric.filter((v) => v.n === min).map((v) => v.userId),
   }
+}
+
+export function summariseByRole(
+  votes: Record<string, string>,
+  roles: Record<string, ParticipantRole>,
+): RoleStats[] {
+  const byRole = new Map<ParticipantRole, number[]>()
+  for (const [userId, value] of Object.entries(votes)) {
+    const role = roles[userId]
+    if (!role) continue
+    const n = Number(value)
+    if (!Number.isFinite(n) || n <= 0) continue
+    const list = byRole.get(role) ?? []
+    list.push(n)
+    byRole.set(role, list)
+  }
+  return [...byRole.entries()]
+    .filter(([, ns]) => ns.length > 0)
+    .map(([role, ns]) => ({
+      role,
+      max: String(Math.max(...ns)),
+      min: String(Math.min(...ns)),
+    }))
 }
 
 export function tableReducer(
@@ -138,6 +173,7 @@ export interface TablePlay {
   votes: PlayVote[]
   previous: PlayVote[]
   arguments: { id: string; userId: string; body: string }[]
+  roles: Record<string, ParticipantRole>
 }
 
 export const hideVotes = (

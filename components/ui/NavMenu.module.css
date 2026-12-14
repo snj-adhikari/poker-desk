@@ -1,0 +1,72 @@
+.burger {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  margin-inline-start: auto;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--text);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--surface-2);
+  }
+}
+
+.panel {
+  display: flex;
+  margin-inline-start: auto;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+@media (width <= 640px) {
+  .burger {
+    display: inline-flex;
+  }
+
+  .panel {
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    z-index: 100;
+    flex-flow: column nowrap;
+    align-items: stretch;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5) var(--space-4);
+    background: var(--surface);
+    border-bottom: 1px solid var(--hairline);
+    box-shadow: var(--shadow-soft);
+    visibility: hidden;
+    opacity: 0;
+    translate: 0 calc(-1 * var(--space-2));
+    transition:
+      opacity var(--dur-base) var(--ease-out),
+      translate var(--dur-base) var(--ease-out),
+      visibility 0s linear var(--dur-base);
+
+    &[data-open="true"] {
+      visibility: visible;
+      opacity: 1;
+      translate: 0;
+      transition-delay: 0s;
+    }
+
+    & > * {
+      min-block-size: 44px;
+    }
+  }
+}
+
+@media (width <= 640px) and (prefers-reduced-motion: reduce) {
+  .panel {
+    translate: none;
+    transition:
+      opacity var(--dur-crossfade) linear,
+      visibility 0s linear var(--dur-crossfade);
+  }
+}

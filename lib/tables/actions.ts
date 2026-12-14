@@ -7,11 +7,19 @@ import { after } from "next/server"
 
 import { HOURS_DECK, MAX_CUSTOM, isCustomValue } from "@/lib/cards"
 import { db } from "@/lib/db/client"
-import { argument, pokerTable, round, ticket, vote } from "@/lib/db/schema"
+import {
+  argument,
+  pokerTable,
+  round,
+  tableParticipant,
+  ticket,
+  vote,
+} from "@/lib/db/schema"
+import { publishBotMessage, type BotEvent } from "@/lib/chat/bot"
 import { publishChanged } from "@/lib/realtime/server"
 import { requireTableUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
-import { canAgree } from "@/lib/table"
+import { canAgree, summarise, type ParticipantRole } from "@/lib/table"
 import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import {
   argumentSchema,
@@ -28,6 +36,7 @@ type Ctx = {
   tableId: string
   deck: string[]
   unit: "hours" | "points"
+  announce: (event: BotEvent) => void
 }
 
 async function onTable(
@@ -42,14 +51,19 @@ async function onTable(
   if (!found) return { error: "You cannot see this table" }
   if (dealerOnly && found.table.dealerId !== user.id)
     return { error: "Only the dealer can do that" }
+  const events: BotEvent[] = []
   const error = await fn({
     userId: user.id,
     tableId: found.table.id,
     deck: found.space.deck,
     unit: found.space.unit,
+    announce: (event) => events.push(event),
   })
   if (error) return { error }
-  after(() => publishChanged(found.table.id))
+  after(async () => {
+    await publishChanged(found.table.id)
+    for (const event of events) await publishBotMessage(found.table.id, event)
+  })
   refresh()
   return {}
 }
@@ -159,11 +173,11 @@ export async function startRound(
   return onTable(slug, tableId, true, async (ctx) => {
     if (!ticketIdSchema.safeParse(ticketId).success) return "Unknown ticket"
     const [found] = await db
-      .select({ id: ticket.id })
+      .select({ id: ticket.id, title: ticket.title })
       .from(ticket)
       .where(and(eq(ticket.id, ticketId), eq(ticket.tableId, ctx.tableId)))
     if (!found) return "That ticket is no longer here"
-    return db.transaction(async (tx) => {
+    const error = await db.transaction(async (tx) => {
       await lockTable(tx, ctx.tableId)
       const started = await tx
         .insert(round)
@@ -176,6 +190,8 @@ export async function startRound(
         .returning({ id: round.id })
       if (!started.length) return "A round just started, try again"
     })
+    if (error) return error
+    ctx.announce({ type: "roundStarted", ticket: found.title })
   })
 }
 
@@ -186,13 +202,14 @@ export async function advanceTicket(
 ) {
   return onTable(slug, tableId, true, async (ctx) => {
     if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
-    return db.transaction(async (tx) => {
+    let nextTitle: string | undefined
+    const error = await db.transaction(async (tx) => {
       await lockTable(tx, ctx.tableId)
       const latest = await latestRound(tx, ctx.tableId)
       if (latest?.id !== roundId || !latest.ticketId)
         return "The round changed. Refresh and try again"
       const tickets = await tx
-        .select({ id: ticket.id })
+        .select({ id: ticket.id, title: ticket.title })
         .from(ticket)
         .where(eq(ticket.tableId, ctx.tableId))
         .orderBy(ticket.order, ticket.id)
@@ -201,12 +218,15 @@ export async function advanceTicket(
       )
       const next = currentIndex < 0 ? undefined : tickets[currentIndex + 1]
       if (!next) return "There are no more tickets"
+      nextTitle = next.title
       await tx.insert(round).values({
         ticketId: next.id,
         n: sql`(select coalesce(max(${round.n}), 0) + 1 from ${round} where ${round.ticketId} = ${next.id})`,
         createdAt: sql`clock_timestamp()`,
       })
     })
+    if (error) return error
+    ctx.announce({ type: "roundStarted", ticket: nextTitle })
   })
 }
 
@@ -217,7 +237,7 @@ export async function startFreeRound(
 ) {
   return onTable(slug, tableId, true, async (ctx) => {
     if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
-    return db.transaction(async (tx) => {
+    const error = await db.transaction(async (tx) => {
       await lockTable(tx, ctx.tableId)
       const latest = await latestRound(tx, ctx.tableId)
       if (
@@ -232,6 +252,8 @@ export async function startFreeRound(
         createdAt: sql`clock_timestamp()`,
       })
     })
+    if (error) return error
+    ctx.announce({ type: "roundStarted" })
   })
 }
 
@@ -305,7 +327,7 @@ export async function clearVotes(
 ) {
   return onTable(slug, tableId, true, async (ctx) => {
     if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
-    return db.transaction(async (tx) => {
+    const error = await db.transaction(async (tx) => {
       await lockTable(tx, ctx.tableId)
       const latest = await latestRound(tx, ctx.tableId)
       if (latest?.id !== roundId)
@@ -324,6 +346,8 @@ export async function clearVotes(
       if (!open) return "Voting has closed for this round"
       await tx.delete(vote).where(eq(vote.roundId, roundId))
     })
+    if (error) return error
+    ctx.announce({ type: "votesCleared" })
   })
 }
 
@@ -336,7 +360,7 @@ async function moveRound(
 ) {
   return onTable(slug, tableId, true, async (ctx) => {
     if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
-    return db.transaction(async (tx) => {
+    const error = await db.transaction(async (tx) => {
       await lockTable(tx, ctx.tableId)
       if ((await latestRound(tx, ctx.tableId))?.id !== roundId)
         return "The round changed. Refresh and try again"
@@ -363,6 +387,17 @@ async function moveRound(
           ? "Nothing to reveal yet"
           : "Reveal the cards first"
     })
+    if (error) return error
+    if (to === "arguing") return ctx.announce({ type: "argueStarted" })
+    const rows = await db
+      .select({ userId: vote.userId, value: vote.value })
+      .from(vote)
+      .where(eq(vote.roundId, roundId))
+    const { maxValue, minValue } = summarise(
+      Object.fromEntries(rows.map((row) => [row.userId, row.value])),
+      ctx.deck,
+    )
+    ctx.announce({ type: "revealed", max: maxValue, min: minValue })
   })
 }
 
@@ -399,6 +434,11 @@ export async function agreeEstimate(
       .update(ticket)
       .set({ finalEstimate: parsed.data.value })
       .where(eq(ticket.id, found.ticketId))
+    ctx.announce({
+      type: "agreed",
+      estimate: parsed.data.value,
+      unit: ctx.unit,
+    })
   })
 }
 
@@ -418,5 +458,22 @@ export async function addArgument(
       userId: ctx.userId,
       body: parsed.data.body,
     })
+  })
+}
+
+export async function setParticipantRole(
+  slug: string,
+  tableId: string,
+  role: ParticipantRole | null,
+): Promise<ActionState> {
+  return onTable(slug, tableId, false, async (ctx) => {
+    await db
+      .insert(tableParticipant)
+      .values({ tableId: ctx.tableId, userId: ctx.userId, tableRole: role })
+      .onConflictDoUpdate({
+        target: [tableParticipant.tableId, tableParticipant.userId],
+        set: { tableRole: role },
+      })
+    after(() => refresh())
   })
 }

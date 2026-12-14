@@ -17,6 +17,7 @@ interface SeatProps {
   result?: SeatResult
   host?: boolean
   you?: boolean
+  tableRole?: "dev" | "qa" | null
   index?: number
   suit?: SuitPalette
   className?: string
@@ -45,6 +46,7 @@ export function Seat({
   result,
   host,
   you,
+  tableRole,
   index,
   suit,
   className,
@@ -96,6 +98,11 @@ export function Seat({
         {name}
         {you && (
           <span className={clsx(styles.youTag, utilStyles.pill)}>You</span>
+        )}
+        {tableRole && (
+          <span className={clsx(styles.roleTag, utilStyles.pill)}>
+            {tableRole.toUpperCase()}
+          </span>
         )}
       </span>
       <span className={styles.status}>

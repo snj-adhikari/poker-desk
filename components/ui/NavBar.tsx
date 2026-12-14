@@ -3,6 +3,7 @@ import { HoverPrefetchLink } from "./HoverPrefetchLink"
 import { demoTableHref } from "@/lib/mock"
 import { AccentPicker, ThemePicker } from "./AppearancePicker"
 import { ModeToggle } from "./ModeToggle"
+import { NavMenu } from "./NavMenu"
 import styles from "./NavBar.module.css"
 
 export function NavBar({
@@ -24,34 +25,26 @@ export function NavBar({
         />
         Poker Arena
       </HoverPrefetchLink>
-      {links ? (
+      {links && showDesignSystem ? (
         <nav aria-label="Main" className={styles.links}>
-          <HoverPrefetchLink href="/spaces" className={styles.link}>
-            Spaces
+          <HoverPrefetchLink href="/design-system" className={styles.link}>
+            Design system
           </HoverPrefetchLink>
-          <HoverPrefetchLink href="/me" className={styles.link}>
-            Me
-          </HoverPrefetchLink>
-          {showDesignSystem && (
-            <HoverPrefetchLink href="/design-system" className={styles.link}>
-              Design system
-            </HoverPrefetchLink>
-          )}
         </nav>
       ) : (
         <span className={styles.links} />
       )}
-      <div className={styles.controls}>
+      <NavMenu>
         {links && (
           <HoverPrefetchLink href={demoTableHref} className={styles.demo}>
             See demo
           </HoverPrefetchLink>
         )}
+        <ThemePicker className={styles.row} />
+        <AccentPicker className={styles.row} />
+        <ModeToggle labelled />
         {account}
-        <ThemePicker />
-        <AccentPicker />
-        <ModeToggle />
-      </div>
+      </NavMenu>
     </header>
   )
 }

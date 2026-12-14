@@ -4,6 +4,7 @@ import {
   hideVotes,
   initialTable,
   summarise,
+  summariseByRole,
   tableReducer,
   type TableAction,
 } from "./table"
@@ -107,6 +108,18 @@ describe("summarise", () => {
       estimate: "5",
     })
   })
+
+  it("includes maxValue and minValue for the reveal display", () => {
+    const s = summarise({ a: "2", b: "13", c: "5" }, deck)
+    expect(s.maxValue).toBe("13")
+    expect(s.minValue).toBe("2")
+  })
+
+  it("omits maxValue and minValue when no numeric votes", () => {
+    const s = summarise({ a: "?" }, deck)
+    expect(s.maxValue).toBeUndefined()
+    expect(s.minValue).toBeUndefined()
+  })
 })
 
 describe("hideVotes", () => {
@@ -125,6 +138,41 @@ describe("hideVotes", () => {
   it("shows everything once revealed", () => {
     expect(hideVotes(votes, "revealed", "sam")).toEqual(votes)
     expect(hideVotes(votes, "arguing", "zoe")).toEqual(votes)
+  })
+})
+
+describe("summariseByRole", () => {
+  it("returns max and min per role, excluding no-value cards", () => {
+    const votes = { a: "5", b: "8", c: "3", d: "?", e: "coffee" }
+    const roles = { a: "dev" as const, b: "dev" as const, c: "qa" as const }
+    const result = summariseByRole(votes, roles)
+    const dev = result.find((r) => r.role === "dev")
+    const qa = result.find((r) => r.role === "qa")
+    expect(dev).toEqual({ role: "dev", max: "8", min: "5" })
+    expect(qa).toEqual({ role: "qa", max: "3", min: "3" })
+  })
+
+  it("omits roles with no numeric votes", () => {
+    const votes = { a: "?", b: "coffee" }
+    const roles = { a: "dev" as const, b: "qa" as const }
+    expect(summariseByRole(votes, roles)).toEqual([])
+  })
+
+  it("ignores players with no role in the per-role breakdown", () => {
+    const votes = { a: "5", b: "8" }
+    const roles = { a: "dev" as const }
+    const result = summariseByRole(votes, roles)
+    expect(result).toHaveLength(1)
+    expect(result[0]).toEqual({ role: "dev", max: "5", min: "5" })
+  })
+
+  it("returns empty when roles map is empty", () => {
+    expect(summariseByRole({ a: "5" }, {})).toEqual([])
+  })
+
+  it("handles a single role with one voter", () => {
+    const result = summariseByRole({ x: "13" }, { x: "qa" as const })
+    expect(result).toEqual([{ role: "qa", max: "13", min: "13" }])
   })
 })
 

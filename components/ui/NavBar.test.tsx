@@ -1,24 +1,42 @@
-import { cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { NavBar } from "./NavBar"
 import { demoTableHref } from "@/lib/mock"
 
 vi.mock("./AppearancePicker", () => ({
-  AccentPicker: () => null,
-  ThemePicker: () => null,
+  AccentPicker: () => <button>Accent</button>,
+  ThemePicker: () => <button>Theme</button>,
 }))
-vi.mock("./ModeToggle", () => ({ ModeToggle: () => null }))
+vi.mock("./ModeToggle", () => ({ ModeToggle: () => <button>Mode</button> }))
 
 afterEach(cleanup)
 
-it("offers the public demo next to the account controls", () => {
+it("links to the public demo", () => {
+  render(<NavBar />)
+
+  expect(screen.getByRole("link", { name: "See demo" })).toHaveAttribute(
+    "href",
+    demoTableHref,
+  )
+})
+
+it("places the account controls last, after the mode toggle", () => {
   render(<NavBar account={<a href="/sign-in">Sign in</a>} />)
 
-  const demo = screen.getByRole("link", { name: "See demo" })
-  expect(demo).toHaveAttribute("href", demoTableHref)
-  expect(demo.parentElement).toContainElement(
-    screen.getByRole("link", { name: "Sign in" }),
-  )
+  const labels = within(screen.getByRole("banner"))
+    .getAllByRole("link")
+    .concat(within(screen.getByRole("banner")).getAllByRole("button"))
+    .sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    )
+    .map((el) => el.textContent)
+  expect(labels.slice(-5)).toEqual([
+    "See demo",
+    "Theme",
+    "Accent",
+    "Mode",
+    "Sign in",
+  ])
 })
 
 it("does not link the standalone design export to app routes", () => {
