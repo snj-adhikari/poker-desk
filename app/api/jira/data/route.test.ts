@@ -68,7 +68,9 @@ it("loads all tickets for the selected accessible board", async () => {
     ),
   )
   expect(result.status).toBe(200)
-  expect(await result.json()).toEqual([{ key: "PA-1", title: "First" }])
+  expect(await result.json()).toEqual([
+    { key: "PA-1", title: "First", status: null, assignee: null, points: null },
+  ])
   expect(listBoardIssues).toHaveBeenCalledWith(cloudId, 1)
 })
 

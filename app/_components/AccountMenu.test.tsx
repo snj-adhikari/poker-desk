@@ -83,3 +83,12 @@ it("sets aria-expanded true when open", () => {
   fireEvent.click(trigger)
   expect(trigger).toHaveAttribute("aria-expanded", "true")
 })
+
+it("collapses when the trigger is clicked again", () => {
+  renderMenu()
+  const trigger = screen.getByRole("button", { name: /account menu/i })
+  fireEvent.click(trigger)
+  fireEvent.click(trigger)
+  expect(screen.queryByRole("menu")).toBeNull()
+  expect(trigger).toHaveAttribute("aria-expanded", "false")
+})

@@ -21,3 +21,67 @@
     transition: none;
   }
 }
+
+.text,
+.switch {
+  display: none;
+}
+
+@media (width <= 640px) {
+  .labelled {
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: 44px;
+    justify-content: flex-start;
+    gap: var(--space-2);
+    padding-inline: 0;
+  }
+
+  .labelled .text {
+    display: inline;
+    margin-inline-end: auto;
+    font-size: var(--eyebrow-size);
+    font-weight: var(--eyebrow-weight);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .labelled .switch {
+    display: inline-block;
+    position: relative;
+    inline-size: 40px;
+    block-size: 22px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pill);
+    background: var(--surface-2);
+    transition: background-color var(--dur-fast) var(--ease-out);
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 2px;
+      inset-inline-start: 2px;
+      inline-size: 16px;
+      block-size: 16px;
+      border-radius: 50%;
+      background: var(--text);
+      transition: translate var(--dur-fast) var(--ease-out);
+    }
+  }
+
+  .labelled[aria-pressed="true"] .switch {
+    background: var(--accent, var(--text));
+
+    &::after {
+      translate: 18px;
+    }
+  }
+}
+
+@media (width <= 640px) and (prefers-reduced-motion: reduce) {
+  .labelled .switch,
+  .labelled .switch::after {
+    transition: none;
+  }
+}

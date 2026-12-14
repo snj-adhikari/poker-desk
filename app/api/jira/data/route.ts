@@ -85,7 +85,17 @@ export async function GET(request: NextRequest) {
           ? await client.listBoardIssues(cloudId, boardId)
           : await client.listBoardBacklog(cloudId, boardId)
     return NextResponse.json(
-      issues.map(({ key, fields }) => ({ key, title: fields.summary ?? key })),
+      issues.map(({ key, fields }) => ({
+        key,
+        title: fields.summary ?? key,
+        status: fields.status?.name ?? null,
+        assignee: fields.assignee?.displayName ?? null,
+        points:
+          ((fields as Record<string, unknown>).story_points as number | null) ??
+          ((fields as Record<string, unknown>).customfield_10016 as
+            number | null) ??
+          null,
+      })),
       { headers: { "Cache-Control": "no-store" } },
     )
   } catch (error) {

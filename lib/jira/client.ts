@@ -44,6 +44,8 @@ const issueSchema = z.object({
       .passthrough()
       .nullable()
       .optional(),
+    story_points: z.number().nullable().optional(),
+    customfield_10016: z.number().nullable().optional(),
   }),
 })
 
