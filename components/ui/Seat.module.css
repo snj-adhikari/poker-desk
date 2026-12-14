@@ -49,6 +49,12 @@
   font-weight: 600;
 }
 
+.suitMark {
+  font-size: 0.75em;
+  line-height: 1;
+  flex: none;
+}
+
 .youTag {
   padding: 0 6px;
   font-size: var(--eyebrow-size);

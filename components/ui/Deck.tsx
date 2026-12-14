@@ -3,6 +3,7 @@
 import { useId, useState } from "react"
 import clsx from "clsx"
 import { HOURS_DECK, MAX_CUSTOM, cardFace, isCustomValue } from "@/lib/cards"
+import type { SuitPalette } from "@/lib/player-suit"
 import type { Unit } from "@/lib/types"
 import { PlayingCard } from "./PlayingCard"
 import { Button } from "./Button"
@@ -22,6 +23,7 @@ interface DeckProps {
   name?: string
   legend?: string
   unit?: Unit
+  suit?: SuitPalette
   disabled?: boolean
   className?: string
 }
@@ -34,6 +36,7 @@ export function Deck({
   name,
   legend,
   unit = deck === "hours" ? "hours" : "points",
+  suit,
   disabled,
   className,
 }: DeckProps) {
@@ -79,6 +82,7 @@ export function Deck({
                 unit={unit}
                 size="sm"
                 state={value === v ? "selected" : "default"}
+                suit={value === v ? suit : undefined}
               />
             </span>
           </label>
