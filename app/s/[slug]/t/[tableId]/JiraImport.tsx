@@ -1,21 +1,30 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { z } from "zod"
 import { Button } from "@/components/ui/Button"
 import { Modal } from "@/components/ui/Modal"
-import inputStyles from "@/components/ui/Input.module.css"
+import { Select } from "@/components/ui/Select"
+import { isJiraIssueUrl } from "@/lib/jira/issues"
 import styles from "./JiraImport.module.css"
 
 const DEFAULTS = {
   site: "driveau",
   board: "marketplace consumer board",
-  sprint: "mc backlog grooming",
+  sprint: "mc tech grooming",
 } as const
 
 const sitesSchema = z.array(z.object({ id: z.string(), name: z.string() }))
 const choicesSchema = z.array(z.object({ id: z.number(), name: z.string() }))
+const linkSchema = z.string().refine(isJiraIssueUrl).nullable()
+const subtaskSchema = z.object({
+  key: z.string(),
+  title: z.string(),
+  status: z.string().nullable(),
+  type: z.string().nullable().optional().default(null),
+  url: linkSchema,
+})
 const issuesSchema = z.array(
   z.object({
     key: z.string(),
@@ -23,6 +32,9 @@ const issuesSchema = z.array(
     status: z.string().nullable(),
     assignee: z.string().nullable(),
     points: z.number().nullable(),
+    url: linkSchema.optional().default(null),
+    preview: z.string().nullable().optional().default(null),
+    subtasks: z.array(subtaskSchema).optional().default([]),
   }),
 )
 
@@ -43,6 +55,53 @@ function errorMessage(reason: string | null, detail: string | null): string {
   if (reason === "token")
     return `Atlassian rejected the connection${detail ? ` (${detail})` : ""}. Try connecting again.`
   return "Jira connection was not completed. Try connecting again."
+}
+
+function Subtasks({
+  parent,
+  items,
+}: {
+  parent: string
+  items: z.infer<typeof subtaskSchema>[]
+}) {
+  const [open, setOpen] = useState(false)
+  const listId = useId()
+  return (
+    <div className={styles.subtasks}>
+      <button
+        type="button"
+        className={styles.disclosure}
+        aria-expanded={open}
+        aria-controls={listId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {open ? "Hide" : "Show"} {items.length}{" "}
+        {items.length === 1 ? "subtask" : "subtasks"}
+        <span className={styles.srOnly}> of {parent}</span>
+      </button>
+      <ul id={listId} className={styles.subtaskList} hidden={!open}>
+        {items.map((sub) => (
+          <li key={sub.key} className={styles.subtask}>
+            {sub.url ? (
+              <a
+                className={styles.subtaskKey}
+                href={sub.url}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {sub.key}
+              </a>
+            ) : (
+              <span className={styles.subtaskKey}>{sub.key}</span>
+            )}
+            <span className={styles.subtaskTitle}>{sub.title}</span>
+            {sub.type && <span className={styles.meta}>{sub.type}</span>}
+            {sub.status && <span className={styles.meta}>{sub.status}</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
 }
 
 export function JiraImport({
@@ -348,11 +407,8 @@ export function JiraImport({
   function toggleCard(key: string) {
     setSelected((prev) => {
       const s = new Set(prev)
-      if (s.has(key)) {
-        s.delete(key)
-      } else {
-        s.add(key)
-      }
+      if (s.has(key)) s.delete(key)
+      else s.add(key)
       return s
     })
   }
@@ -402,59 +458,50 @@ export function JiraImport({
       >
         <div className={styles.dialog}>
           <div className={styles.selects}>
-            <label className={inputStyles.wrapper}>
-              <span className={inputStyles.label}>Jira site</span>
-              <select
-                className={inputStyles.input}
-                value={site}
+            <Select
+              label="Jira site"
+              value={site}
+              disabled={busy}
+              onChange={(e) => void selectSite(e.target.value, true)}
+            >
+              <option value="">Choose a site</option>
+              {sites.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name}
+                </option>
+              ))}
+            </Select>
+            {site && (
+              <Select
+                label="Board"
+                value={board}
                 disabled={busy}
-                onChange={(e) => void selectSite(e.target.value, true)}
+                onChange={(e) => void selectBoard(e.target.value, true)}
               >
-                <option value="">Choose a site</option>
-                {sites.map((item) => (
+                <option value="">Choose a board</option>
+                {boards.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
                 ))}
-              </select>
-            </label>
-            {site && (
-              <label className={inputStyles.wrapper}>
-                <span className={inputStyles.label}>Board</span>
-                <select
-                  className={inputStyles.input}
-                  value={board}
-                  disabled={busy}
-                  onChange={(e) => void selectBoard(e.target.value, true)}
-                >
-                  <option value="">Choose a board</option>
-                  {boards.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              </Select>
             )}
             {board && (
-              <label className={inputStyles.wrapper}>
-                <span className={inputStyles.label}>Ticket list</span>
-                <select
-                  className={inputStyles.input}
-                  value={sprintValue}
-                  disabled={busy}
-                  onChange={(e) => void selectSprint(e.target.value, true)}
-                >
-                  <option value="">Choose a list</option>
-                  <option value="board">All board tickets</option>
-                  <option value="backlog">Backlog</option>
-                  {sprints.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Select
+                label="Ticket list"
+                value={sprintValue}
+                disabled={busy}
+                onChange={(e) => void selectSprint(e.target.value, true)}
+              >
+                <option value="">Choose a list</option>
+                <option value="board">All board tickets</option>
+                <option value="backlog">Backlog</option>
+                {sprints.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </Select>
             )}
           </div>
           {issues.length > 0 && (
@@ -465,7 +512,10 @@ export function JiraImport({
                 Select all
               </button>
               <button onClick={() => setSelected(new Set())}>Clear all</button>
-              <span>{selected.size} selected</span>
+              <span>
+                {issues.length} {issues.length === 1 ? "ticket" : "tickets"} ·{" "}
+                {selected.size} selected
+              </span>
             </div>
           )}
           <ul className={styles.cards} role="list">
@@ -473,37 +523,58 @@ export function JiraImport({
               <li
                 key={issue.key}
                 className={`${styles.card}${selected.has(issue.key) ? ` ${styles.cardSelected}` : ""}`}
-                onClick={() => toggleCard(issue.key)}
-                role="checkbox"
-                aria-checked={selected.has(issue.key)}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === " " || e.key === "Enter") {
-                    e.preventDefault()
-                    toggleCard(issue.key)
-                  }
-                }}
               >
-                <span className={styles.keyChip}>{issue.key}</span>
-                <span className={styles.cardTitle}>{issue.title}</span>
+                <div
+                  className={styles.cardMain}
+                  onClick={() => toggleCard(issue.key)}
+                  role="checkbox"
+                  aria-checked={selected.has(issue.key)}
+                  aria-label={`${issue.key} ${issue.title}`}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === " " || e.key === "Enter") {
+                      e.preventDefault()
+                      toggleCard(issue.key)
+                    }
+                  }}
+                >
+                  <span className={styles.cardTitle}>{issue.title}</span>
+                  {issue.preview && (
+                    <span className={styles.preview}>{issue.preview}</span>
+                  )}
+                  <span className={styles.metaRow}>
+                    {issue.status && (
+                      <span className={styles.meta}>{issue.status}</span>
+                    )}
+                    {issue.assignee && (
+                      <span className={styles.meta}>{issue.assignee}</span>
+                    )}
+                  </span>
+                </div>
+                {issue.url ? (
+                  <a
+                    className={styles.keyChip}
+                    href={issue.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {issue.key}
+                  </a>
+                ) : (
+                  <span className={styles.keyChip}>{issue.key}</span>
+                )}
                 {issue.points != null && (
                   <span className={styles.points}>{issue.points}</span>
                 )}
                 <button
                   className={styles.removeCard}
                   aria-label={`Remove ${issue.key}`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    removeCard(issue.key)
-                  }}
+                  onClick={() => removeCard(issue.key)}
                 >
                   ×
                 </button>
-                {issue.status && (
-                  <span className={styles.meta}>{issue.status}</span>
-                )}
-                {issue.assignee && (
-                  <span className={styles.meta}>{issue.assignee}</span>
+                {issue.subtasks.length > 0 && (
+                  <Subtasks parent={issue.key} items={issue.subtasks} />
                 )}
               </li>
             ))}

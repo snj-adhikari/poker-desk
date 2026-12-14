@@ -339,16 +339,16 @@ it("selects all and clears all cards", async () => {
   })
 
   await screen.findByText("PA-1")
-  expect(screen.getByText("2 selected")).toBeVisible()
+  expect(screen.getByText(/2 selected/)).toBeVisible()
 
   fireEvent.click(screen.getByRole("button", { name: "Clear all" }))
   await waitFor(() =>
-    expect(screen.queryByText("2 selected")).not.toBeInTheDocument(),
+    expect(screen.queryByText(/2 selected/)).not.toBeInTheDocument(),
   )
-  expect(screen.getByText("0 selected")).toBeVisible()
+  expect(screen.getByText(/0 selected/)).toBeVisible()
 
   fireEvent.click(screen.getByRole("button", { name: "Select all" }))
-  await waitFor(() => expect(screen.getByText("2 selected")).toBeVisible())
+  await waitFor(() => expect(screen.getByText(/2 selected/)).toBeVisible())
 })
 
 // --- Dealer-only enforcement is server-side (import route checks dealer + status=open) ---
@@ -363,4 +363,150 @@ it("renders without crashing", () => {
   )
   render(<JiraImport slug="room" tableId="table" />)
   expect(screen.getByText("Jira tickets")).toBeInTheDocument()
+})
+
+it("nests subtasks under a collapsed disclosure, links the key and imports only the parent", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([{ id: "site", name: "Team" }]))
+    .mockResolvedValueOnce(Response.json([{ id: 1, name: "Board" }]))
+    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(
+      Response.json([
+        {
+          key: "PA-1",
+          title: "Parent",
+          status: null,
+          assignee: null,
+          points: null,
+          url: "https://team.atlassian.net/browse/PA-1",
+          preview: "Short <b>preview</b>",
+          subtasks: [
+            {
+              key: "PA-2",
+              title: "Child",
+              status: "Done",
+              url: "https://team.atlassian.net/browse/PA-2",
+            },
+          ],
+        },
+      ]),
+    )
+    .mockResolvedValueOnce(Response.json({ imported: 1, skipped: 0 }))
+  vi.stubGlobal("fetch", fetcher)
+  render(<JiraImport slug="room" tableId="table" />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.change(screen.getByLabelText("Jira site"), {
+    target: { value: "site" },
+  })
+  await screen.findByRole("option", { name: "Board" })
+  fireEvent.change(screen.getByLabelText("Board"), { target: { value: "1" } })
+  await screen.findByRole("option", { name: "All board tickets" })
+  fireEvent.change(screen.getByLabelText("Ticket list"), {
+    target: { value: "board" },
+  })
+
+  const link = await screen.findByRole("link", { name: "PA-1" })
+  expect(link).toHaveAttribute("target", "_blank")
+  expect(link).toHaveAttribute("rel", "noopener noreferrer")
+  expect(link).toHaveAttribute("href", "https://team.atlassian.net/browse/PA-1")
+  expect(screen.getByText("Short <b>preview</b>")).toBeInTheDocument()
+
+  const toggle = screen.getByRole("button", { name: /1 subtask/ })
+  expect(toggle).toHaveAttribute("aria-expanded", "false")
+  expect(screen.queryByText("Child")).not.toBeVisible()
+  fireEvent.click(toggle)
+  expect(toggle).toHaveAttribute("aria-expanded", "true")
+  expect(screen.getByText("Child")).toBeVisible()
+  expect(screen.getAllByRole("checkbox")).toHaveLength(1)
+
+  fireEvent.click(screen.getByRole("checkbox"))
+  fireEvent.click(screen.getByRole("checkbox"))
+  fireEvent.click(screen.getByRole("button", { name: /Import 1 ticket/ }))
+  await waitFor(() => expect(fetcher).toHaveBeenCalledTimes(5))
+  expect(JSON.parse(String(fetcher.mock.calls[4][1].body)).keys).toEqual([
+    "PA-1",
+  ])
+})
+
+it("defaults the ticket list to MC Tech Grooming, matched case-insensitively", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([{ id: "site", name: "DriveAU" }]))
+    .mockResolvedValueOnce(
+      Response.json([{ id: 1, name: "Marketplace Consumer board" }]),
+    )
+    .mockResolvedValueOnce(
+      Response.json([
+        { id: 5, name: "MC Backlog Grooming" },
+        { id: 6, name: "mc TECH grooming" },
+      ]),
+    )
+    .mockResolvedValueOnce(Response.json([]))
+  vi.stubGlobal("fetch", fetcher)
+  render(<JiraImport slug="room" tableId="table" />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  await waitFor(() =>
+    expect(
+      (screen.getByLabelText("Ticket list") as HTMLSelectElement).value,
+    ).toBe("6"),
+  )
+  expect(String(fetcher.mock.calls[3][0])).toContain("sprintId=6")
+})
+
+it("shows 6 tickets and selects only those 6 by default for the MC Tech Grooming shape", async () => {
+  const card = (key: string, subtasks: unknown[] = []) => ({
+    key,
+    title: `${key} title`,
+    status: "To Do",
+    assignee: null,
+    points: null,
+    url: `https://team.atlassian.net/browse/${key}`,
+    preview: null,
+    subtasks,
+  })
+  const cards = [
+    card("MC-1860"),
+    card("MC-1273"),
+    card("MC-2244"),
+    card("MC-2293"),
+    card("MC-2297"),
+    card("MC-2370", [
+      {
+        key: "MC-2371",
+        title: "Dev",
+        status: "To Do",
+        type: "Dev subtask",
+        url: "https://team.atlassian.net/browse/MC-2371",
+      },
+      {
+        key: "MC-2372",
+        title: "QA",
+        status: "To Do",
+        type: "QA subtask",
+        url: "https://team.atlassian.net/browse/MC-2372",
+      },
+    ]),
+  ]
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json([{ id: "s", name: "driveau" }]))
+      .mockResolvedValueOnce(
+        Response.json([{ id: 1, name: "Marketplace Consumer board" }]),
+      )
+      .mockResolvedValueOnce(
+        Response.json([{ id: 7, name: "MC Tech Grooming" }]),
+      )
+      .mockResolvedValueOnce(Response.json(cards)),
+  )
+  render(<JiraImport slug="room" tableId="table" />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  expect(await screen.findByText(/6 tickets · 6 selected/)).toBeInTheDocument()
+  expect(screen.getAllByRole("checkbox")).toHaveLength(6)
+  expect(screen.getAllByRole("checkbox", { checked: true })).toHaveLength(6)
+  fireEvent.click(screen.getByRole("button", { name: /2 subtasks/ }))
+  expect(screen.getByText("QA subtask")).toBeVisible()
+  expect(screen.getByText("Dev subtask")).toBeVisible()
 })

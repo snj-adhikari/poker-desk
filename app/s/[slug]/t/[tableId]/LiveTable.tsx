@@ -126,17 +126,18 @@ export function LiveTable({
   const ephemeral = present.filter(
     (person) => !members.some((member) => member.userId === person.userId),
   )
-  const ephemeralIds = ephemeral.map((p) => p.userId).join(",")
+  const unassignedKey = ephemeral
+    .filter((p) => !(p.userId in suits))
+    .map((p) => p.userId)
+    .join(",")
   useEffect(() => {
-    const unassigned = ephemeral.filter((p) => !(p.userId in suits))
-    if (!unassigned.length) return
-    for (const p of unassigned) {
-      assignSuit(table.id, p.userId).then((index) =>
-        setSuits((prev) => ({ ...prev, [p.userId]: index })),
+    if (!unassignedKey) return
+    for (const userId of unassignedKey.split(",")) {
+      assignSuit(table.id, userId).then((index) =>
+        setSuits((prev) => ({ ...prev, [userId]: index })),
       )
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ephemeralIds, table.id])
+  }, [unassignedKey, table.id])
   const people = [
     ...members,
     ...ephemeral.map((person) => ({

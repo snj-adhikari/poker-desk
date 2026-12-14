@@ -2,6 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { createJiraReadClient, JiraReadError } from "@/lib/jira/client"
 import { dealerForRequest, jiraConfig } from "@/lib/jira/request"
+import {
+  descriptionPreview,
+  issueUrl,
+  jiraSiteOrigin,
+  subtasksOf,
+  topLevel,
+} from "@/lib/jira/issues"
 import { loadGrant } from "@/lib/jira/store"
 
 export async function GET(request: NextRequest) {
@@ -57,7 +64,8 @@ export async function GET(request: NextRequest) {
           headers: { "Cache-Control": "no-store" },
         },
       )
-    if (!cloudId || !resources.some((site) => site.id === cloudId))
+    const site = resources.find((item) => item.id === cloudId)
+    if (!cloudId || !site)
       return NextResponse.json(
         { error: "Site is not accessible" },
         { status: 403 },
@@ -84,18 +92,29 @@ export async function GET(request: NextRequest) {
         : source === "board"
           ? await client.listBoardIssues(cloudId, boardId)
           : await client.listBoardBacklog(cloudId, boardId)
+    const origin = jiraSiteOrigin(site.url)
     return NextResponse.json(
-      issues.map(({ key, fields }) => ({
-        key,
-        title: fields.summary ?? key,
-        status: fields.status?.name ?? null,
-        assignee: fields.assignee?.displayName ?? null,
-        points:
-          ((fields as Record<string, unknown>).story_points as number | null) ??
-          ((fields as Record<string, unknown>).customfield_10016 as
-            number | null) ??
-          null,
-      })),
+      topLevel(issues).map((issue) => {
+        const { key, fields } = issue
+        return {
+          key,
+          url: issueUrl(origin, key),
+          preview: descriptionPreview(fields.description),
+          subtasks: subtasksOf(issue, issues).map((sub) => ({
+            ...sub,
+            url: issueUrl(origin, sub.key),
+          })),
+          title: fields.summary ?? key,
+          status: fields.status?.name ?? null,
+          assignee: fields.assignee?.displayName ?? null,
+          points:
+            ((fields as Record<string, unknown>).story_points as
+              number | null) ??
+            ((fields as Record<string, unknown>).customfield_10016 as
+              number | null) ??
+            null,
+        }
+      }),
       { headers: { "Cache-Control": "no-store" } },
     )
   } catch (error) {

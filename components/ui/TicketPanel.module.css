@@ -25,6 +25,17 @@
   line-height: var(--title-lh);
 }
 
+.titleLink {
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+}
+
 .details {
   & summary {
     cursor: pointer;
