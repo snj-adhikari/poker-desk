@@ -63,6 +63,17 @@
   color: var(--accent-fg);
 }
 
+.roleTag {
+  padding: 0 5px;
+  font-size: var(--eyebrow-size);
+  line-height: var(--eyebrow-lh);
+  background: var(
+    --muted-bg,
+    color-mix(in srgb, var(--muted) 15%, transparent)
+  );
+  color: var(--muted);
+}
+
 .status {
   display: inline-flex;
   align-items: center;

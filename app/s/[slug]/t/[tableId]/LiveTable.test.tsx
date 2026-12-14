@@ -42,6 +42,7 @@ it("advances to the next ticket without wrapping after the last ticket", async (
     votes: [],
     previous: [],
     arguments: [],
+    roles: {},
   }
   const { rerender } = render(
     <LiveTable
@@ -84,6 +85,7 @@ it("keeps manual ticket entry optional while offering Jira", () => {
         votes: [],
         previous: [],
         arguments: [],
+        roles: {},
       }}
     />,
   )
@@ -109,6 +111,7 @@ it("allows a player to submit an estimate without a ticket or started round", as
         votes: [],
         previous: [],
         arguments: [],
+        roles: {},
       }}
     />,
   )
@@ -139,6 +142,7 @@ it("allows a new estimate after a ticket-free reveal", async () => {
         votes: [{ userId: ME, value: "5", confidence: null }],
         previous: [],
         arguments: [],
+        roles: {},
       }}
     />,
   )
