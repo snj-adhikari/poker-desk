@@ -1,7 +1,6 @@
 "use client"
 
-import { useId, useSyncExternalStore } from "react"
-import clsx from "clsx"
+import { useSyncExternalStore } from "react"
 import {
   ACCENTS,
   ACCENT_KEY,
@@ -10,8 +9,7 @@ import {
   type Accent,
   type Theme,
 } from "@/lib/appearance"
-import styles from "./AppearancePicker.module.css"
-import utilStyles from "@/styles/utilities.module.css"
+import { Select } from "./Select"
 
 type Attr = "theme" | "accent"
 
@@ -56,25 +54,20 @@ function Picker<T extends string>({
   onChange,
   className,
 }: PickerProps<T>) {
-  const id = useId()
   return (
-    <span className={clsx(styles.field, className)}>
-      <label htmlFor={id} className={styles.label}>
-        {label}
-      </label>
-      <select
-        id={id}
-        value={value}
-        onChange={(e) => onChange(e.target.value as T)}
-        className={clsx(styles.select, utilStyles.focusRing)}
-      >
-        {options.map((o) => (
-          <option key={o} value={o}>
-            {o}
-          </option>
-        ))}
-      </select>
-    </span>
+    <Select
+      inline
+      label={label}
+      value={value}
+      onChange={(e) => onChange(e.target.value as T)}
+      className={className}
+    >
+      {options.map((o) => (
+        <option key={o} value={o}>
+          {o}
+        </option>
+      ))}
+    </Select>
   )
 }
 

@@ -5,6 +5,7 @@ import { db } from "@/lib/db/client"
 import { pokerTable, ticket } from "@/lib/db/schema"
 import { createJiraReadClient } from "@/lib/jira/client"
 import { dealerForRequest, jiraConfig } from "@/lib/jira/request"
+import { jiraSiteOrigin, topLevel } from "@/lib/jira/issues"
 import { loadGrant } from "@/lib/jira/store"
 import { publishChanged } from "@/lib/realtime/server"
 import { ticketSchema } from "@/lib/tables/schemas"
@@ -77,19 +78,8 @@ export async function POST(request: NextRequest) {
         { error: "Site is not accessible" },
         { status: 403 },
       )
-    const url = new URL(site.url)
-    if (
-      url.protocol !== "https:" ||
-      url.username ||
-      url.password ||
-      url.port ||
-      url.pathname !== "/" ||
-      url.search ||
-      url.hash ||
-      !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net$/.test(
-        url.hostname,
-      )
-    )
+    const origin = jiraSiteOrigin(site.url)
+    if (!origin)
       return NextResponse.json({ error: "Invalid Jira site" }, { status: 502 })
     const issues =
       source === "sprint" && sprintId
@@ -98,7 +88,7 @@ export async function POST(request: NextRequest) {
           ? await client.listBoardIssues(cloudId, boardId)
           : await client.listBoardBacklog(cloudId, boardId)
     const selected = new Set(keys)
-    const matching = issues.filter((issue) => selected.has(issue.key))
+    const matching = topLevel(issues).filter((issue) => selected.has(issue.key))
     if (matching.length !== selected.size)
       return NextResponse.json(
         {
@@ -112,7 +102,7 @@ export async function POST(request: NextRequest) {
         ticketSchema.parse({
           title: issue.fields.summary ?? issue.key,
           jiraKey: issue.key,
-          url: `${url.origin}/browse/${issue.key}`,
+          url: `${origin}/browse/${issue.key}`,
         }),
       )
       .map((value) => ({

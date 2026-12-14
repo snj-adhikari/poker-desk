@@ -30,14 +30,43 @@ const sprintSchema = z.object({
   endDate: z.string().optional(),
 })
 const namedSchema = z.object({ name: z.string().optional() }).passthrough()
+const statusSchema = z
+  .object({
+    name: z.string().optional(),
+    statusCategory: z
+      .object({ key: z.string().optional() })
+      .passthrough()
+      .nullable()
+      .optional(),
+  })
+  .passthrough()
+const issuetypeSchema = z
+  .object({
+    name: z.string().optional(),
+    subtask: z.boolean().optional(),
+    hierarchyLevel: z.number().optional(),
+  })
+  .passthrough()
+const subtaskSchema = z.object({
+  key: z.string(),
+  fields: z
+    .object({
+      summary: z.string().optional(),
+      status: statusSchema.nullable().optional(),
+      issuetype: namedSchema.nullable().optional(),
+    })
+    .optional(),
+})
 const issueSchema = z.object({
   id: z.string(),
   key: z.string(),
   fields: z.object({
     summary: z.string().optional(),
     description: z.unknown().optional(),
-    status: namedSchema.nullable().optional(),
-    issuetype: namedSchema.nullable().optional(),
+    status: statusSchema.nullable().optional(),
+    issuetype: issuetypeSchema.nullable().optional(),
+    parent: z.object({ key: z.string() }).passthrough().nullable().optional(),
+    subtasks: z.array(subtaskSchema).optional(),
     priority: namedSchema.nullable().optional(),
     assignee: z
       .object({ displayName: z.string().optional() })
