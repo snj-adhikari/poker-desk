@@ -1,5 +1,5 @@
 {
-  "id": "e12438d7-6ae6-4966-ab6d-58386135545f",
+  "id": "1ac664fc-c0af-4bd1-b3a0-ad58de66ee7b",
   "prevId": "044d36d5-2a52-42ab-8b18-b9a391410380",
   "version": "7",
   "dialect": "postgresql",
@@ -1266,8 +1266,8 @@
       },
       "isRLSEnabled": false
     },
-    "public.table_participant": {
-      "name": "table_participant",
+    "public.table_suit": {
+      "name": "table_suit",
       "schema": "",
       "columns": {
         "table_id": {
@@ -1282,19 +1282,18 @@
           "primaryKey": false,
           "notNull": true
         },
-        "table_role": {
-          "name": "table_role",
-          "type": "participant_role",
-          "typeSchema": "public",
+        "suit_index": {
+          "name": "suit_index",
+          "type": "smallint",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         }
       },
       "indexes": {},
       "foreignKeys": {
-        "table_participant_table_id_poker_table_id_fk": {
-          "name": "table_participant_table_id_poker_table_id_fk",
-          "tableFrom": "table_participant",
+        "table_suit_table_id_poker_table_id_fk": {
+          "name": "table_suit_table_id_poker_table_id_fk",
+          "tableFrom": "table_suit",
           "tableTo": "poker_table",
           "columnsFrom": [
             "table_id"
@@ -1305,9 +1304,9 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "table_participant_user_id_user_id_fk": {
-          "name": "table_participant_user_id_user_id_fk",
-          "tableFrom": "table_participant",
+        "table_suit_user_id_user_id_fk": {
+          "name": "table_suit_user_id_user_id_fk",
+          "tableFrom": "table_suit",
           "tableTo": "user",
           "columnsFrom": [
             "user_id"
@@ -1320,8 +1319,8 @@
         }
       },
       "compositePrimaryKeys": {
-        "table_participant_table_id_user_id_pk": {
-          "name": "table_participant_table_id_user_id_pk",
+        "table_suit_table_id_user_id_pk": {
+          "name": "table_suit_table_id_user_id_pk",
           "columns": [
             "table_id",
             "user_id"
@@ -1704,14 +1703,6 @@
       "values": [
         "admin",
         "member"
-      ]
-    },
-    "public.participant_role": {
-      "name": "participant_role",
-      "schema": "public",
-      "values": [
-        "dev",
-        "qa"
       ]
     },
     "public.round_status": {

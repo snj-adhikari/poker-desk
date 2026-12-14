@@ -125,7 +125,7 @@ These are the minimum for the app to run. Keep the real values out of Git.
 
 1. Create an OAuth 2.0 app at [developer.atlassian.com](https://developer.atlassian.com/console/myapps/).
 2. Add read-only Jira scopes and the exact callback `http://localhost:3000/api/jira/callback` (the origin must match the app origin).
-3. Copy the client ID/secret into `ATLASSIAN_JIRA_CLIENT_ID` / `ATLASSIAN_JIRA_CLIENT_SECRET`, and set `ATLASSIAN_JIRA_REDIRECT_URI` to that callback.
+3. Set `ATLASSIAN_JIRA_REDIRECT_URI` to that callback. For the client ID/secret, you can reuse the shared `ATLASSIAN_CLIENT_ID` / `ATLASSIAN_CLIENT_SECRET` credentials if the same OAuth app covers Jira, or override with `ATLASSIAN_JIRA_CLIENT_ID` / `ATLASSIAN_JIRA_CLIENT_SECRET`.
 4. Generate the encryption key:
    ```sh
    openssl rand -base64 32
@@ -133,6 +133,30 @@ These are the minimum for the app to run. Keep the real values out of Git.
    and set it as `JIRA_TOKEN_ENCRYPTION_KEY`.
 
 Jira consent expires and needs reconnecting; no refresh token is stored.
+
+## Player suits
+
+- 12 designs — 4 suits (hearts, diamonds, clubs, spades) × 3 colour variants — assigned at random when a player first joins a table
+- Assignment is per room: the same user may get a different suit in a different table; it is stored in `table_suit` (Postgres) so it stays fixed on reconnect and across rounds
+- Up to 10 players guaranteed unique within a table; past 10, a random repeat is picked
+- Players can change their own suit via the seat picker (shows all 12 designs; designs already taken by others in the room are disabled)
+- Any change is broadcast over Ably so every open client updates immediately
+- Suit colours drive the card back via `--card-back` / `--card-back-dot` CSS custom properties; the suit symbol appears in the top-left corner of face-up art cards (J, Q, K, special named)
+- Pip cards (Ace, 2–10) use a 3-row CSS grid — rank top / art middle / hours label bottom — so no element overlaps
+- Key components: `lib/player-suit.ts` (palettes, `pickNewSuits`, `suitFromIndex`), `lib/tables/suits.ts` (DB assign/update), `components/ui/PlayingCard.tsx` + `PlayingCard.module.css`
+
+## Reveal stats and roles
+
+On reveal, the stats panel shows the overall max and min numeric votes alongside mean, median, spread, and consensus.
+
+Players can optionally set a Dev or QA role for each table they join; they are prompted once on join and can change it later. Players with no role count in the overall stats but not in any role breakdown.
+
+When at least one player in a role has cast a numeric vote, the reveal panel shows a per-role max/min block (Dev max/min and QA max/min independently). Votes using non-numeric cards (`?`, `coffee`, `skip`) are excluded from all max/min calculations.
+
+- Stats logic: `lib/table.ts` — `summarise` (overall) and `summariseByRole` (per role)
+- Role persistence: `lib/tables/actions.ts` — `setParticipantRole`; `lib/tables/queries.ts` — hydrated in `getTablePlay`
+- UI: `app/s/[slug]/t/[tableId]/LiveTable.tsx` (role prompt + stats panel), `components/ui/Seat.tsx` (role tag beside name)
+- Schema: `table_participant` table with `participant_role` enum (`dev`, `qa`)
 
 ## Checks
 

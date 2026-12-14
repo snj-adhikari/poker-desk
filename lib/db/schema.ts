@@ -330,6 +330,20 @@ export const jiraConnection = pgTable("jira_connection", {
   connectedBy: userRef("connected_by"),
 })
 
+export const tableSuit = pgTable(
+  "table_suit",
+  {
+    tableId: text("table_id")
+      .notNull()
+      .references(() => pokerTable.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    suitIndex: smallint("suit_index").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.tableId, t.userId] })],
+)
+
 export const jiraSource = pgTable(
   "jira_source",
   {
