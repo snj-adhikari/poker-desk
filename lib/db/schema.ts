@@ -302,12 +302,19 @@ export const argument = pgTable(
 export const jiraGrant = pgTable(
   "jira_grant",
   {
-    sessionId: text("session_id").notNull(),
-    tableId: text("table_id").notNull(),
+    sessionId: text("session_id")
+      .notNull()
+      .references(() => session.id, { onDelete: "cascade" }),
+    tableId: text("table_id")
+      .notNull()
+      .references(() => pokerTable.id, { onDelete: "cascade" }),
     sealed: text("sealed").notNull(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
   },
-  (t) => [primaryKey({ columns: [t.sessionId, t.tableId] })],
+  (t) => [
+    primaryKey({ columns: [t.sessionId, t.tableId] }),
+    index("jira_grant_expires_at_idx").on(t.expiresAt),
+  ],
 )
 
 export const jiraConnection = pgTable("jira_connection", {

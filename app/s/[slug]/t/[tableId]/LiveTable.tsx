@@ -42,6 +42,7 @@ import {
   startRound,
   startFreeRound,
 } from "@/lib/tables/actions"
+import { assignSuits, suitPalette } from "@/lib/player-suit"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import { Members } from "./Members"
 import { JiraImport } from "./JiraImport"
@@ -129,6 +130,11 @@ export function LiveTable({
   ]
   const dealer = people.find((m) => m.userId === table.dealerId)
   const players = people.filter((m) => m.userId !== table.dealerId)
+  const playerSuits = assignSuits(people.map((p) => p.userId))
+  const suitOf = (userId: string) => {
+    const ps = playerSuits.get(userId)
+    return ps ? suitPalette(ps) : undefined
+  }
   const accepted = play
     ? ticket?.finalEstimate
     : state.accepted[state.ticketIndex]
@@ -227,6 +233,7 @@ export function LiveTable({
       value,
       result: value && Number.isFinite(Number(value)) ? result : undefined,
       state: seat,
+      suit: suitOf(m.userId),
     }
   }
 
@@ -270,6 +277,16 @@ export function LiveTable({
         members={members}
         dealerId={table.dealerId}
         currentUserId={ME}
+        suits={
+          new Map(
+            people
+              .map((p) => [p.userId, suitOf(p.userId)] as const)
+              .filter(
+                (e): e is [string, NonNullable<ReturnType<typeof suitOf>>] =>
+                  e[1] !== undefined,
+              ),
+          )
+        }
       />
 
       <div className={stageStyles.stage}>
@@ -465,6 +482,7 @@ export function LiveTable({
         }
         disabled={!voting && (!!ticket || !play)}
         onChange={vote}
+        suit={suitOf(ME)}
       />
 
       {play && isDealer && (

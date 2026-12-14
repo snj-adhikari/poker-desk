@@ -48,7 +48,13 @@ export function JiraImport({
   const [site, setSite] = useState("")
   const [board, setBoard] = useState("")
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState(() => {
+    if (typeof window === "undefined") return ""
+    const p = new URLSearchParams(window.location.search)
+    return p.get("jira") === "error"
+      ? errorMessage(p.get("reason"), p.get("detail"))
+      : ""
+  })
   const [message, setMessage] = useState("")
 
   function url(kind: string, extra: Record<string, string> = {}) {
@@ -69,13 +75,9 @@ export function JiraImport({
     window.close()
   }, [])
 
-  // Normal context: check if already connected; handle fallback error from URL
+  // Normal context: check if already connected
   useEffect(() => {
     if (window.opener) return
-    const params = new URLSearchParams(window.location.search)
-    if (params.get("jira") === "error") {
-      setError(errorMessage(params.get("reason"), params.get("detail")))
-    }
     let active = true
     fetch(url("sites"), { cache: "no-store" })
       .then(async (r) => {

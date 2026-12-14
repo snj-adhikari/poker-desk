@@ -1,12 +1,13 @@
 import "server-only"
 
-import { and, eq } from "drizzle-orm"
+import { and, eq, lt } from "drizzle-orm"
 import { db } from "@/lib/db/client"
 import { jiraGrant } from "@/lib/db/schema"
 import { openGrant, sealGrant, type JiraGrant } from "./grant"
 
 export async function saveGrant(grant: JiraGrant, key: string): Promise<void> {
-  const sealed = sealGrant(grant, key)
+  const binding = `${grant.sessionId}:${grant.tableId}`
+  const sealed = sealGrant(grant, key, "grant", binding)
   await db
     .insert(jiraGrant)
     .values({
@@ -33,6 +34,11 @@ export async function loadGrant(
     .where(
       and(eq(jiraGrant.sessionId, sessionId), eq(jiraGrant.tableId, tableId)),
     )
-  if (!row || row.expiresAt.getTime() <= now) return null
-  return openGrant(row.sealed, key, sessionId, tableId, now)
+  if (!row) return null
+  if (row.expiresAt.getTime() <= now) {
+    await db.delete(jiraGrant).where(lt(jiraGrant.expiresAt, new Date(now)))
+    return null
+  }
+  const binding = `${sessionId}:${tableId}`
+  return openGrant(row.sealed, key, sessionId, tableId, now, "grant", binding)
 }
