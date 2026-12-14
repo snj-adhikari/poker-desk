@@ -8,7 +8,10 @@ const session = { user: { id: "u" }, session: { id: "s" } }
 vi.mock("@/lib/auth", () => ({
   auth: { api: { getSession: async () => session } },
 }))
-vi.mock("@/lib/jira/oauth", () => ({ exchangeCode }))
+vi.mock("@/lib/jira/oauth", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@/lib/jira/oauth")>()
+  return { ...original, exchangeCode }
+})
 vi.mock("@/lib/jira/store", () => ({ saveGrant }))
 vi.mock("@/lib/jira/request", () => ({
   jiraConfig: () => ({
@@ -90,6 +93,35 @@ it("redirects with error and reason=token when token exchange fails", async () =
   const location = new URL(response.headers.get("location")!)
   expect(location.searchParams.get("jira")).toBe("error")
   expect(location.searchParams.get("reason")).toBe("token")
+  expect(location.searchParams.get("detail")).toBeNull()
+})
+
+it("includes detail=invalid_client in the redirect when Atlassian returns that code", async () => {
+  const { JiraTokenError } = await import("@/lib/jira/oauth")
+  const stateCookie = sealGrant(
+    {
+      userId: "u",
+      sessionId: "s",
+      slug: "room",
+      tableId,
+      accessToken: nonce,
+      expiresAt: Date.now() + 60000,
+    },
+    key,
+    "state",
+  )
+  dealerForRequest.mockResolvedValue({ session })
+  exchangeCode.mockRejectedValue(new JiraTokenError("invalid_client"))
+  const response = await GET(
+    new NextRequest(
+      `https://poker.example/api/jira/callback?state=${tableId}.${nonce}&code=abc`,
+      { headers: { cookie: `jira_oauth_state=${stateCookie}` } },
+    ),
+  )
+  expect(response.status).toBe(303)
+  const location = new URL(response.headers.get("location")!)
+  expect(location.searchParams.get("reason")).toBe("token")
+  expect(location.searchParams.get("detail")).toBe("invalid_client")
 })
 
 it("saves the grant to the DB and redirects with jira=connected", async () => {
