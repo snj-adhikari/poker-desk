@@ -1,13 +1,14 @@
 import type { Metadata } from "next"
 import { Suspense } from "react"
-import { eq } from "drizzle-orm"
+import { and, eq } from "drizzle-orm"
 import { notFound } from "next/navigation"
 import { db } from "@/lib/db/client"
-import { user } from "@/lib/db/schema"
+import { account, user } from "@/lib/db/schema"
 import { requireUser } from "@/lib/session"
 import { configuredProviders } from "@/lib/auth"
 import { AvatarPicker } from "./AvatarPicker"
 import { ConnectAtlassian } from "./ConnectAtlassian"
+import { DisplayNameForm } from "./DisplayNameForm"
 import styles from "../shell.module.css"
 
 export const metadata: Metadata = { title: "Me · Poker Arena" }
@@ -40,6 +41,22 @@ async function Profile({
     .where(eq(user.id, sessionUser.id))
     .limit(1)
   if (!profile) notFound()
+
+  const atlassianLinked =
+    configuredProviders.includes("atlassian") &&
+    (linked === "atlassian" ||
+      (await db
+        .select({ id: account.id })
+        .from(account)
+        .where(
+          and(
+            eq(account.userId, sessionUser.id),
+            eq(account.providerId, "atlassian"),
+          ),
+        )
+        .limit(1)
+        .then((r) => r.length > 0)))
+
   return (
     <>
       <AvatarPicker
@@ -47,8 +64,11 @@ async function Profile({
         seed={profile.seed ?? sessionUser.id}
         style={profile.style}
       />
+      <DisplayNameForm currentName={profile.name} />
       {linked === "atlassian" && <p role="status">Atlassian connected</p>}
-      {configuredProviders.includes("atlassian") && <ConnectAtlassian />}
+      {configuredProviders.includes("atlassian") && (
+        <ConnectAtlassian isConnected={atlassianLinked} />
+      )}
     </>
   )
 }

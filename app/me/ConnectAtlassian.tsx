@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { authClient } from "@/lib/auth-client"
 import { PENDING_LINK_KEY, socialErrorCallbackURL } from "@/lib/social-error"
+import styles from "./ConnectAtlassian.module.css"
 
 async function startLink() {
   try {
@@ -18,7 +19,11 @@ async function startLink() {
   }
 }
 
-export function ConnectAtlassian() {
+interface Props {
+  isConnected?: boolean
+}
+
+export function ConnectAtlassian({ isConnected = false }: Props) {
   const [pending, setPending] = useState(false)
   const [error, setError] = useState(false)
 
@@ -31,6 +36,7 @@ export function ConnectAtlassian() {
   }
 
   useEffect(() => {
+    if (isConnected) return
     const queued = sessionStorage.getItem(PENDING_LINK_KEY)
     if (!queued) return
     sessionStorage.removeItem(PENDING_LINK_KEY)
@@ -38,19 +44,25 @@ export function ConnectAtlassian() {
     if (provider !== "atlassian" || !(Date.now() - Number(queuedAt) < 600_000))
       return
     void startLink().then((started) => started || setError(true))
-  }, [])
+  }, [isConnected])
 
   return (
-    <section>
+    <section className={styles.section}>
       <h2>Atlassian sign-in</h2>
       <p>
         Connect an Atlassian account with the same email to sign in with it.
       </p>
-      <Button onClick={connect} disabled={pending}>
-        {pending ? "Redirecting…" : "Connect Atlassian"}
-      </Button>
+      <div>
+        <Button onClick={connect} disabled={pending || isConnected}>
+          {isConnected
+            ? "Connected"
+            : pending
+              ? "Redirecting…"
+              : "Connect Atlassian"}
+        </Button>
+      </div>
       {error && (
-        <p role="alert">Couldn’t connect Atlassian. Please try again.</p>
+        <p role="alert">Couldn&apos;t connect Atlassian. Please try again.</p>
       )}
     </section>
   )

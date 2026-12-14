@@ -24,19 +24,11 @@ export function NavBar({
         />
         Poker Arena
       </HoverPrefetchLink>
-      {links ? (
+      {links && showDesignSystem ? (
         <nav aria-label="Main" className={styles.links}>
-          <HoverPrefetchLink href="/spaces" className={styles.link}>
-            Spaces
+          <HoverPrefetchLink href="/design-system" className={styles.link}>
+            Design system
           </HoverPrefetchLink>
-          <HoverPrefetchLink href="/me" className={styles.link}>
-            Me
-          </HoverPrefetchLink>
-          {showDesignSystem && (
-            <HoverPrefetchLink href="/design-system" className={styles.link}>
-              Design system
-            </HoverPrefetchLink>
-          )}
         </nav>
       ) : (
         <span className={styles.links} />

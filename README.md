@@ -134,6 +134,14 @@ These are the minimum for the app to run. Keep the real values out of Git.
 
 Jira consent expires and needs reconnecting; no refresh token is stored.
 
+## Account menu
+
+- Signed-in users see only their avatar at the far right of the nav bar; clicking it opens a dropdown with their display name, Spaces, Me and Sign out
+- Signed-out visitors see Sign in and Sign up buttons at the far right instead
+- Menu is keyboard accessible: `aria-expanded` / `aria-haspopup` on the trigger, closes on Escape (focus returns to trigger) and on outside click
+- Display name is editable on the Me page (1–40 chars, trimmed, persisted to the database via server action, reflected in the nav on next load)
+- The Atlassian sign-in section on the Me page shows a Connected button (disabled) once linked
+
 ## Player suits
 
 - 12 designs — 4 suits (hearts, diamonds, clubs, spades) × 3 colour variants — assigned at random when a player first joins a table
