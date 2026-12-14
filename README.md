@@ -125,7 +125,7 @@ These are the minimum for the app to run. Keep the real values out of Git.
 
 1. Create an OAuth 2.0 app at [developer.atlassian.com](https://developer.atlassian.com/console/myapps/).
 2. Add read-only Jira scopes and the exact callback `http://localhost:3000/api/jira/callback` (the origin must match the app origin).
-3. Copy the client ID/secret into `ATLASSIAN_JIRA_CLIENT_ID` / `ATLASSIAN_JIRA_CLIENT_SECRET`, and set `ATLASSIAN_JIRA_REDIRECT_URI` to that callback.
+3. Set `ATLASSIAN_JIRA_REDIRECT_URI` to that callback. For the client ID/secret, you can reuse the shared `ATLASSIAN_CLIENT_ID` / `ATLASSIAN_CLIENT_SECRET` credentials if the same OAuth app covers Jira, or override with `ATLASSIAN_JIRA_CLIENT_ID` / `ATLASSIAN_JIRA_CLIENT_SECRET`.
 4. Generate the encryption key:
    ```sh
    openssl rand -base64 32
