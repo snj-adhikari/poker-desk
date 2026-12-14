@@ -63,11 +63,13 @@ export function sealGrant(
   grant: JiraGrant,
   key: string,
   purpose: "grant" | "state" = "grant",
+  binding?: string,
 ): string {
   const value = grantSchema.parse(grant)
   const iv = randomBytes(12)
   const cipher = createCipheriv("aes-256-gcm", parseKey(key), iv)
-  cipher.setAAD(Buffer.from(`jira:${purpose}`))
+  const aad = binding ? `jira:${purpose}:${binding}` : `jira:${purpose}`
+  cipher.setAAD(Buffer.from(aad))
   const data = Buffer.concat([
     cipher.update(JSON.stringify(value)),
     cipher.final(),
@@ -84,6 +86,7 @@ export function openGrant(
   tableId: string,
   now: number,
   purpose: "grant" | "state" = "grant",
+  binding?: string,
 ): JiraGrant | null {
   const parts = sealed.split(".")
   if (
@@ -102,7 +105,8 @@ export function openGrant(
   let text: string
   try {
     const decipher = createDecipheriv("aes-256-gcm", keyBytes, buffers[0])
-    decipher.setAAD(Buffer.from(`jira:${purpose}`))
+    const aad = binding ? `jira:${purpose}:${binding}` : `jira:${purpose}`
+    decipher.setAAD(Buffer.from(aad))
     decipher.setAuthTag(buffers[1])
     text = Buffer.concat([
       decipher.update(buffers[2]),
