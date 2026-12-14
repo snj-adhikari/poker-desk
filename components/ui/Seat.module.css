@@ -125,3 +125,19 @@
     animation: none;
   }
 }
+
+.chips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--eyebrow-size);
+  color: var(--muted);
+}
+
+.chipWin {
+  color: var(--success, green);
+}
+
+.chipLoss {
+  color: var(--danger, red);
+}

@@ -21,6 +21,8 @@ interface SeatProps {
   index?: number
   suit?: SuitPalette
   className?: string
+  chips?: number
+  chipDelta?: number
 }
 
 const STATUS: Record<SeatState, string> = {
@@ -50,6 +52,8 @@ export function Seat({
   index,
   suit,
   className,
+  chips,
+  chipDelta,
 }: SeatProps) {
   const revealed = state === "revealed" && value !== undefined
   return (
@@ -105,6 +109,17 @@ export function Seat({
           </span>
         )}
       </span>
+      {chips !== undefined && (
+        <span className={styles.chips}>
+          {chips}
+          {chipDelta !== undefined && chipDelta !== 0 && (
+            <span className={chipDelta > 0 ? styles.chipWin : styles.chipLoss}>
+              {chipDelta > 0 ? "+" : ""}
+              {chipDelta}
+            </span>
+          )}
+        </span>
+      )}
       <span className={styles.status}>
         {revealed && result ? RESULT[result] : STATUS[state]}
         {state === "thinking" && (

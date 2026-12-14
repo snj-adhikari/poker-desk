@@ -176,6 +176,8 @@ Jira consent expires and needs reconnecting; no refresh token is stored.
 - Pip cards (Ace, 2–10) use a 3-row CSS grid — rank top / art middle / hours label bottom — so no element overlaps
 - Key components: `lib/player-suit.ts` (palettes, `pickNewSuits`, `suitFromIndex`), `lib/tables/suits.ts` (DB assign/update), `components/ui/PlayingCard.tsx` + `PlayingCard.module.css`
 
+<<<<<<< Updated upstream
+
 ## Reveal stats and roles
 
 On reveal, the stats panel shows the overall max and min numeric votes alongside mean, median, spread, and consensus.
@@ -188,6 +190,37 @@ When at least one player in a role has cast a numeric vote, the reveal panel sho
 - Role persistence: `lib/tables/actions.ts` — `setParticipantRole`; `lib/tables/queries.ts` — hydrated in `getTablePlay`
 - UI: `app/s/[slug]/t/[tableId]/LiveTable.tsx` (role prompt + stats panel), `components/ui/Seat.tsx` (role tag beside name)
 - Schema: `table_participant` table with `participant_role` enum (`dev`, `qa`)
+  \=======
+
+## Chips
+
+Every player starts with **1,000 chips** when they first join a table (stored per table per player in `table_chip_balance`).
+
+Each round costs a **blind of 2 chips** from every voter, pooled into a pot. On reveal:
+
+- Votes are grouped by role: **Dev** players compare against the Dev average, **QA** players against the QA average, players with **no role** against the overall average.
+- The player(s) with the smallest distance from their group average win the whole pot.
+- If everyone is equally close (all votes identical, or all equidistant), no one wins and blinds are refunded.
+- Ties split the pot: each winner receives `Math.ceil(pot / winners)` chips. When the pot doesn't divide evenly, a **dealer pool** tops up each winner to their full share and absorbs the remainder.
+
+Chip balances are displayed as a plain number beside each seat for PR A. Visual chip stacks (denomination-coloured discs) land in PR B.
+
+A **role prompt** appears on first join; players can choose Dev, QA, or skip (no-role group uses the overall average). The role is per-table.
+
+**Profile wallet** (logged-in users only): each reveal updates `user_chip_profile` with lifetime net chips, rounds played, and rounds won. The Me page shows a Chips card with these stats. Each table starts at 1,000 chips; `netChips` is the signed lifetime sum across all tables and all rounds (floored at 0 for display). Anonymous guests do not get a profile row.
+
+Each table has a **notional dealer pool** (not a stored balance) that tops up fractional winner splits and receives penalty chips.
+
+Key files:
+
+- Logic: `lib/chips.ts` — `computeChipResult`, `chipDenominations`, `profileDeltas`
+- Schema: `lib/db/schema.ts` — `tableChipBalance`, `roundChipResult`, `roundChipLedger`, `userChipProfile`, `tableParticipant`
+- Actions: `lib/tables/actions.ts` — `castVote` (blind deduction), `revealRound` (chip distribution + profile wallet, idempotent), `setParticipantRole`
+- UI: `app/s/[slug]/t/[tableId]/LiveTable.tsx`, `components/ui/Seat.tsx`
+- Profile: `app/me/page.tsx` — `ChipsCard`
+- Tests: `lib/chips.test.ts`
+
+> > > > > > > Stashed changes
 
 ## Room chat and the Dealer bot
 
