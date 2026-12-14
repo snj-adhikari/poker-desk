@@ -41,7 +41,25 @@ export function useTableRealtime({
       if (!probe?.ok || closed) return
       const { createClient } = await import("@ably/pubsub-device")
       if (closed) return
-      const client = createClient({ authUrl: authUrl.href })
+      let first: unknown = await probe.json().catch(() => null)
+      const client = createClient({
+        authCallback: (_params, done) => {
+          if (first) {
+            const token = first
+            first = null
+            return done(null, token as Parameters<typeof done>[1])
+          }
+          fetch(authUrl)
+            .then((response) => {
+              if (!response.ok) throw new Error(`Token ${response.status}`)
+              return response.json()
+            })
+            .then(
+              (token) => done(null, token),
+              (error) => done(error, null),
+            )
+        },
+      })
       const channel = client.channels.get(tableChannel(tableId))
       let refreshTimer: ReturnType<typeof setTimeout> | undefined
       const away = awayTimer((away) =>
