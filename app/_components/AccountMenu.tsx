@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { ChevronDown } from "lucide-react"
 import { Avatar } from "@/components/ui/Avatar"
 import { authClient } from "@/lib/auth-client"
 import { useRouter } from "next/navigation"
@@ -69,6 +70,8 @@ export function AccountMenu({ name, avatarSeed, avatarStyle }: Props) {
           name={name}
           size="sm"
         />
+        <span className={styles.triggerLabel}>Account</span>
+        <ChevronDown size={18} className={styles.chevron} aria-hidden="true" />
       </button>
       {open && (
         <div ref={menuRef} role="menu" className={styles.menu}>

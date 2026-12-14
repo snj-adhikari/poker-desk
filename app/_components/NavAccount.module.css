@@ -5,6 +5,7 @@
 .trigger {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   padding: 0;
   background: none;
   border: none;
@@ -70,5 +71,90 @@
   &:disabled {
     color: var(--muted);
     cursor: not-allowed;
+  }
+}
+
+.auth {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.authLabel,
+.triggerLabel,
+.chevron {
+  display: none;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    translate: 0 calc(-1 * var(--space-2));
+  }
+}
+
+@media (width <= 640px) {
+  .wrap,
+  .auth {
+    inline-size: 100%;
+  }
+
+  .auth {
+    flex-wrap: wrap;
+  }
+
+  .authLabel,
+  .triggerLabel {
+    display: inline;
+    margin-inline-end: auto;
+    font-size: var(--eyebrow-size);
+    font-weight: var(--eyebrow-weight);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+
+  .authLabel {
+    inline-size: 100%;
+  }
+
+  .trigger {
+    inline-size: 100%;
+    min-block-size: 44px;
+    border-radius: var(--radius-md);
+  }
+
+  .chevron {
+    display: block;
+    color: var(--muted);
+    transition: rotate var(--dur-fast) var(--ease-out);
+  }
+
+  .trigger[aria-expanded="true"] .chevron {
+    rotate: 180deg;
+  }
+
+  .menu {
+    position: static;
+    min-inline-size: 0;
+    box-shadow: none;
+    border: none;
+    background: none;
+    padding: 0;
+    animation: reveal var(--dur-base) var(--ease-out);
+  }
+
+  .menuName {
+    max-inline-size: none;
+  }
+}
+
+@media (width <= 640px) and (prefers-reduced-motion: reduce) {
+  .menu {
+    animation: none;
+  }
+
+  .chevron {
+    transition: none;
   }
 }
