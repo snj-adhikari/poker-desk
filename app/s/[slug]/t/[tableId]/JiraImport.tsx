@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { z } from "zod"
 import { Button } from "@/components/ui/Button"
@@ -8,10 +8,23 @@ import { Modal } from "@/components/ui/Modal"
 import inputStyles from "@/components/ui/Input.module.css"
 import styles from "./JiraImport.module.css"
 
+const DEFAULTS = {
+  site: "driveau",
+  board: "marketplace consumer board",
+  sprint: "mc backlog grooming",
+} as const
+
 const sitesSchema = z.array(z.object({ id: z.string(), name: z.string() }))
 const choicesSchema = z.array(z.object({ id: z.number(), name: z.string() }))
-const issuesSchema = z.array(z.object({ key: z.string(), title: z.string() }))
-const importSchema = z.object({ imported: z.number(), skipped: z.number() })
+const issuesSchema = z.array(
+  z.object({
+    key: z.string(),
+    title: z.string(),
+    status: z.string().nullable(),
+    assignee: z.string().nullable(),
+    points: z.number().nullable(),
+  }),
+)
 
 async function responseData(response: Response): Promise<unknown> {
   const data: unknown = await response.json()
@@ -47,6 +60,10 @@ export function JiraImport({
   const [sprints, setSprints] = useState<z.infer<typeof choicesSchema>>([])
   const [site, setSite] = useState("")
   const [board, setBoard] = useState("")
+  const [sprintValue, setSprintValue] = useState("")
+  const [issues, setIssues] = useState<z.infer<typeof issuesSchema>>([])
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [siteName, setSiteName] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(() => {
     if (typeof window === "undefined") return ""
@@ -55,14 +72,16 @@ export function JiraImport({
       ? errorMessage(p.get("reason"), p.get("detail"))
       : ""
   })
-  const [message, setMessage] = useState("")
+  const defaultsApplied = useRef({ site: false, board: false, sprint: false })
+  const sprintInfo = useRef<{ source: string; sprintId?: number }>({
+    source: "",
+  })
 
   function url(kind: string, extra: Record<string, string> = {}) {
     const params = new URLSearchParams({ slug, tableId, kind, ...extra })
     return `/api/jira/data?${params}`
   }
 
-  // Popup context: relay OAuth result to opener and close immediately
   useEffect(() => {
     if (!window.opener) return
     const params = new URLSearchParams(window.location.search)
@@ -75,7 +94,6 @@ export function JiraImport({
     window.close()
   }, [])
 
-  // Normal context: check if already connected
   useEffect(() => {
     if (window.opener) return
     let active = true
@@ -83,9 +101,14 @@ export function JiraImport({
       .then(async (r) => {
         if (r.status === 401) return
         const data = sitesSchema.parse(await responseData(r))
-        if (active) {
-          setSites(data)
-          setConnected(true)
+        if (!active) return
+        setSites(data)
+        setConnected(true)
+        if (!defaultsApplied.current.site) {
+          const match = data.find(
+            (s) => s.name.trim().toLowerCase() === DEFAULTS.site,
+          )
+          if (match) void applyDefaults(match.id, match.name)
         }
       })
       .catch(() => {
@@ -97,6 +120,57 @@ export function JiraImport({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, tableId])
+
+  async function applyDefaults(cloudId: string, name: string) {
+    defaultsApplied.current.site = true
+    setSite(cloudId)
+    setSiteName(name)
+    setBusy(true)
+    try {
+      const boardList = choicesSchema.parse(
+        await responseData(await fetch(url("boards", { cloudId }))),
+      )
+      setBoards(boardList)
+      const boardMatch = boardList.find(
+        (b) => b.name.trim().toLowerCase() === DEFAULTS.board,
+      )
+      if (!boardMatch) return
+      defaultsApplied.current.board = true
+      const boardId = String(boardMatch.id)
+      setBoard(boardId)
+      const sprintList = choicesSchema.parse(
+        await responseData(await fetch(url("sprints", { cloudId, boardId }))),
+      )
+      setSprints(sprintList)
+      const sprintMatch = sprintList.find(
+        (s) => s.name.trim().toLowerCase() === DEFAULTS.sprint,
+      )
+      if (!sprintMatch) return
+      defaultsApplied.current.sprint = true
+      const sv = String(sprintMatch.id)
+      setSprintValue(sv)
+      sprintInfo.current = { source: "sprint", sprintId: sprintMatch.id }
+      const data = issuesSchema.parse(
+        await responseData(
+          await fetch(
+            url("issues", {
+              cloudId,
+              boardId,
+              source: "sprint",
+              sprintId: sv,
+            }),
+          ),
+        ),
+      )
+      const slice = data.slice(0, 200)
+      setIssues(slice)
+      setSelected(new Set(slice.map((i) => i.key)))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load defaults")
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function openPopup() {
     setError("")
@@ -134,6 +208,12 @@ export function JiraImport({
             setSites(fetched)
             setConnected(true)
             setDialogOpen(true)
+            if (!defaultsApplied.current.site) {
+              const match = fetched.find(
+                (s) => s.name.trim().toLowerCase() === DEFAULTS.site,
+              )
+              if (match) void applyDefaults(match.id, match.name)
+            }
           })
           .catch(() =>
             setError(
@@ -151,11 +231,16 @@ export function JiraImport({
     }, 500)
   }
 
-  async function selectSite(value: string) {
+  async function selectSite(value: string, manual = false) {
+    if (manual) defaultsApplied.current.site = true
     setSite(value)
+    setSiteName(sites.find((s) => s.id === value)?.name ?? "")
     setBoard("")
     setBoards([])
     setSprints([])
+    setSprintValue("")
+    setIssues([])
+    setSelected(new Set())
     setError("")
     if (!value) return
     setBusy(true)
@@ -172,9 +257,13 @@ export function JiraImport({
     }
   }
 
-  async function selectBoard(value: string) {
+  async function selectBoard(value: string, manual = false) {
+    if (manual) defaultsApplied.current.board = true
     setBoard(value)
     setSprints([])
+    setSprintValue("")
+    setIssues([])
+    setSelected(new Set())
     setError("")
     if (!value) return
     setBusy(true)
@@ -193,11 +282,14 @@ export function JiraImport({
     }
   }
 
-  async function selectSprint(value: string) {
+  async function selectSprint(value: string, manual = false) {
+    if (manual) defaultsApplied.current.sprint = true
+    setSprintValue(value)
+    setIssues([])
+    setSelected(new Set())
     if (!value) return
     setBusy(true)
     setError("")
-    setMessage("")
     try {
       const source = value === "board" || value === "backlog" ? value : "sprint"
       const extra: Record<string, string> = {
@@ -206,34 +298,43 @@ export function JiraImport({
         source,
       }
       if (source === "sprint") extra.sprintId = value
-      const issues = issuesSchema.parse(
+      sprintInfo.current = {
+        source,
+        sprintId: source === "sprint" ? Number(value) : undefined,
+      }
+      const data = issuesSchema.parse(
         await responseData(await fetch(url("issues", extra))),
       )
-      const keys = issues.slice(0, 200).map((i) => i.key)
-      if (keys.length === 0) {
-        setMessage("No tickets found in this list.")
-        setBusy(false)
-        return
-      }
-      const result = importSchema.parse(
-        await responseData(
-          await fetch("/api/jira/import", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              slug,
-              tableId,
-              cloudId: site,
-              boardId: Number(board),
-              source,
-              ...(source === "sprint" ? { sprintId: Number(value) } : {}),
-              keys,
-            }),
+      const slice = data.slice(0, 200)
+      setIssues(slice)
+      setSelected(new Set(slice.map((i) => i.key)))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load tickets")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function importSelected() {
+    if (selected.size === 0) return
+    setBusy(true)
+    setError("")
+    try {
+      const { source, sprintId } = sprintInfo.current
+      await responseData(
+        await fetch("/api/jira/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            slug,
+            tableId,
+            cloudId: site,
+            boardId: Number(board),
+            source,
+            ...(source === "sprint" ? { sprintId } : {}),
+            keys: Array.from(selected),
           }),
-        ),
-      )
-      setMessage(
-        `Imported ${result.imported} ${result.imported === 1 ? "ticket" : "tickets"}.${result.skipped ? ` ${result.skipped} skipped.` : ""}`,
+        }),
       )
       setDialogOpen(false)
       router.refresh()
@@ -244,20 +345,51 @@ export function JiraImport({
     }
   }
 
+  function toggleCard(key: string) {
+    setSelected((prev) => {
+      const s = new Set(prev)
+      s.has(key) ? s.delete(key) : s.add(key)
+      return s
+    })
+  }
+
+  function removeCard(key: string) {
+    setIssues((prev) => prev.filter((i) => i.key !== key))
+    setSelected((prev) => {
+      const s = new Set(prev)
+      s.delete(key)
+      return s
+    })
+  }
+
   return (
     <div className={styles.root}>
       <h3>Jira tickets</h3>
       {connected ? (
-        <Button variant="secondary" onClick={() => setDialogOpen(true)}>
-          Pick tickets
-        </Button>
+        <div className={styles.connectedRow}>
+          <span className={styles.chip}>{siteName || "Jira"}</span>
+          <Button variant="secondary" disabled aria-label="Connected">
+            ✓ Connected
+          </Button>
+          <button
+            className={styles.disconnect}
+            onClick={() => {
+              setConnected(false)
+              setSiteName("")
+            }}
+          >
+            Disconnect
+          </button>
+          <Button variant="secondary" onClick={() => setDialogOpen(true)}>
+            Pick tickets
+          </Button>
+        </div>
       ) : (
         <Button variant="secondary" onClick={openPopup}>
           Connect
         </Button>
       )}
       {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
 
       <Modal
         open={dialogOpen}
@@ -265,61 +397,120 @@ export function JiraImport({
         onClose={() => !busy && setDialogOpen(false)}
       >
         <div className={styles.dialog}>
-          <label className={inputStyles.wrapper}>
-            <span className={inputStyles.label}>Jira site</span>
-            <select
-              className={inputStyles.input}
-              value={site}
-              disabled={busy}
-              onChange={(e) => void selectSite(e.target.value)}
-            >
-              <option value="">Choose a site</option>
-              {sites.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {site && (
+          <div className={styles.selects}>
             <label className={inputStyles.wrapper}>
-              <span className={inputStyles.label}>Board</span>
+              <span className={inputStyles.label}>Jira site</span>
               <select
                 className={inputStyles.input}
-                value={board}
+                value={site}
                 disabled={busy}
-                onChange={(e) => void selectBoard(e.target.value)}
+                onChange={(e) => void selectSite(e.target.value, true)}
               >
-                <option value="">Choose a board</option>
-                {boards.map((item) => (
+                <option value="">Choose a site</option>
+                {sites.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
                 ))}
               </select>
             </label>
-          )}
-          {board && (
-            <label className={inputStyles.wrapper}>
-              <span className={inputStyles.label}>Sprint</span>
-              <select
-                className={inputStyles.input}
-                value=""
-                disabled={busy}
-                onChange={(e) => void selectSprint(e.target.value)}
+            {site && (
+              <label className={inputStyles.wrapper}>
+                <span className={inputStyles.label}>Board</span>
+                <select
+                  className={inputStyles.input}
+                  value={board}
+                  disabled={busy}
+                  onChange={(e) => void selectBoard(e.target.value, true)}
+                >
+                  <option value="">Choose a board</option>
+                  {boards.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {board && (
+              <label className={inputStyles.wrapper}>
+                <span className={inputStyles.label}>Ticket list</span>
+                <select
+                  className={inputStyles.input}
+                  value={sprintValue}
+                  disabled={busy}
+                  onChange={(e) => void selectSprint(e.target.value, true)}
+                >
+                  <option value="">Choose a list</option>
+                  <option value="board">All board tickets</option>
+                  <option value="backlog">Backlog</option>
+                  {sprints.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {issues.length > 0 && (
+            <div className={styles.cardControls}>
+              <button
+                onClick={() => setSelected(new Set(issues.map((i) => i.key)))}
               >
-                <option value="">Choose a sprint</option>
-                <option value="board">All board tickets</option>
-                <option value="backlog">Backlog</option>
-                {sprints.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                Select all
+              </button>
+              <button onClick={() => setSelected(new Set())}>Clear all</button>
+              <span>{selected.size} selected</span>
+            </div>
           )}
-          {busy && <p role="status">Importing…</p>}
+          <ul className={styles.cards} role="list">
+            {issues.map((issue) => (
+              <li
+                key={issue.key}
+                className={`${styles.card}${selected.has(issue.key) ? ` ${styles.cardSelected}` : ""}`}
+                onClick={() => toggleCard(issue.key)}
+                role="checkbox"
+                aria-checked={selected.has(issue.key)}
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === " " || e.key === "Enter") {
+                    e.preventDefault()
+                    toggleCard(issue.key)
+                  }
+                }}
+              >
+                <span className={styles.keyChip}>{issue.key}</span>
+                <span className={styles.cardTitle}>{issue.title}</span>
+                {issue.points != null && (
+                  <span className={styles.points}>{issue.points}</span>
+                )}
+                <button
+                  className={styles.removeCard}
+                  aria-label={`Remove ${issue.key}`}
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    removeCard(issue.key)
+                  }}
+                >
+                  ×
+                </button>
+                {issue.status && (
+                  <span className={styles.meta}>{issue.status}</span>
+                )}
+                {issue.assignee && (
+                  <span className={styles.meta}>{issue.assignee}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {issues.length > 0 && selected.size > 0 && (
+            <Button onClick={() => void importSelected()} disabled={busy}>
+              Import {selected.size}{" "}
+              {selected.size === 1 ? "ticket" : "tickets"}
+            </Button>
+          )}
+          {busy && <p role="status">Loading…</p>}
           {error && <p role="alert">{error}</p>}
         </div>
       </Modal>

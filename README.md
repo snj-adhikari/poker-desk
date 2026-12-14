@@ -134,6 +134,28 @@ These are the minimum for the app to run. Keep the real values out of Git.
 
 Jira consent expires and needs reconnecting; no refresh token is stored.
 
+**Jira import interface**
+
+- Connect via OAuth popup (dealer-only, room-preparation only — enforced server-side)
+- After connecting, smart defaults preselect site `driveau`, board `Marketplace Consumer board`, and ticket list `MC Backlog Grooming` when available; user can change freely
+- Tickets load as cards showing key, title, status, assignee, and story points; click a card to select/deselect
+- Select all / clear all / per-card remove (×); only selected tickets are imported
+- Read-only Jira access — no writes to Jira
+
+**Env vars**
+
+- `ATLASSIAN_CLIENT_ID` / `ATLASSIAN_CLIENT_SECRET` — shared OAuth credentials used by the Jira flow
+- `ATLASSIAN_JIRA_CLIENT_ID` / `ATLASSIAN_JIRA_CLIENT_SECRET` — optional Jira-specific overrides
+- `ATLASSIAN_JIRA_REDIRECT_URI` — required; the exact OAuth callback URL registered with Atlassian
+- `JIRA_TOKEN_ENCRYPTION_KEY` — required; AES-256-GCM key for sealing grant tokens at rest
+
+**Design system additions** (`app/s/[slug]/t/[tableId]/JiraImport.module.css`)
+
+- `.card` / `.cardSelected` — ticket card with transparent → accent border on selection
+- `.keyChip` — monospace pill for Jira key (accent background)
+- `.chip` — small site-name pill (surface-2 background, pill radius)
+- `.selects` — `grid auto-fit minmax(160px,1fr)` row for site / board / ticket list selects
+
 ## Account menu
 
 - Signed-in users see only their avatar at the far right of the nav bar; clicking it opens a dropdown with their display name, Spaces, Me and Sign out
