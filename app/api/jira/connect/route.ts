@@ -9,6 +9,70 @@ import {
   jiraStateCookie,
 } from "@/lib/jira/request"
 
+function buildState(
+  dealer: Awaited<ReturnType<typeof dealerForRequest>>,
+  config: ReturnType<typeof jiraConfig>,
+  slug: string,
+  tableId: string,
+) {
+  if (!dealer) return null
+  const nonce = randomBytes(32).toString("base64url")
+  const state = `${tableId}.${nonce}`
+  const sealed = sealGrant(
+    {
+      userId: dealer.session.user.id,
+      sessionId: dealer.session.session.id,
+      slug,
+      tableId,
+      accessToken: nonce,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    },
+    config.encryptionKey,
+    "state",
+  )
+  return { state, sealed }
+}
+
+export async function GET(request: NextRequest) {
+  const params = request.nextUrl.searchParams
+  const parsed = z
+    .object({ slug: z.string().min(1).max(100), tableId: z.uuid() })
+    .safeParse({ slug: params.get("slug"), tableId: params.get("tableId") })
+  if (!parsed.success)
+    return NextResponse.json({ error: "Invalid table" }, { status: 400 })
+  const { slug, tableId } = parsed.data
+
+  function popupError(reason: string) {
+    const dest = new URL(
+      `/s/${encodeURIComponent(slug)}/t/${tableId}`,
+      request.nextUrl.origin,
+    )
+    dest.searchParams.set("jira", "error")
+    dest.searchParams.set("reason", reason)
+    return NextResponse.redirect(dest, 303)
+  }
+
+  let config
+  try {
+    config = jiraConfig()
+  } catch {
+    return popupError("config")
+  }
+  const dealer = await dealerForRequest(request, slug, tableId)
+  if (!dealer) return popupError("dealer")
+  const built = buildState(dealer, config, slug, tableId)!
+  const response = NextResponse.redirect(
+    authorizationUrl(config, built.state),
+    303,
+  )
+  response.cookies.set(jiraStateCookie, built.sealed, {
+    ...jiraCookieOptions,
+    maxAge: 600,
+  })
+  response.headers.set("Cache-Control", "no-store")
+  return response
+}
+
 export async function POST(request: NextRequest) {
   let config
   try {
@@ -37,22 +101,17 @@ export async function POST(request: NextRequest) {
       { error: "Only the dealer can connect Jira" },
       { status: 403 },
     )
-  const nonce = randomBytes(32).toString("base64url")
-  const state = `${parsed.data.tableId}.${nonce}`
-  const sealed = sealGrant(
-    {
-      userId: dealer.session.user.id,
-      sessionId: dealer.session.session.id,
-      slug: parsed.data.slug,
-      tableId: parsed.data.tableId,
-      accessToken: nonce,
-      expiresAt: Date.now() + 10 * 60 * 1000,
-    },
-    config.encryptionKey,
-    "state",
+  const built = buildState(
+    dealer,
+    config,
+    parsed.data.slug,
+    parsed.data.tableId,
+  )!
+  const response = NextResponse.redirect(
+    authorizationUrl(config, built.state),
+    303,
   )
-  const response = NextResponse.redirect(authorizationUrl(config, state), 303)
-  response.cookies.set(jiraStateCookie, sealed, {
+  response.cookies.set(jiraStateCookie, built.sealed, {
     ...jiraCookieOptions,
     maxAge: 600,
   })

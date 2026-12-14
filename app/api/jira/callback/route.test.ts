@@ -122,7 +122,11 @@ it("saves the grant to the DB and redirects with jira=connected", async () => {
     `https://poker.example/s/room/t/${tableId}?jira=connected`,
   )
   expect(saveGrant).toHaveBeenCalledWith(
-    expect.objectContaining({ accessToken: "private-token", sessionId: "s", tableId }),
+    expect.objectContaining({
+      accessToken: "private-token",
+      sessionId: "s",
+      tableId,
+    }),
     key,
   )
   expect(response.cookies.get("jira_access")).toBeUndefined()
