@@ -39,7 +39,9 @@ const PALETTES: Record<Suit, SuitPalette[]> = {
   ],
 }
 
-const COMBOS: PlayerSuit[] = Array.from(
+export const N_COMBOS = SUITS.length * N_VARIANTS
+
+export const COMBOS: PlayerSuit[] = Array.from(
   { length: SUITS.length * N_VARIANTS },
   (_, i) => ({
     suit: SUITS[i % SUITS.length],
@@ -71,4 +73,28 @@ export function assignSuits(userIds: string[]): Map<string, PlayerSuit> {
 
 export function suitPalette(ps: PlayerSuit): SuitPalette {
   return PALETTES[ps.suit][ps.variant]
+}
+
+export function suitFromIndex(index: number): PlayerSuit {
+  return COMBOS[index % N_COMBOS]
+}
+
+/** Pure: assign suit indices to new users given already-used indices in this table. */
+export function pickNewSuits(
+  newUserIds: string[],
+  usedIndices: number[],
+): Record<string, number> {
+  const pool = Array.from({ length: N_COMBOS }, (_, i) => i).filter(
+    (i) => !usedIndices.includes(i),
+  )
+  const result: Record<string, number> = {}
+  for (const userId of newUserIds) {
+    if (pool.length > 0) {
+      const slot = Math.floor(Math.random() * pool.length)
+      result[userId] = pool.splice(slot, 1)[0]
+    } else {
+      result[userId] = Math.floor(Math.random() * N_COMBOS)
+    }
+  }
+  return result
 }

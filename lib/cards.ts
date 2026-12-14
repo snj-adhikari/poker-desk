@@ -71,6 +71,8 @@ export interface CardFace {
   counted: boolean
   art?: string
   generated?: GeneratedCard
+  /** True when the art SVG has built-in corner boxes + centre plate (J, Q, K, special named). */
+  hasPlate?: boolean
 }
 
 const NAMED: Record<number, [rank: string, name: string, art: string]> = {
@@ -135,5 +137,6 @@ export function cardFace(value: string, unit: Unit = "hours"): CardFace {
     counted: n > 0,
     art: named && `/cards/${named[2]}.svg`,
     generated: named ? undefined : generatedCard(n),
+    hasPlate: named !== undefined && n >= 11,
   }
 }

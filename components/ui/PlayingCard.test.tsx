@@ -4,6 +4,8 @@ import { PlayingCard } from "./PlayingCard"
 
 it.each([
   ["15", "Dragon, 15 hours", "/cards/card-dr-dragon.svg", 2],
+  ["2", "2 hours", "/cards/card-2.svg", 0],
+  ["1", "Ace, 1 hour", "/cards/card-a.svg", 0],
   [
     "?",
     "Thinking joker: No idea, not counted",
@@ -22,11 +24,14 @@ it.each([
   },
 )
 
-it("prints the value on a named card but not on a no-value card", () => {
+it("prints the hours on a counted card but not on a no-value card", () => {
   const { container, rerender } = render(<PlayingCard value="15" />)
   expect(container).toHaveTextContent("15h")
+  rerender(<PlayingCard value="2" />)
+  expect(container).toHaveTextContent("2h")
   rerender(<PlayingCard value="skip" />)
   expect(container.querySelector('[class*="value"]')).toBeNull()
+  expect(container).not.toHaveTextContent("h")
 })
 
 it("draws a generated card from the motif tiles for other values", () => {
