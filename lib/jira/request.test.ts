@@ -23,3 +23,18 @@ it("accepts env values with trailing newlines and whitespace", async () => {
   expect(config.redirectUri).toBe("https://poker.example/api/jira/callback")
   expect(config.encryptionKey).toBe(key)
 })
+
+it("falls back to shared ATLASSIAN_CLIENT_ID/SECRET when Jira-specific vars are absent", async () => {
+  const key = Buffer.alloc(32, 7).toString("base64")
+  vi.stubEnv("ATLASSIAN_CLIENT_ID", "shared-id")
+  vi.stubEnv("ATLASSIAN_CLIENT_SECRET", "shared-secret")
+  vi.stubEnv(
+    "ATLASSIAN_JIRA_REDIRECT_URI",
+    "https://poker.example/api/jira/callback",
+  )
+  vi.stubEnv("JIRA_TOKEN_ENCRYPTION_KEY", key)
+  const { jiraConfig } = await import("./request")
+  const config = jiraConfig()
+  expect(config.clientId).toBe("shared-id")
+  expect(config.clientSecret).toBe("shared-secret")
+})

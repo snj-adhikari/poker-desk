@@ -8,8 +8,16 @@ import type { NextRequest } from "next/server"
 
 export function jiraConfig(): JiraConfig {
   const config = {
-    clientId: (process.env.ATLASSIAN_JIRA_CLIENT_ID ?? "").trim(),
-    clientSecret: (process.env.ATLASSIAN_JIRA_CLIENT_SECRET ?? "").trim(),
+    clientId: (
+      process.env.ATLASSIAN_JIRA_CLIENT_ID ||
+      process.env.ATLASSIAN_CLIENT_ID ||
+      ""
+    ).trim(),
+    clientSecret: (
+      process.env.ATLASSIAN_JIRA_CLIENT_SECRET ||
+      process.env.ATLASSIAN_CLIENT_SECRET ||
+      ""
+    ).trim(),
     redirectUri: (process.env.ATLASSIAN_JIRA_REDIRECT_URI ?? "").trim(),
     encryptionKey: (process.env.JIRA_TOKEN_ENCRYPTION_KEY ?? "").trim(),
   }
