@@ -158,6 +158,18 @@ When at least one player in a role has cast a numeric vote, the reveal panel sho
 - UI: `app/s/[slug]/t/[tableId]/LiveTable.tsx` (role prompt + stats panel), `components/ui/Seat.tsx` (role tag beside name)
 - Schema: `table_participant` table with `participant_role` enum (`dev`, `qa`)
 
+## Room chat and the Dealer bot
+
+- Each table has its own Ably channel, `chat:<tableId>`; other rooms never receive its messages
+- Players can only subscribe and read history. Sending goes through the `sendChatMessage` server action, which checks the sender can join that table (space member, share link or guest dealer), then publishes. Clients cannot publish to the channel
+- Messages are trimmed, stripped of control characters and cut to 500 characters, and rendered as plain text (no HTML)
+- Rate limit: 1 message per second per user, kept in server memory per instance, so it is a basic guard rather than a hard cap
+- The last 50 messages load on join through Ably history. There is no database table, so no migration. Turn on **Persist all messages** for the `chat` namespace in the Ably dashboard (**Settings → Channel rules**), otherwise history only reaches back a couple of minutes
+- The panel is a floating dock: collapsed it shows an unread badge, open it auto-scrolls and sends on Enter. Own messages sit on the right
+- The Dealer is a labelled bot sender that posts round events: new round, cards revealed (max and min), votes cleared, argue started, round agreed
+- Post a Dealer line from server code with `publishBotMessage(tableId, event)` from `lib/chat/bot.ts`. `BotEvent` is a typed union in `lib/chat/format.ts`; `chipsWon` and `penaltyVote` are already formatted and ready for the chips work to call. A new event type needs one `case` in `formatBotEvent`
+- Key files: `lib/chat/` (message rules, rate limit, bot), `components/ui/ChatPanel.tsx`, `app/s/[slug]/t/[tableId]/useTableChat.ts`
+
 ## Checks
 
 ```sh

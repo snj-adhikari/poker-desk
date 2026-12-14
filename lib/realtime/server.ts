@@ -2,7 +2,13 @@ import "server-only"
 
 import { createHttpClient, type PubSubHttpClient } from "@ably/pubsub-server"
 
-import { CHANGED, tableChannel } from "@/lib/realtime/channel"
+import type { ChatMessage } from "@/lib/chat/message"
+import {
+  CHANGED,
+  CHAT_MESSAGE,
+  chatChannel,
+  tableChannel,
+} from "@/lib/realtime/channel"
 
 let rest: PubSubHttpClient | undefined
 
@@ -20,5 +26,19 @@ export async function publishChanged(tableId: string) {
     await client.channels.get(tableChannel(tableId)).publish(CHANGED, null)
   } catch (error) {
     console.error("Ably publish failed", error)
+  }
+}
+
+export async function publishChat(tableId: string, message: ChatMessage) {
+  const client = ablyRest()
+  if (!client) return false
+  try {
+    await client.channels
+      .get(chatChannel(tableId))
+      .publish(CHAT_MESSAGE, message)
+    return true
+  } catch (error) {
+    console.error("Ably chat publish failed", error)
+    return false
   }
 }

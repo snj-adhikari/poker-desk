@@ -51,6 +51,7 @@ import type { Member, Space, Table, Ticket } from "@/lib/types"
 import { Members } from "./Members"
 import { JiraImport } from "./JiraImport"
 import { ShareTable } from "./ShareTable"
+import { TableChat } from "./TableChat"
 import styles from "./table.module.css"
 import { TicketForm } from "./TicketForm"
 import { useTableRealtime } from "./useTableRealtime"
@@ -603,6 +604,10 @@ export function LiveTable({
             }
           />
         </OptionalTickets>
+      )}
+
+      {play && !demo && (
+        <TableChat slug={space.slug} tableId={table.id} currentUserId={ME} />
       )}
     </main>
   )
