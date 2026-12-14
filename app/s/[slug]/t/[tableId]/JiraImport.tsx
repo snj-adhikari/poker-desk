@@ -50,8 +50,19 @@ export function JiraImport({
   useEffect(() => {
     let active = true
     async function load() {
-      if (new URLSearchParams(window.location.search).get("jira") === "error")
-        setError("Jira connection was not completed. Try connecting again.")
+      const params = new URLSearchParams(window.location.search)
+      if (params.get("jira") === "error") {
+        const reason = params.get("reason")
+        const messages: Record<string, string> = {
+          token: "Atlassian rejected the connection. Try connecting again.",
+          dealer: "Only the dealer can connect Jira. Try connecting again.",
+          store: "Could not save the Jira connection. Try connecting again.",
+        }
+        setError(
+          messages[reason ?? ""] ??
+            "Jira connection was not completed. Try connecting again.",
+        )
+      }
       try {
         const response = await fetch(url("sites"), { cache: "no-store" })
         if (response.status === 401) return

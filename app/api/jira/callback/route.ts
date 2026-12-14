@@ -2,15 +2,15 @@ import { timingSafeEqual } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
-import { openGrant, sealGrant } from "@/lib/jira/grant"
+import { openGrant } from "@/lib/jira/grant"
 import { exchangeCode } from "@/lib/jira/oauth"
 import {
   dealerForRequest,
   jiraConfig,
   jiraCookieOptions,
-  jiraGrantCookie,
   jiraStateCookie,
 } from "@/lib/jira/request"
+import { saveGrant } from "@/lib/jira/store"
 
 export async function GET(request: NextRequest) {
   let config
@@ -56,8 +56,10 @@ export async function GET(request: NextRequest) {
     `/s/${encodeURIComponent(state.slug)}/t/${state.tableId}`,
     config.redirectUri,
   )
-  const failure = () => {
+
+  function failure(reason: "state" | "dealer" | "token" | "code" | "store") {
     destination.searchParams.set("jira", "error")
+    destination.searchParams.set("reason", reason)
     const response = NextResponse.redirect(destination, 303)
     response.cookies.set(jiraStateCookie, "", {
       ...jiraCookieOptions,
@@ -66,17 +68,23 @@ export async function GET(request: NextRequest) {
     response.headers.set("Cache-Control", "no-store")
     return response
   }
+
   if (
     codes.length !== 1 ||
     !codes[0] ||
     !(await dealerForRequest(request, state.slug, state.tableId))
   )
-    return failure()
+    return failure("dealer")
+  let token: { accessToken: string; expiresIn: number }
   try {
-    const token = await exchangeCode(config, codes[0])
-    if (!(await dealerForRequest(request, state.slug, state.tableId)))
-      return failure()
-    const grant = sealGrant(
+    token = await exchangeCode(config, codes[0])
+  } catch {
+    return failure("token")
+  }
+  if (!(await dealerForRequest(request, state.slug, state.tableId)))
+    return failure("dealer")
+  try {
+    await saveGrant(
       {
         ...state,
         accessToken: token.accessToken,
@@ -84,20 +92,15 @@ export async function GET(request: NextRequest) {
       },
       config.encryptionKey,
     )
-    if (grant.length > 3500) return failure()
-    destination.searchParams.set("jira", "connected")
-    const response = NextResponse.redirect(destination, 303)
-    response.cookies.set(jiraStateCookie, "", {
-      ...jiraCookieOptions,
-      maxAge: 0,
-    })
-    response.cookies.set(jiraGrantCookie, grant, {
-      ...jiraCookieOptions,
-      maxAge: token.expiresIn,
-    })
-    response.headers.set("Cache-Control", "no-store")
-    return response
   } catch {
-    return failure()
+    return failure("store")
   }
+  destination.searchParams.set("jira", "connected")
+  const response = NextResponse.redirect(destination, 303)
+  response.cookies.set(jiraStateCookie, "", {
+    ...jiraCookieOptions,
+    maxAge: 0,
+  })
+  response.headers.set("Cache-Control", "no-store")
+  return response
 }

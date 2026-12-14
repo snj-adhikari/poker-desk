@@ -54,4 +54,3 @@ export const jiraCookieOptions = {
 }
 
 export const jiraStateCookie = "jira_oauth_state"
-export const jiraGrantCookie = "jira_access"

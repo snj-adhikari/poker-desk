@@ -14,13 +14,14 @@ vi.mock("@/lib/jira/client", () => ({
     listBoardIssues: mocks.listBoardIssues,
   }),
 }))
+const loadGrant = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/jira/store", () => ({ loadGrant }))
 vi.mock("@/lib/jira/request", () => ({
   jiraConfig: () => ({
     redirectUri: "https://poker.example/api/jira/callback",
     encryptionKey: Buffer.alloc(32, 7).toString("base64"),
   }),
   dealerForRequest,
-  jiraGrantCookie: "jira_access",
 }))
 vi.mock("@/lib/db/client", () => ({
   db: {
@@ -41,7 +42,6 @@ vi.mock("@/lib/db/client", () => ({
   },
 }))
 vi.mock("@/lib/realtime/server", () => ({ publishChanged: vi.fn() }))
-import { sealGrant } from "@/lib/jira/grant"
 import { POST } from "./route"
 
 const tableId = "1324a887-45db-4bf4-8e99-ef0ff456d421"
@@ -72,19 +72,16 @@ it("rejects imports by non-dealers", async () => {
 
 it("imports selected board tickets in board order and skips existing keys", async () => {
   const cloudId = "3a9bc3e2-25a4-4c03-9ca4-d3a6a6599598"
-  const grant = sealGrant(
-    {
-      userId: "u",
-      sessionId: "s",
-      slug: "room",
-      tableId,
-      accessToken: "token",
-      expiresAt: Date.now() + 60000,
-    },
-    Buffer.alloc(32, 7).toString("base64"),
-  )
   dealerForRequest.mockResolvedValue({
     session: { user: { id: "u" }, session: { id: "s" } },
+  })
+  loadGrant.mockResolvedValue({
+    userId: "u",
+    sessionId: "s",
+    slug: "room",
+    tableId,
+    accessToken: "token",
+    expiresAt: Date.now() + 60000,
   })
   mocks.listAccessibleResources.mockResolvedValue([
     { id: cloudId, url: "https://team.atlassian.net" },
@@ -105,7 +102,6 @@ it("imports selected board tickets in board order and skips existing keys", asyn
       headers: {
         origin: "https://poker.example",
         "content-type": "application/json",
-        cookie: `jira_access=${grant}`,
       },
       body: JSON.stringify({
         slug: "room",
