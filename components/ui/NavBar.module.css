@@ -6,6 +6,7 @@
   padding: var(--space-3) var(--space-5);
   border-bottom: 1px solid var(--hairline);
   background: var(--surface);
+  position: relative;
 }
 
 .brand {
@@ -34,11 +35,8 @@
   }
 }
 
-.controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+.row {
+  justify-content: space-between;
 }
 
 .demo {
@@ -55,5 +53,19 @@
   &:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 3px;
+  }
+}
+
+@media (width <= 640px) {
+  .brand {
+    margin-inline-end: auto;
+  }
+
+  .links {
+    display: none;
+  }
+
+  .demo {
+    inline-size: 100%;
   }
 }

@@ -9,6 +9,7 @@ import utilStyles from "@/styles/utilities.module.css"
 
 interface ModeToggleProps {
   className?: string
+  labelled?: boolean
 }
 
 const noopSubscribe = () => () => {}
@@ -18,7 +19,7 @@ function startViewTransition(fn: () => void) {
   else fn()
 }
 
-export function ModeToggle({ className }: ModeToggleProps) {
+export function ModeToggle({ className, labelled }: ModeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme()
   const mounted = useSyncExternalStore(
     noopSubscribe,
@@ -28,7 +29,10 @@ export function ModeToggle({ className }: ModeToggleProps) {
 
   if (!mounted) {
     return (
-      <span className={clsx(styles.toggle, className)} aria-hidden="true" />
+      <span
+        className={clsx(styles.toggle, labelled && styles.labelled, className)}
+        aria-hidden="true"
+      />
     )
   }
 
@@ -40,14 +44,25 @@ export function ModeToggle({ className }: ModeToggleProps) {
       onClick={() =>
         startViewTransition(() => setTheme(isDark ? "light" : "dark"))
       }
-      className={clsx(styles.toggle, utilStyles.focusRing, className)}
-      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      className={clsx(
+        styles.toggle,
+        labelled && styles.labelled,
+        utilStyles.focusRing,
+        className,
+      )}
+      aria-label="Dark mode"
       aria-pressed={isDark}
     >
       {isDark ? (
         <Sun size={18} aria-hidden="true" />
       ) : (
         <Moon size={18} aria-hidden="true" />
+      )}
+      {labelled && (
+        <>
+          <span className={styles.text}>Dark mode</span>
+          <span className={styles.switch} aria-hidden="true" />
+        </>
       )}
     </button>
   )
