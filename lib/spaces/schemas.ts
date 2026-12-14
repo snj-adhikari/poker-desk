@@ -1,3 +1,4 @@
+import { HOURS_DECK } from "@/lib/cards"
 import { z } from "zod"
 
 const name = (max: number) =>
@@ -24,22 +25,4 @@ export const inviteSchema = z.object({
     .max(30, "Use 1 to 30 days"),
 })
 
-export const DEFAULT_DECK = [
-  "1",
-  "2",
-  "3",
-  "4",
-  "5",
-  "6",
-  "7",
-  "8",
-  "9",
-  "10",
-  "13",
-  "15",
-  "16",
-  "21",
-  "34",
-  "?",
-  "coffee",
-]
+export const DEFAULT_DECK = HOURS_DECK

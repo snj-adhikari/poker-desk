@@ -1,5 +1,6 @@
 import clsx from "clsx"
-import { cardFace } from "@/lib/cards"
+import Image from "next/image"
+import { cardFace, type GeneratedCard } from "@/lib/cards"
 import type { Unit } from "@/lib/types"
 import styles from "./PlayingCard.module.css"
 import utilStyles from "@/styles/utilities.module.css"
@@ -32,6 +33,133 @@ const TAG: Partial<Record<PlayingCardState, string>> = {
   consensus: "Consensus",
   high: "High",
   low: "Low",
+}
+
+const MOTIF: Record<GeneratedCard["motif"], React.ReactNode> = {
+  waves: (
+    <path
+      d="M0 10q5-6 10 0t10 0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+    />
+  ),
+  stars: <path d="M10 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="currentColor" />,
+  rings: (
+    <circle
+      cx="10"
+      cy="10"
+      r="5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+    />
+  ),
+  leaves: (
+    <path d="M4 16C4 8 10 4 16 4 16 12 12 16 4 16z" fill="currentColor" />
+  ),
+  chevrons: (
+    <path
+      d="M3 7l7 6 7-6"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  ),
+  dots: <circle cx="10" cy="10" r="3" fill="currentColor" />,
+}
+
+const plate = { fill: "var(--card-face)", stroke: "var(--edge)" }
+
+/** Generated face from the motif tiles, so a custom value always gets the same design. */
+function GeneratedArt({ card }: { card: GeneratedCard }) {
+  const id = `g${card.index}p`
+  const motif = MOTIF[card.motif]
+  const tile = {
+    grid: [20, 20, motif],
+    diagonal: [20, 20, motif],
+    bold: [
+      34,
+      34,
+      <g key="b" transform="scale(1.7)">
+        {motif}
+      </g>,
+    ],
+    brick: [
+      20,
+      40,
+      <>
+        {motif}
+        <g transform="translate(10 20)">{motif}</g>
+        <g transform="translate(-10 20)">{motif}</g>
+      </>,
+    ],
+  } as const satisfies Record<
+    GeneratedCard["pattern"],
+    readonly [number, number, React.ReactNode]
+  >
+  const [width, height, content] = tile[card.pattern]
+  return (
+    <svg
+      className={styles.art}
+      viewBox="0 0 100 140"
+      preserveAspectRatio="none"
+    >
+      <defs>
+        <pattern
+          id={id}
+          width={width}
+          height={height}
+          patternUnits="userSpaceOnUse"
+          patternTransform={
+            card.pattern === "diagonal" ? "rotate(45)" : undefined
+          }
+          color={card.foreground}
+        >
+          {content}
+        </pattern>
+      </defs>
+      <rect
+        x="1"
+        y="1"
+        width="98"
+        height="138"
+        rx="10"
+        fill={card.background}
+      />
+      <rect x="1" y="1" width="98" height="138" rx="10" fill={`url(#${id})`} />
+      <rect
+        x="18"
+        y="40"
+        width="64"
+        height="62"
+        rx="10"
+        strokeWidth="2"
+        style={plate}
+      />
+      <rect
+        x="5"
+        y="5"
+        width="18"
+        height="30"
+        rx="5"
+        strokeWidth="1.5"
+        style={plate}
+      />
+      <rect
+        x="77"
+        y="105"
+        width="18"
+        height="30"
+        rx="5"
+        strokeWidth="1.5"
+        style={plate}
+      />
+    </svg>
+  )
 }
 
 const stateClass: Record<PlayingCardState, string | undefined> = {
@@ -89,21 +217,30 @@ export function PlayingCard({
     >
       <span className={styles.inner} aria-hidden="true">
         <span className={styles.face}>
-          {face && (
+          {face?.art && (
+            <Image
+              src={face.art}
+              alt=""
+              fill
+              unoptimized
+              sizes="88px"
+              className={styles.art}
+            />
+          )}
+          {face?.generated && <GeneratedArt card={face.generated} />}
+          {face && !face.art && (
             <>
-              <span className={styles.corner}>
-                {face.rank}
-                <br />
-                {face.suit}
-              </span>
-              <span className={styles.value}>{face.rank}</span>
-              <span className={styles.amount}>{face.short}</span>
+              <span className={styles.corner}>{face.rank}</span>
               <span className={clsx(styles.corner, styles.cornerBr)}>
                 {face.rank}
-                <br />
-                {face.suit}
               </span>
             </>
+          )}
+          {face?.counted && (
+            <span className={styles.plate}>
+              <span className={styles.value}>{face.rank}</span>
+              <span className={styles.amount}>{face.short}</span>
+            </span>
           )}
         </span>
         <span className={styles.back} />
