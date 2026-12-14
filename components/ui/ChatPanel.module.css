@@ -1,0 +1,219 @@
+.root {
+  position: fixed;
+  inset-block-end: var(--space-4);
+  inset-inline-end: var(--space-4);
+  z-index: 20;
+  display: grid;
+  justify-items: end;
+  gap: var(--space-2);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--small-size);
+  font-weight: 600;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-soft);
+  cursor: pointer;
+}
+
+.badge {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  padding-inline: var(--space-1);
+  color: var(--accent-fg);
+  font-family: var(--font-num);
+  font-size: var(--eyebrow-size);
+  line-height: 1.25rem;
+  background: var(--accent);
+  border-radius: var(--radius-pill);
+}
+
+.panel {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  inline-size: min(24rem, calc(100vw - var(--space-8)));
+  block-size: min(32rem, 70dvh);
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-soft);
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    translate var(--dur-base) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.empty {
+  margin-block: auto;
+  color: var(--muted);
+  font-size: var(--small-size);
+  text-align: center;
+}
+
+.item {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-inline-size: 90%;
+}
+
+.mine {
+  flex-direction: row-reverse;
+  align-self: flex-end;
+}
+
+.bubble {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border-radius: var(--radius-md);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--eyebrow-size);
+  line-height: var(--eyebrow-lh);
+}
+
+.mine .bubble {
+  color: var(--accent-fg);
+  background: var(--accent);
+
+  & .meta {
+    color: inherit;
+    opacity: 0.8;
+  }
+}
+
+.name {
+  font-weight: 700;
+}
+
+.text {
+  margin: 0;
+  font-size: var(--small-size);
+  line-height: var(--small-lh);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bot {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+}
+
+.botIcon {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  inline-size: 2rem;
+  block-size: 2rem;
+  color: var(--accent-fg);
+  background: var(--accent-2);
+  border-radius: var(--radius-pill);
+}
+
+.botBody {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.form {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-start: 1px solid var(--hairline);
+}
+
+.input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 40px;
+  padding: 0 var(--space-3);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: var(--small-size);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline-offset: 2px;
+
+  &::placeholder {
+    color: var(--muted);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+@media (width <= 40rem) {
+  .rootOpen {
+    inset-inline: 0;
+    inset-block-end: 0;
+    justify-items: stretch;
+  }
+
+  .rootOpen .toggle {
+    justify-self: end;
+    margin: var(--space-2) var(--space-3);
+  }
+
+  .panel {
+    inline-size: auto;
+    block-size: 60dvh;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    translate: none;
+    transition: opacity var(--dur-crossfade) linear;
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}

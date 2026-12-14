@@ -3,8 +3,16 @@ export const AWAY_AFTER_MS = 60_000
 
 export const tableChannel = (tableId: string) => `table:${tableId}`
 
+export const CHAT_MESSAGE = "message"
+export const CHAT_HISTORY_LIMIT = 50
+
+export const chatChannel = (tableId: string) => `chat:${tableId}`
+
 export const tableCapability = (tableId: string) =>
-  JSON.stringify({ [tableChannel(tableId)]: ["subscribe", "presence"] })
+  JSON.stringify({
+    [tableChannel(tableId)]: ["subscribe", "presence"],
+    [chatChannel(tableId)]: ["subscribe", "history"],
+  })
 
 export type PresenceData = { name: string; seed: string; away: boolean }
 

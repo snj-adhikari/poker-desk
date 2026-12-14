@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import {
   AWAY_AFTER_MS,
+  chatChannel,
   awayTimer,
   presentMembers,
   tableCapability,
@@ -9,10 +10,12 @@ import {
 } from "./channel"
 
 describe("table channel", () => {
-  it("limits the token to subscribe and presence on that table", () => {
+  it("limits the token to that table's channels and never lets clients publish chat", () => {
     expect(tableChannel("t1")).toBe("table:t1")
+    expect(chatChannel("t1")).toBe("chat:t1")
     expect(JSON.parse(tableCapability("t1"))).toEqual({
       "table:t1": ["subscribe", "presence"],
+      "chat:t1": ["subscribe", "history"],
     })
   })
 })
