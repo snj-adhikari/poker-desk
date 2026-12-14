@@ -348,7 +348,11 @@ export function JiraImport({
   function toggleCard(key: string) {
     setSelected((prev) => {
       const s = new Set(prev)
-      if (s.has(key)) { s.delete(key) } else { s.add(key) }
+      if (s.has(key)) {
+        s.delete(key)
+      } else {
+        s.add(key)
+      }
       return s
     })
   }

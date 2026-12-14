@@ -570,9 +570,15 @@ export async function revealRound(
         const winnerUsers = await tx
           .select({ id: user.id, name: user.name })
           .from(user)
-          .where(inArray(user.id, result.winners.map((w) => w.userId)))
+          .where(
+            inArray(
+              user.id,
+              result.winners.map((w) => w.userId),
+            ),
+          )
         for (const w of result.winners) {
-          const name = winnerUsers.find((u) => u.id === w.userId)?.name ?? "Someone"
+          const name =
+            winnerUsers.find((u) => u.id === w.userId)?.name ?? "Someone"
           ctx.announce({ type: "chipsWon", winner: name, chips: w.amount })
         }
       }
