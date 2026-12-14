@@ -137,8 +137,9 @@ Jira consent expires and needs reconnecting; no refresh token is stored.
 **Jira import interface**
 
 - Connect via OAuth popup (dealer-only, room-preparation only — enforced server-side)
-- After connecting, smart defaults preselect site `driveau`, board `Marketplace Consumer board`, and ticket list `MC Backlog Grooming` when available; user can change freely
-- Tickets load as cards showing key, title, status, assignee, and story points; click a card to select/deselect
+- After connecting, smart defaults preselect site `driveau`, board `Marketplace Consumer board`, and ticket list `MC Tech Grooming` when available; user can change freely
+- Only Story, Task and Bug issues are listed; subtasks (Dev, QA, Defect, any Jira subtask type) are never listed or imported on their own and appear read-only in a collapsed "Show N subtasks" disclosure under their parent
+- Tickets load as cards showing the key (a link to Jira, opens in a new tab), title, a plain-text description preview (first 160 characters, Jira rich text flattened to text), status, assignee, and story points; click a card to select/deselect; selecting a parent imports only the parent
 - Select all / clear all / per-card remove (×); only selected tickets are imported
 - Read-only Jira access — no writes to Jira
 

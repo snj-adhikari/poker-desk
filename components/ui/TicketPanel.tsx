@@ -14,9 +14,19 @@ interface TicketPanelProps {
   children?: React.ReactNode
 }
 
+function safeHttps(href?: string): string | undefined {
+  try {
+    return href && new URL(href).protocol === "https:" ? href : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const external = { target: "_blank", rel: "noopener noreferrer" } as const
+
 export function TicketPanel({
   ticketKey,
-  href,
+  href: hrefProp,
   title,
   description,
   status,
@@ -24,6 +34,7 @@ export function TicketPanel({
   className,
   children,
 }: TicketPanelProps) {
+  const href = safeHttps(hrefProp)
   return (
     <section
       className={clsx(styles.root, utilStyles.cardShadow, className)}
@@ -32,7 +43,11 @@ export function TicketPanel({
       <div className={styles.meta}>
         {ticketKey &&
           (href ? (
-            <a href={href} className={clsx(styles.key, utilStyles.focusRing)}>
+            <a
+              href={href}
+              {...external}
+              className={clsx(styles.key, utilStyles.focusRing)}
+            >
               {ticketKey}
             </a>
           ) : (
@@ -40,7 +55,19 @@ export function TicketPanel({
           ))}
         {status && <Badge tone={statusTone}>{status}</Badge>}
       </div>
-      <h2 className={styles.title}>{title}</h2>
+      <h2 className={styles.title}>
+        {href ? (
+          <a
+            href={href}
+            {...external}
+            className={clsx(styles.titleLink, utilStyles.focusRing)}
+          >
+            {title}
+          </a>
+        ) : (
+          title
+        )}
+      </h2>
       {description && (
         <details className={styles.details}>
           <summary className={utilStyles.focusRing}>Ticket details</summary>

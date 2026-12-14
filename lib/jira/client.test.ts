@@ -348,4 +348,35 @@ describe("optional Jira issue subfields", () => {
     expect(result.fields.assignee).toEqual({ accountId: "user" })
     expect(result.fields.status).toEqual({ id: "3" })
   })
+
+  it("keeps issue type, parent and subtasks", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        json({
+          isLast: true,
+          issues: [
+            {
+              ...issue("A-1"),
+              fields: {
+                summary: "A-1",
+                issuetype: { name: "Story", subtask: false, id: "1" },
+                parent: { key: "A-0", id: "9" },
+                subtasks: [{ key: "A-2", id: "2", fields: { summary: "Sub" } }],
+              },
+            },
+          ],
+        }),
+      ),
+    )
+    const [result] = await createJiraReadClient(token).listBoardIssues(
+      cloudId,
+      1,
+    )
+    expect(result.fields.issuetype?.subtask).toBe(false)
+    expect(result.fields.parent?.key).toBe("A-0")
+    expect(result.fields.subtasks).toEqual([
+      { key: "A-2", fields: { summary: "Sub" } },
+    ])
+  })
 })

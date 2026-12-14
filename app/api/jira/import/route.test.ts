@@ -87,8 +87,15 @@ it("imports selected board tickets in board order and skips existing keys", asyn
     { id: cloudId, url: "https://team.atlassian.net" },
   ])
   mocks.listBoardIssues.mockResolvedValue([
-    { key: "PA-1", fields: { summary: "First" } },
-    { key: "PA-2", fields: { summary: "Second" } },
+    { key: "PA-1", fields: { summary: "First", issuetype: { name: "Task" } } },
+    { key: "PA-2", fields: { summary: "Second", issuetype: { name: "Bug" } } },
+    {
+      key: "PA-5",
+      fields: {
+        summary: "Sub",
+        issuetype: { name: "Dev subtask", subtask: true },
+      },
+    },
   ])
   mocks.rows = [
     [{ dealerId: "u", status: "open" }],
@@ -124,4 +131,28 @@ it("imports selected board tickets in board order and skips existing keys", asyn
       url: "https://team.atlassian.net/browse/PA-2",
     }),
   ])
+})
+
+it("refuses to import a subtask on its own", async () => {
+  const cloudId = "3a9bc3e2-25a4-4c03-9ca4-d3a6a6599598"
+  mocks.insert.mockClear()
+  const result = await POST(
+    new NextRequest("https://poker.example/api/jira/import", {
+      method: "POST",
+      headers: {
+        origin: "https://poker.example",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        slug: "room",
+        tableId,
+        cloudId,
+        boardId: 1,
+        source: "board",
+        keys: ["PA-5"],
+      }),
+    }),
+  )
+  expect(result.status).toBe(409)
+  expect(mocks.insert).not.toHaveBeenCalled()
 })
