@@ -7,11 +7,18 @@ import { after } from "next/server"
 
 import { HOURS_DECK, MAX_CUSTOM, isCustomValue } from "@/lib/cards"
 import { db } from "@/lib/db/client"
-import { argument, pokerTable, round, ticket, vote } from "@/lib/db/schema"
+import {
+  argument,
+  pokerTable,
+  round,
+  tableParticipant,
+  ticket,
+  vote,
+} from "@/lib/db/schema"
 import { publishChanged } from "@/lib/realtime/server"
 import { requireTableUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
-import { canAgree } from "@/lib/table"
+import { canAgree, type ParticipantRole } from "@/lib/table"
 import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import {
   argumentSchema,
@@ -418,5 +425,22 @@ export async function addArgument(
       userId: ctx.userId,
       body: parsed.data.body,
     })
+  })
+}
+
+export async function setParticipantRole(
+  slug: string,
+  tableId: string,
+  role: ParticipantRole | null,
+): Promise<ActionState> {
+  return onTable(slug, tableId, false, async (ctx) => {
+    await db
+      .insert(tableParticipant)
+      .values({ tableId: ctx.tableId, userId: ctx.userId, tableRole: role })
+      .onConflictDoUpdate({
+        target: [tableParticipant.tableId, tableParticipant.userId],
+        set: { tableRole: role },
+      })
+    after(() => refresh())
   })
 }

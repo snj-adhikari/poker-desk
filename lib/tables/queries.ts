@@ -3,8 +3,14 @@ import "server-only"
 import { and, asc, desc, eq, ne, or } from "drizzle-orm"
 
 import { db } from "@/lib/db/client"
-import { argument, round, ticket, vote } from "@/lib/db/schema"
-import { hideVotes, type TablePlay } from "@/lib/table"
+import {
+  argument,
+  round,
+  tableParticipant,
+  ticket,
+  vote,
+} from "@/lib/db/schema"
+import { hideVotes, type ParticipantRole, type TablePlay } from "@/lib/table"
 
 const voteFields = {
   userId: vote.userId,
@@ -29,6 +35,20 @@ export async function getTablePlay(
     .orderBy(desc(round.createdAt), desc(round.n))
     .limit(1)
 
+  const participants = await db
+    .select({
+      userId: tableParticipant.userId,
+      tableRole: tableParticipant.tableRole,
+    })
+    .from(tableParticipant)
+    .where(eq(tableParticipant.tableId, tableId))
+
+  const roles = Object.fromEntries(
+    participants
+      .filter((p) => p.tableRole !== null)
+      .map((p) => [p.userId, p.tableRole as ParticipantRole]),
+  )
+
   if (!latest)
     return {
       ticketId: null,
@@ -36,6 +56,7 @@ export async function getTablePlay(
       votes: [],
       previous: [],
       arguments: [],
+      roles,
     }
 
   const [votes, previous, args] = await Promise.all([
@@ -66,5 +87,6 @@ export async function getTablePlay(
     votes: hideVotes(votes, latest.status, viewerId),
     previous,
     arguments: args,
+    roles,
   }
 }

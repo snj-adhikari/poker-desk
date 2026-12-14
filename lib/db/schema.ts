@@ -130,6 +130,7 @@ export const jiraSourceKind = pgEnum("jira_source_kind", [
   "jql",
   "keys",
 ])
+export const participantRole = pgEnum("participant_role", ["dev", "qa"])
 
 export const space = pgTable("space", {
   id: id(),
@@ -356,4 +357,18 @@ export const jiraSource = pgTable(
     estimateTarget: text("estimate_target").notNull(),
   },
   (t) => [index("jira_source_space_id_idx").on(t.spaceId)],
+)
+
+export const tableParticipant = pgTable(
+  "table_participant",
+  {
+    tableId: text("table_id")
+      .notNull()
+      .references(() => pokerTable.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    tableRole: participantRole("table_role"),
+  },
+  (t) => [primaryKey({ columns: [t.tableId, t.userId] })],
 )

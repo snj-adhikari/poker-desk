@@ -24,7 +24,9 @@ import type { ActionState } from "@/lib/spaces/actions"
 import {
   initialTable,
   summarise,
+  summariseByRole,
   tableReducer,
+  type ParticipantRole,
   type PlayVote,
   type TablePlay,
 } from "@/lib/table"
@@ -39,6 +41,7 @@ import {
   editTicket,
   removeTicket,
   revealRound,
+  setParticipantRole,
   startRound,
   startFreeRound,
 } from "@/lib/tables/actions"
@@ -79,6 +82,7 @@ export function LiveTable({
     initialTable,
   )
   const [guide, setGuide] = useState(false)
+  const [rolePrompted, setRolePrompted] = useState(false)
   const [seconds, setSeconds] = useState(120)
   const [posts, setPosts] = useState<string[]>([])
   const [draft, setDraft] = useState("")
@@ -108,6 +112,10 @@ export function LiveTable({
   const ticketId = ticket?.id
   const voting = view.phase === "voting"
   const summary = voting ? undefined : summarise(votes, space.deck)
+  const roles = play?.roles ?? {}
+  const roleStats = summary ? summariseByRole(votes, roles) : []
+  const myRole = roles[ME] as ParticipantRole | undefined
+  const showRolePrompt = !!play && !rolePrompted && myRole === undefined
   const currentMember = members.find((m) => m.userId === ME)
   const [suits, setSuits] = useState<Record<string, number>>(initialSuits)
   const present = useTableRealtime({
@@ -240,6 +248,7 @@ export function LiveTable({
       avatarStyle: m.avatarStyle,
       you: m.userId === ME,
       host: m.userId === table.dealerId,
+      tableRole: (roles[m.userId] as ParticipantRole) ?? null,
       index,
       value,
       result: value && Number.isFinite(Number(value)) ? result : undefined,
@@ -282,6 +291,33 @@ export function LiveTable({
         />
       )}
       {guide && <CardGuide values={space.deck} unit={space.unit} />}
+
+      {showRolePrompt && (
+        <div className={styles.rolePrompt} role="group" aria-label="Your role">
+          <span>Your role:</span>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRolePrompted(true)
+              run(() => setParticipantRole(space.slug, table.id, "dev"))
+            }}
+          >
+            Dev
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setRolePrompted(true)
+              run(() => setParticipantRole(space.slug, table.id, "qa"))
+            }}
+          >
+            QA
+          </Button>
+          <Button variant="ghost" onClick={() => setRolePrompted(true)}>
+            Skip
+          </Button>
+        </div>
+      )}
 
       <Members
         present={present}
@@ -328,24 +364,46 @@ export function LiveTable({
         >
           <div className={styles.centre} aria-live="polite">
             {summary ? (
-              <dl className={styles.stats}>
-                <div>
-                  <dt>Mean</dt>
-                  <dd>{summary.mean ?? "-"}</dd>
-                </div>
-                <div>
-                  <dt>Median</dt>
-                  <dd>{summary.median ?? "-"}</dd>
-                </div>
-                <div>
-                  <dt>Spread</dt>
-                  <dd>{summary.spread ?? "-"}</dd>
-                </div>
-                <div>
-                  <dt>Result</dt>
-                  <dd>{summary.consensus ? "Consensus" : "Conflict"}</dd>
-                </div>
-              </dl>
+              <>
+                <dl className={styles.stats}>
+                  <div>
+                    <dt>Max</dt>
+                    <dd>{summary.maxValue ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt>Min</dt>
+                    <dd>{summary.minValue ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt>Mean</dt>
+                    <dd>{summary.mean ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt>Median</dt>
+                    <dd>{summary.median ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt>Spread</dt>
+                    <dd>{summary.spread ?? "-"}</dd>
+                  </div>
+                  <div>
+                    <dt>Result</dt>
+                    <dd>{summary.consensus ? "Consensus" : "Conflict"}</dd>
+                  </div>
+                </dl>
+                {roleStats.map((rs) => (
+                  <dl key={rs.role} className={styles.stats}>
+                    <div>
+                      <dt>{rs.role.toUpperCase()} max</dt>
+                      <dd>{rs.max}</dd>
+                    </div>
+                    <div>
+                      <dt>{rs.role.toUpperCase()} min</dt>
+                      <dd>{rs.min}</dd>
+                    </div>
+                  </dl>
+                ))}
+              </>
             ) : (
               <p>
                 {voters} of {people.length} voted

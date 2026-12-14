@@ -145,6 +145,19 @@ Jira consent expires and needs reconnecting; no refresh token is stored.
 - Pip cards (Ace, 2–10) use a 3-row CSS grid — rank top / art middle / hours label bottom — so no element overlaps
 - Key components: `lib/player-suit.ts` (palettes, `pickNewSuits`, `suitFromIndex`), `lib/tables/suits.ts` (DB assign/update), `components/ui/PlayingCard.tsx` + `PlayingCard.module.css`
 
+## Reveal stats and roles
+
+On reveal, the stats panel shows the overall max and min numeric votes alongside mean, median, spread, and consensus.
+
+Players can optionally set a Dev or QA role for each table they join; they are prompted once on join and can change it later. Players with no role count in the overall stats but not in any role breakdown.
+
+When at least one player in a role has cast a numeric vote, the reveal panel shows a per-role max/min block (Dev max/min and QA max/min independently). Votes using non-numeric cards (`?`, `coffee`, `skip`) are excluded from all max/min calculations.
+
+- Stats logic: `lib/table.ts` — `summarise` (overall) and `summariseByRole` (per role)
+- Role persistence: `lib/tables/actions.ts` — `setParticipantRole`; `lib/tables/queries.ts` — hydrated in `getTablePlay`
+- UI: `app/s/[slug]/t/[tableId]/LiveTable.tsx` (role prompt + stats panel), `components/ui/Seat.tsx` (role tag beside name)
+- Schema: `table_participant` table with `participant_role` enum (`dev`, `qa`)
+
 ## Checks
 
 ```sh
