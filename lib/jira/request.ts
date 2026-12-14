@@ -8,10 +8,10 @@ import type { NextRequest } from "next/server"
 
 export function jiraConfig(): JiraConfig {
   const config = {
-    clientId: process.env.ATLASSIAN_JIRA_CLIENT_ID ?? "",
-    clientSecret: process.env.ATLASSIAN_JIRA_CLIENT_SECRET ?? "",
-    redirectUri: process.env.ATLASSIAN_JIRA_REDIRECT_URI ?? "",
-    encryptionKey: process.env.JIRA_TOKEN_ENCRYPTION_KEY ?? "",
+    clientId: (process.env.ATLASSIAN_JIRA_CLIENT_ID ?? "").trim(),
+    clientSecret: (process.env.ATLASSIAN_JIRA_CLIENT_SECRET ?? "").trim(),
+    redirectUri: (process.env.ATLASSIAN_JIRA_REDIRECT_URI ?? "").trim(),
+    encryptionKey: (process.env.JIRA_TOKEN_ENCRYPTION_KEY ?? "").trim(),
   }
   authorizationUrl(config, "state")
   const key = Buffer.from(config.encryptionKey, "base64")

@@ -53,8 +53,9 @@ export function JiraImport({
       const params = new URLSearchParams(window.location.search)
       if (params.get("jira") === "error") {
         const reason = params.get("reason")
+        const detail = params.get("detail")
         const messages: Record<string, string> = {
-          token: "Atlassian rejected the connection. Try connecting again.",
+          token: `Atlassian rejected the connection${detail ? ` (${detail})` : ""}. Try connecting again.`,
           dealer: "Only the dealer can connect Jira. Try connecting again.",
           store: "Could not save the Jira connection. Try connecting again.",
         }

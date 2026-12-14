@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { auth } from "@/lib/auth"
 import { openGrant } from "@/lib/jira/grant"
-import { exchangeCode } from "@/lib/jira/oauth"
+import { exchangeCode, JiraTokenError } from "@/lib/jira/oauth"
 import {
   dealerForRequest,
   jiraConfig,
@@ -57,9 +57,13 @@ export async function GET(request: NextRequest) {
     config.redirectUri,
   )
 
-  function failure(reason: "state" | "dealer" | "token" | "code" | "store") {
+  function failure(
+    reason: "state" | "dealer" | "token" | "code" | "store",
+    detail?: string,
+  ) {
     destination.searchParams.set("jira", "error")
     destination.searchParams.set("reason", reason)
+    if (detail) destination.searchParams.set("detail", detail)
     const response = NextResponse.redirect(destination, 303)
     response.cookies.set(jiraStateCookie, "", {
       ...jiraCookieOptions,
@@ -78,8 +82,11 @@ export async function GET(request: NextRequest) {
   let token: { accessToken: string; expiresIn: number }
   try {
     token = await exchangeCode(config, codes[0])
-  } catch {
-    return failure("token")
+  } catch (err) {
+    return failure(
+      "token",
+      err instanceof JiraTokenError ? err.detail : undefined,
+    )
   }
   if (!(await dealerForRequest(request, state.slug, state.tableId)))
     return failure("dealer")
