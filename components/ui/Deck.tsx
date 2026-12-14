@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 import clsx from "clsx"
-import { cardFace } from "@/lib/cards"
+import { HOURS_DECK, MAX_CUSTOM, cardFace, isCustomValue } from "@/lib/cards"
 import type { Unit } from "@/lib/types"
 import { PlayingCard } from "./PlayingCard"
 import { Button } from "./Button"
@@ -10,25 +10,7 @@ import styles from "./Deck.module.css"
 import utilStyles from "@/styles/utilities.module.css"
 
 const DECKS = {
-  hours: [
-    "1",
-    "2",
-    "3",
-    "4",
-    "5",
-    "6",
-    "7",
-    "8",
-    "9",
-    "10",
-    "13",
-    "15",
-    "16",
-    "21",
-    "34",
-    "?",
-    "coffee",
-  ],
+  hours: HOURS_DECK,
   fibonacci: ["0", "1", "2", "3", "5", "8", "13", "21", "34", "?"],
 }
 
@@ -66,9 +48,8 @@ export function Deck({
       : currentValues
 
   function useCustom() {
-    const number = Number(custom)
-    if (!Number.isFinite(number) || number <= 0) return
-    onChange?.(String(number))
+    if (!isCustomValue(custom)) return
+    onChange?.(String(Number(custom)))
     setCustom("")
   }
 
@@ -110,7 +91,7 @@ export function Deck({
             id={customId}
             type="number"
             min="0.5"
-            max="999"
+            max={MAX_CUSTOM}
             step="0.5"
             inputMode="decimal"
             value={custom}
@@ -121,7 +102,7 @@ export function Deck({
             type="button"
             size="sm"
             variant="secondary"
-            disabled={!custom || Number(custom) <= 0}
+            disabled={!isCustomValue(custom)}
             onClick={useCustom}
           >
             Use custom

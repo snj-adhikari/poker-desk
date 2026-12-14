@@ -5,6 +5,7 @@ import { refresh } from "next/cache"
 import { cookies } from "next/headers"
 import { after } from "next/server"
 
+import { HOURS_DECK, MAX_CUSTOM, isCustomValue } from "@/lib/cards"
 import { db } from "@/lib/db/client"
 import { argument, pokerTable, round, ticket, vote } from "@/lib/db/schema"
 import { publishChanged } from "@/lib/realtime/server"
@@ -247,12 +248,10 @@ export async function castVote(
       !ctx.deck.includes(value) &&
       !(
         ctx.unit === "hours" &&
-        Number.isFinite(Number(value)) &&
-        Number(value) > 0 &&
-        Number(value) <= 999
+        (HOURS_DECK.includes(value) || isCustomValue(value))
       )
     )
-      return "Choose a card from the deck or enter custom hours"
+      return `Choose a card from the deck or enter custom hours up to ${MAX_CUSTOM}`
     return db.transaction(async (tx) => {
       let roundId = parsed.data.roundId
       await lockTable(tx, ctx.tableId)

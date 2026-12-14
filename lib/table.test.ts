@@ -89,6 +89,16 @@ describe("summarise", () => {
     })
   })
 
+  it("leaves no-value cards out of mean, median, spread and consensus", () => {
+    const s = summarise({ a: "5", b: "8", c: "?", d: "coffee", e: "skip" }, [
+      ...deck,
+      "skip",
+    ])
+    expect(s).toMatchObject({ consensus: true, median: 6.5, spread: 3 })
+    expect(s.mean).toBe(6.5)
+    expect(summarise({ a: "skip", b: "coffee" }, deck).consensus).toBe(false)
+  })
+
   it("summarises custom numbers alongside deck values", () => {
     expect(summarise({ a: "4.5", b: "5" }, deck)).toMatchObject({
       consensus: true,

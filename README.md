@@ -14,6 +14,10 @@ Spin up a table, drop in a ticket (or don't), and let everyone vote. Hit **See d
 - Design system: [design-system/](design-system/README.md) — lives at `/design-system`, published at https://poker-arena-design.pages.dev
 - Coding standards: [.claude/skills/poker-arena-coding/SKILL.md](.claude/skills/poker-arena-coding/SKILL.md)
 
+## Credits
+
+- Avatars are drawn live by [DiceBear](https://www.dicebear.com). The [Adventurer](https://www.figma.com/community/file/1184595184137881796) style is by Lisa Wischofsky and [Fun Emoji](https://www.figma.com/community/file/968125295144990435) by Davis Uche, both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## How it fits together
 
 The pieces: a Next.js app on Vercel for the UI and API, Better Auth for sign-in, Supabase Postgres for storage, and Ably for the live table.

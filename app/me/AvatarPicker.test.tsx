@@ -42,3 +42,19 @@ it("shows a save failure without discarding the selection", async () => {
     "true",
   )
 })
+
+it("credits the CC BY 4.0 avatar styles", () => {
+  render(<AvatarPicker name="Ari" seed="original" style="thumbs" />)
+  expect(screen.getByRole("link", { name: "Adventurer" })).toHaveAttribute(
+    "href",
+    "https://www.figma.com/community/file/1184595184137881796",
+  )
+  expect(screen.getByRole("link", { name: "Fun Emoji" })).toHaveAttribute(
+    "href",
+    "https://www.figma.com/community/file/968125295144990435",
+  )
+  expect(screen.getAllByRole("link", { name: "CC BY 4.0" })[0]).toHaveAttribute(
+    "href",
+    "https://creativecommons.org/licenses/by/4.0/",
+  )
+})

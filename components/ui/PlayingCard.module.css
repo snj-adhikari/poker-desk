@@ -85,6 +85,22 @@ button.root {
   border-radius: var(--radius-sm);
 }
 
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+}
+
 .value {
   font-family: var(--font-num);
   font-size: calc(var(--w) * 0.4);
@@ -105,6 +121,7 @@ button.root {
 
 .corner {
   position: absolute;
+  z-index: 1;
   top: 4px;
   left: 6px;
   font-family: var(--font-num);

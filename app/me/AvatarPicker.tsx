@@ -83,6 +83,18 @@ export function AvatarPicker({
         Choose a style and re-roll to find a look. Saving replaces any previous
         custom avatar options.
       </p>
+      <p className={styles.muted}>
+        Avatars by <a href="https://www.dicebear.com">DiceBear</a>.{" "}
+        <a href="https://www.figma.com/community/file/1184595184137881796">
+          Adventurer
+        </a>{" "}
+        by Lisa Wischofsky and{" "}
+        <a href="https://www.figma.com/community/file/968125295144990435">
+          Fun Emoji
+        </a>{" "}
+        by Davis Uche, both{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      </p>
       <div className={`${styles.wrap} ${pickerStyles.actions}`}>
         <Button
           variant="secondary"
