@@ -21,6 +21,7 @@ import { Timer } from "@/components/ui/Timer"
 import { toast } from "@/components/ui/Toast"
 import { argueReasons, scriptedVotes } from "@/lib/mock"
 import type { ActionState } from "@/lib/spaces/actions"
+import { computeChipResult } from "@/lib/chips"
 import {
   initialTable,
   summarise,
@@ -112,10 +113,6 @@ export function LiveTable({
   const ticketId = ticket?.id
   const voting = view.phase === "voting"
   const summary = voting ? undefined : summarise(votes, space.deck)
-  const roles = play?.roles ?? {}
-  const roleStats = summary ? summariseByRole(votes, roles) : []
-  const myRole = roles[ME] as ParticipantRole | undefined
-  const showRolePrompt = !!play && !rolePrompted && myRole === undefined
   const currentMember = members.find((m) => m.userId === ME)
   const [suits, setSuits] = useState<Record<string, number>>(initialSuits)
   const present = useTableRealtime({
@@ -159,6 +156,22 @@ export function LiveTable({
     : state.accepted[state.ticketIndex]
   const voters = Object.keys(votes).length
   const member = (id: string) => people.find((m) => m.userId === id)
+
+  const roles = play?.roles ?? {}
+  const chipBalances = play?.chipBalances ?? {}
+  const chipLedger = play?.chipLedger ?? []
+  const myRole = roles[ME] as ParticipantRole | undefined
+  const showRolePrompt = !!play && !rolePrompted && myRole === undefined
+
+  const roleStats = summary ? summariseByRole(votes, roles) : []
+  const chipResult = !voting && play ? computeChipResult(votes, roles) : null
+  const pot = chipLedger.reduce((s, e) => s + e.blind, 0)
+  const chipDeltaOf = (userId: string) => {
+    const entry = chipLedger.find((e) => e.userId === userId)
+    if (!entry) return undefined
+    const delta = entry.winnings - entry.blind
+    return delta === 0 ? undefined : delta
+  }
 
   useEffect(() => {
     if (state.phase !== "voting") return
@@ -242,6 +255,7 @@ export function LiveTable({
     let seat: "thinking" | "idle" | "voted" | "revealed" = "idle"
     if (voted) seat = voting ? "voted" : "revealed"
     else if (voting) seat = "thinking"
+    const balance = chipBalances[m.userId]
     return {
       name: m.name,
       seed: m.avatarSeed,
@@ -254,6 +268,8 @@ export function LiveTable({
       result: value && Number.isFinite(Number(value)) ? result : undefined,
       state: seat,
       suit: suitOf(m.userId),
+      chips: balance,
+      chipDelta: chipDeltaOf(m.userId),
     }
   }
 
@@ -403,6 +419,37 @@ export function LiveTable({
                     </div>
                   </dl>
                 ))}
+                {chipResult && (
+                  <div className={styles.chipInfo}>
+                    <p className={styles.chipNote}>Pot: {pot} chips</p>
+                    {chipResult.refunded ? (
+                      <p className={styles.chipNote}>
+                        All equal — blinds refunded
+                      </p>
+                    ) : (
+                      <ul className={styles.winners}>
+                        {chipResult.winners.map((w) => (
+                          <li key={w.userId}>
+                            <strong>
+                              {member(w.userId)?.name ?? w.userId}
+                            </strong>
+                            {" wins "}+{w.amount}{" "}
+                            <span className={styles.chipMeta}>
+                              (dist {w.distance.toFixed(1)} from avg{" "}
+                              {w.groupAvg.toFixed(1)})
+                            </span>
+                          </li>
+                        ))}
+                        {chipResult.dealerTopUp > 0 && (
+                          <li className={styles.chipMeta}>
+                            Dealer pool covers {chipResult.dealerTopUp} chip
+                            {chipResult.dealerTopUp > 1 ? "s" : ""}
+                          </li>
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                )}
               </>
             ) : (
               <p>
@@ -538,6 +585,39 @@ export function LiveTable({
             </Button>
           </form>
         </section>
+      )}
+
+      {showRolePrompt && (
+        <div
+          className={styles.rolePrompt}
+          role="group"
+          aria-label="Set your role"
+        >
+          <p>Are you Dev or QA? (affects chip pot grouping)</p>
+          <div className={styles.roleButtons}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRolePrompted(true)
+                run(() => setParticipantRole(space.slug, table.id, "dev"))
+              }}
+            >
+              Dev
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setRolePrompted(true)
+                run(() => setParticipantRole(space.slug, table.id, "qa"))
+              }}
+            >
+              QA
+            </Button>
+            <Button variant="ghost" onClick={() => setRolePrompted(true)}>
+              Skip
+            </Button>
+          </div>
+        </div>
       )}
 
       <Deck

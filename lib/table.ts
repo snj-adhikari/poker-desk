@@ -174,6 +174,8 @@ export interface TablePlay {
   previous: PlayVote[]
   arguments: { id: string; userId: string; body: string }[]
   roles: Record<string, ParticipantRole>
+  chipBalances: Record<string, number>
+  chipLedger: { userId: string; blind: number; winnings: number }[]
 }
 
 export const hideVotes = (

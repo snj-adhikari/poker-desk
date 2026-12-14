@@ -372,3 +372,50 @@ export const tableParticipant = pgTable(
   },
   (t) => [primaryKey({ columns: [t.tableId, t.userId] })],
 )
+
+export const tableChipBalance = pgTable(
+  "table_chip_balance",
+  {
+    tableId: text("table_id")
+      .notNull()
+      .references(() => pokerTable.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    balance: integer("balance").notNull().default(1000),
+  },
+  (t) => [primaryKey({ columns: [t.tableId, t.userId] })],
+)
+
+export const roundChipResult = pgTable("round_chip_result", {
+  roundId: text("round_id")
+    .primaryKey()
+    .references(() => round.id, { onDelete: "cascade" }),
+  pot: integer("pot").notNull(),
+  refunded: boolean("refunded").notNull(),
+  dealerTopUp: integer("dealer_top_up").notNull().default(0),
+})
+
+export const roundChipLedger = pgTable(
+  "round_chip_ledger",
+  {
+    roundId: text("round_id")
+      .notNull()
+      .references(() => round.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    blind: integer("blind").notNull().default(0),
+    winnings: integer("winnings").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.roundId, t.userId] })],
+)
+
+export const userChipProfile = pgTable("user_chip_profile", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  netChips: integer("net_chips").notNull().default(0),
+  roundsPlayed: integer("rounds_played").notNull().default(0),
+  roundsWon: integer("rounds_won").notNull().default(0),
+})
