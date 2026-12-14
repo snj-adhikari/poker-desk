@@ -15,6 +15,7 @@ import { requireTableUser } from "@/lib/session"
 import { listMembers, listTablePeople, listTickets } from "@/lib/spaces/queries"
 import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import { getTablePlay } from "@/lib/tables/queries"
+import { getOrAssignSuits } from "@/lib/tables/suits"
 import type { Ticket } from "@/lib/types"
 import { LiveTable } from "./LiveTable"
 
@@ -70,7 +71,13 @@ async function TableView({ params }: Props) {
       )
       .map((person) => ({ ...person, role: "member" as const })),
   ]
-  const play = await getTablePlay(found.table.id, user.id)
+  const [play, suits] = await Promise.all([
+    getTablePlay(found.table.id, user.id),
+    getOrAssignSuits(
+      found.table.id,
+      people.map((p) => p.userId),
+    ),
+  ])
   const realTickets: Ticket[] = rows.map((t) => ({
     id: t.id,
     tableId: t.tableId,
@@ -105,6 +112,7 @@ async function TableView({ params }: Props) {
       tickets={realTickets}
       currentUserId={user.id}
       play={play}
+      suits={suits}
     />
   )
 }

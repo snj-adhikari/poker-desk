@@ -198,6 +198,7 @@ export function PlayingCard({
         "--card-back-dot": suit.backDot,
       } as React.CSSProperties)
     : undefined
+  const pipLayout = face?.art !== undefined && face.counted && !face.hasPlate
 
   return (
     <Root
@@ -225,22 +226,11 @@ export function PlayingCard({
       }
     >
       <span className={styles.inner} aria-hidden="true">
-        <span className={styles.face}>
-          {face?.art && (
-            <Image
-              src={face.art}
-              alt=""
-              fill
-              unoptimized
-              sizes="88px"
-              className={styles.art}
-            />
-          )}
-          {face?.generated && <GeneratedArt card={face.generated} />}
-          {face?.art && face.counted && (
+        <span className={clsx(styles.face, pipLayout && styles.pipFace)}>
+          {pipLayout ? (
             <>
-              <span className={styles.corner}>
-                {face.rank}
+              <span className={styles.pipRank}>
+                {face!.rank}
                 {suit && (
                   <span
                     className={styles.suitMark}
@@ -250,57 +240,73 @@ export function PlayingCard({
                   </span>
                 )}
               </span>
-              <span className={clsx(styles.corner, styles.cornerBr)}>
-                {face.rank}
+              <span className={styles.pipArtWrap}>
+                <Image
+                  src={face!.art!}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="88px"
+                  className={styles.art}
+                />
               </span>
+              <span className={styles.pipHours}>{face!.short}</span>
             </>
-          )}
-          {face?.generated && (
+          ) : (
             <>
-              <span className={styles.corner}>
-                {face.rank}
-                {suit && (
-                  <span
-                    className={styles.suitMark}
-                    style={{ color: suit.accent }}
-                  >
-                    {suit.symbol}
+              {face?.art && !pipLayout && (
+                <Image
+                  src={face.art}
+                  alt=""
+                  fill
+                  unoptimized
+                  sizes="88px"
+                  className={styles.art}
+                />
+              )}
+              {face?.generated && <GeneratedArt card={face.generated} />}
+              {face?.art && face.hasPlate && face.counted && (
+                <>
+                  <span className={styles.corner}>
+                    {face.rank}
+                    {suit && (
+                      <span
+                        className={styles.suitMark}
+                        style={{ color: suit.accent }}
+                      >
+                        {suit.symbol}
+                      </span>
+                    )}
                   </span>
-                )}
-              </span>
-              <span className={clsx(styles.corner, styles.cornerBr)}>
-                {face.rank}
-              </span>
-            </>
-          )}
-          {face && !face.art && !face.generated && (
-            <>
-              <span className={styles.corner}>
-                {face.rank}
-                {suit && !face.special && (
-                  <span
-                    className={styles.suitMark}
-                    style={{ color: suit.accent }}
-                  >
-                    {suit.symbol}
+                  <span className={clsx(styles.corner, styles.cornerBr)}>
+                    {face.rank}
                   </span>
-                )}
-              </span>
-              <span className={clsx(styles.corner, styles.cornerBr)}>
-                {face.rank}
-              </span>
+                </>
+              )}
+              {face?.generated && (
+                <>
+                  <span className={styles.corner}>
+                    {face.rank}
+                    {suit && (
+                      <span
+                        className={styles.suitMark}
+                        style={{ color: suit.accent }}
+                      >
+                        {suit.symbol}
+                      </span>
+                    )}
+                  </span>
+                  <span className={clsx(styles.corner, styles.cornerBr)}>
+                    {face.rank}
+                  </span>
+                </>
+              )}
+              {face?.counted && (face.art || face.generated) && (
+                <span className={styles.plate}>
+                  <span className={styles.amount}>{face.short}</span>
+                </span>
+              )}
             </>
-          )}
-          {face?.counted && (face.art || face.generated) && (
-            <span className={styles.plate}>
-              <span className={styles.amount}>{face.short}</span>
-            </span>
-          )}
-          {face?.counted && !face.art && !face.generated && (
-            <span className={styles.plate}>
-              <span className={styles.value}>{face.rank}</span>
-              <span className={styles.amount}>{face.short}</span>
-            </span>
           )}
         </span>
         <span className={styles.back} />

@@ -42,7 +42,8 @@ import {
   startRound,
   startFreeRound,
 } from "@/lib/tables/actions"
-import { assignSuits, suitPalette } from "@/lib/player-suit"
+import { suitFromIndex, suitPalette } from "@/lib/player-suit"
+import { assignSuit } from "@/lib/tables/suits"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
 import { Members } from "./Members"
 import { JiraImport } from "./JiraImport"
@@ -59,6 +60,7 @@ interface Props {
   currentUserId: string
   demo?: boolean
   play?: TablePlay
+  suits?: Record<string, number>
 }
 
 export function LiveTable({
@@ -69,6 +71,7 @@ export function LiveTable({
   currentUserId: ME,
   demo,
   play,
+  suits: initialSuits = {},
 }: Props) {
   const [state, dispatch] = useReducer(
     tableReducer,
@@ -106,6 +109,7 @@ export function LiveTable({
   const voting = view.phase === "voting"
   const summary = voting ? undefined : summarise(votes, space.deck)
   const currentMember = members.find((m) => m.userId === ME)
+  const [suits, setSuits] = useState<Record<string, number>>(initialSuits)
   const present = useTableRealtime({
     enabled: !demo && !!play,
     slug: space.slug,
@@ -113,27 +117,34 @@ export function LiveTable({
     name: currentMember?.name ?? "Player",
     seed: currentMember?.avatarSeed ?? ME,
   })
+  const ephemeral = present.filter(
+    (person) => !members.some((member) => member.userId === person.userId),
+  )
+  useEffect(() => {
+    const unassigned = ephemeral.filter((p) => !(p.userId in suits))
+    if (!unassigned.length) return
+    for (const p of unassigned) {
+      assignSuit(table.id, p.userId).then((index) =>
+        setSuits((prev) => ({ ...prev, [p.userId]: index })),
+      )
+    }
+  }, [ephemeral.map((p) => p.userId).join(","), table.id])
   const people = [
     ...members,
-    ...present
-      .filter(
-        (person) => !members.some((member) => member.userId === person.userId),
-      )
-      .map((person) => ({
-        userId: person.userId,
-        spaceId: space.id,
-        name: person.name,
-        role: "member" as const,
-        avatarSeed: person.seed,
-        avatarStyle: "",
-      })),
+    ...ephemeral.map((person) => ({
+      userId: person.userId,
+      spaceId: space.id,
+      name: person.name,
+      role: "member" as const,
+      avatarSeed: person.seed,
+      avatarStyle: "",
+    })),
   ]
   const dealer = people.find((m) => m.userId === table.dealerId)
   const players = people.filter((m) => m.userId !== table.dealerId)
-  const playerSuits = assignSuits(people.map((p) => p.userId))
   const suitOf = (userId: string) => {
-    const ps = playerSuits.get(userId)
-    return ps ? suitPalette(ps) : undefined
+    const idx = suits[userId]
+    return idx !== undefined ? suitPalette(suitFromIndex(idx)) : undefined
   }
   const accepted = play
     ? ticket?.finalEstimate

@@ -50,6 +50,13 @@
       "when": 1797212388846,
       "tag": "0006_jira_grant",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797216374540,
+      "tag": "0007_clever_spot",
+      "breakpoints": true
     }
   ]
 }
