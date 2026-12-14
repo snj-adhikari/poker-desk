@@ -3,18 +3,24 @@ import { expect, it } from "vitest"
 import { PlayingCard } from "./PlayingCard"
 
 it.each([
-  ["15", "Dragon, 15 hours", "/cards/card-dr-dragon.svg"],
+  ["15", "Dragon, 15 hours", "/cards/card-dr-dragon.svg", 2],
   [
     "?",
     "Thinking joker: No idea, not counted",
     "/cards/card-joker-thinking.svg",
+    0,
   ],
-])("renders the art for %s and keeps its label", (value, label, src) => {
-  const { container } = render(<PlayingCard value={value} size="md" />)
-  expect(screen.getByRole("img", { name: label })).toBeVisible()
-  expect(container.querySelector("img")).toHaveAttribute("src", src)
-  expect(container.querySelectorAll('[class*="corner"]')).toHaveLength(0)
-})
+])(
+  "renders the art for %s and keeps its label",
+  (value, label, src, corners) => {
+    const { container } = render(<PlayingCard value={value} size="md" />)
+    expect(screen.getByRole("img", { name: label })).toBeVisible()
+    expect(container.querySelector("img")).toHaveAttribute("src", src)
+    expect(container.querySelectorAll('[class*="corner"]')).toHaveLength(
+      corners,
+    )
+  },
+)
 
 it("prints the value on a named card but not on a no-value card", () => {
   const { container, rerender } = render(<PlayingCard value="15" />)

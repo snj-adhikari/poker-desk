@@ -129,6 +129,14 @@ button.root {
   font-weight: 700;
   line-height: 1;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.suitMark {
+  font-size: calc(var(--w) * 0.12);
+  line-height: 1;
 }
 
 .cornerBr {

@@ -1,6 +1,7 @@
 import clsx from "clsx"
 import Image from "next/image"
 import { cardFace, type GeneratedCard } from "@/lib/cards"
+import type { SuitPalette } from "@/lib/player-suit"
 import type { Unit } from "@/lib/types"
 import styles from "./PlayingCard.module.css"
 import utilStyles from "@/styles/utilities.module.css"
@@ -23,6 +24,7 @@ interface PlayingCardProps {
   size?: "xs" | "sm" | "md" | "lg"
   index?: number
   unit?: Unit
+  suit?: SuitPalette
   onClick?: () => void
   className?: string
 }
@@ -181,6 +183,7 @@ export function PlayingCard({
   size = "md",
   index,
   unit = "hours",
+  suit,
   onClick,
   className,
 }: PlayingCardProps) {
@@ -189,6 +192,12 @@ export function PlayingCard({
     value !== undefined && !hidden ? cardFace(value, unit) : undefined
   const tag = TAG[state]
   const Root = onClick ? "button" : "span"
+  const suitVars = suit
+    ? ({
+        "--card-back": suit.back,
+        "--card-back-dot": suit.backDot,
+      } as React.CSSProperties)
+    : undefined
 
   return (
     <Root
@@ -211,8 +220,8 @@ export function PlayingCard({
       )}
       style={
         index === undefined
-          ? undefined
-          : ({ "--i": index } as React.CSSProperties)
+          ? suitVars
+          : ({ "--i": index, ...suitVars } as React.CSSProperties)
       }
     >
       <span className={styles.inner} aria-hidden="true">
@@ -228,15 +237,66 @@ export function PlayingCard({
             />
           )}
           {face?.generated && <GeneratedArt card={face.generated} />}
-          {face && !face.art && (
+          {face?.art && face.counted && (
             <>
-              <span className={styles.corner}>{face.rank}</span>
+              <span className={styles.corner}>
+                {face.rank}
+                {suit && (
+                  <span
+                    className={styles.suitMark}
+                    style={{ color: suit.accent }}
+                  >
+                    {suit.symbol}
+                  </span>
+                )}
+              </span>
               <span className={clsx(styles.corner, styles.cornerBr)}>
                 {face.rank}
               </span>
             </>
           )}
-          {face?.counted && (
+          {face?.generated && (
+            <>
+              <span className={styles.corner}>
+                {face.rank}
+                {suit && (
+                  <span
+                    className={styles.suitMark}
+                    style={{ color: suit.accent }}
+                  >
+                    {suit.symbol}
+                  </span>
+                )}
+              </span>
+              <span className={clsx(styles.corner, styles.cornerBr)}>
+                {face.rank}
+              </span>
+            </>
+          )}
+          {face && !face.art && !face.generated && (
+            <>
+              <span className={styles.corner}>
+                {face.rank}
+                {suit && !face.special && (
+                  <span
+                    className={styles.suitMark}
+                    style={{ color: suit.accent }}
+                  >
+                    {suit.symbol}
+                  </span>
+                )}
+              </span>
+              <span className={clsx(styles.corner, styles.cornerBr)}>
+                {face.rank}
+              </span>
+            </>
+          )}
+          {face?.counted && (face.art || face.generated) && (
+            <span className={styles.plate}>
+              <span className={styles.amount}>{face.short}</span>
+            </span>
+          )}
+          {face?.counted && !face.art && !face.generated && (
             <span className={styles.plate}>
               <span className={styles.value}>{face.rank}</span>
               <span className={styles.amount}>{face.short}</span>
