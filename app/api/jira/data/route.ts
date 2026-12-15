@@ -3,7 +3,6 @@ import { z } from "zod"
 import { createJiraReadClient, JiraReadError } from "@/lib/jira/client"
 import { dealerForRequest, jiraConfig } from "@/lib/jira/request"
 import {
-  descriptionPreview,
   issueUrl,
   jiraSiteOrigin,
   subtasksOf,
@@ -99,13 +98,13 @@ export async function GET(request: NextRequest) {
         return {
           key,
           url: issueUrl(origin, key),
-          preview: descriptionPreview(fields.description),
           subtasks: subtasksOf(issue, issues).map((sub) => ({
             ...sub,
             url: issueUrl(origin, sub.key),
           })),
           title: fields.summary ?? key,
           status: fields.status?.name ?? null,
+          statusCategory: fields.status?.statusCategory?.key ?? null,
           assignee: fields.assignee?.displayName ?? null,
           points:
             ((fields as Record<string, unknown>).story_points as

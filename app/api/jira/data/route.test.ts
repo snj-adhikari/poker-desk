@@ -69,15 +69,6 @@ it("loads all tickets for the selected accessible board", async () => {
       fields: {
         summary: "First",
         issuetype: { name: "Story" },
-        description: {
-          type: "doc",
-          content: [
-            {
-              type: "paragraph",
-              content: [{ type: "text", text: "<b>Hi</b>" }],
-            },
-          ],
-        },
         subtasks: [
           { key: "PA-2", fields: { summary: "Dev", status: { name: "Done" } } },
         ],
@@ -112,15 +103,17 @@ it("loads all tickets for the selected accessible board", async () => {
       key: "PA-1",
       title: "First",
       status: null,
+      statusCategory: null,
       assignee: null,
       points: null,
       url: "https://team.atlassian.net/browse/PA-1",
-      preview: "<b>Hi</b>",
       subtasks: [
         {
           key: "PA-2",
           title: "Dev",
           status: "Done",
+          statusCategory: null,
+          assignee: null,
           type: null,
           url: "https://team.atlassian.net/browse/PA-2",
         },

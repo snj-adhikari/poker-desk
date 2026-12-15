@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest"
 import {
-  descriptionPreview,
   isJiraIssueUrl,
   issueUrl,
   jiraSiteOrigin,
@@ -52,71 +51,23 @@ describe("subtasksOf", () => {
       issue("A-4", "QA subtask", { parent: { key: "A-9" } }, true),
     ]
     expect(subtasksOf(parent, all)).toEqual([
-      { key: "A-2", title: "Dev", status: "Done", type: null },
-      { key: "A-3", title: "QA", status: null, type: "QA subtask" },
+      {
+        key: "A-2",
+        title: "Dev",
+        status: "Done",
+        statusCategory: null,
+        assignee: null,
+        type: null,
+      },
+      {
+        key: "A-3",
+        title: "QA",
+        status: null,
+        statusCategory: null,
+        assignee: null,
+        type: "QA subtask",
+      },
     ])
-  })
-})
-
-describe("descriptionPreview", () => {
-  it("flattens ADF to text and never keeps markup as HTML", () => {
-    const adf = {
-      type: "doc",
-      content: [
-        {
-          type: "paragraph",
-          content: [
-            { type: "text", text: "Hello " },
-            { type: "mention", attrs: { text: "@sam" } },
-            { type: "hardBreak" },
-            { type: "text", text: "<script>x</script>" },
-          ],
-        },
-        {
-          type: "bulletList",
-          content: [
-            {
-              type: "listItem",
-              content: [
-                {
-                  type: "paragraph",
-                  content: [{ type: "text", text: "item" }],
-                },
-              ],
-            },
-          ],
-        },
-      ],
-    }
-    expect(descriptionPreview(adf)).toBe("Hello @sam <script>x</script> item")
-  })
-
-  it("accepts plain strings, collapses whitespace and strips control chars", () => {
-    expect(descriptionPreview("a\n\n  b\u0000c")).toBe("a b c")
-  })
-
-  it("truncates to about 160 characters with an ellipsis", () => {
-    const out = descriptionPreview("x".repeat(500))!
-    expect(Array.from(out)).toHaveLength(161)
-    expect(out.endsWith("…")).toBe(true)
-  })
-
-  it("returns null for empty, malformed or non-text input", () => {
-    for (const v of [
-      null,
-      undefined,
-      5,
-      {},
-      { type: "doc", content: "no" },
-      "  ",
-    ])
-      expect(descriptionPreview(v)).toBeNull()
-  })
-
-  it("survives deeply nested documents", () => {
-    let node: unknown = { type: "text", text: "deep" }
-    for (let i = 0; i < 5000; i++) node = { type: "paragraph", content: [node] }
-    expect(() => descriptionPreview(node)).not.toThrow()
   })
 })
 
@@ -156,8 +107,22 @@ describe("MC Tech Grooming sprint fixture", () => {
     expect(cards.map((c) => c.key)).toEqual(MC_TECH_GROOMING_EXPECTED)
     const bug = cards.find((c) => c.key === "MC-2370")!
     expect(subtasksOf(bug, mcTechGrooming)).toEqual([
-      { key: "MC-2371", title: "Dev", status: "To Do", type: "Dev subtask" },
-      { key: "MC-2372", title: "QA", status: "To Do", type: "QA subtask" },
+      {
+        key: "MC-2371",
+        title: "Dev",
+        status: "To Do",
+        statusCategory: "new",
+        assignee: null,
+        type: "Dev subtask",
+      },
+      {
+        key: "MC-2372",
+        title: "QA",
+        status: "To Do",
+        statusCategory: "new",
+        assignee: null,
+        type: "QA subtask",
+      },
     ])
     for (const card of cards.filter((c) => c.key !== "MC-2370"))
       expect(subtasksOf(card, mcTechGrooming)).toEqual([])

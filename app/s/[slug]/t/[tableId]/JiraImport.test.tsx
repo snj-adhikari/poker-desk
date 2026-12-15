@@ -376,16 +376,18 @@ it("nests subtasks under a collapsed disclosure, links the key and imports only 
         {
           key: "PA-1",
           title: "Parent",
-          status: null,
-          assignee: null,
-          points: null,
+          status: "In Progress",
+          statusCategory: "indeterminate",
+          assignee: "Sam Lee",
+          points: 1,
           url: "https://team.atlassian.net/browse/PA-1",
-          preview: "Short <b>preview</b>",
           subtasks: [
             {
               key: "PA-2",
               title: "Child",
-              status: "Done",
+              status: "To Do",
+              statusCategory: "new",
+              assignee: null,
               url: "https://team.atlassian.net/browse/PA-2",
             },
           ],
@@ -410,7 +412,11 @@ it("nests subtasks under a collapsed disclosure, links the key and imports only 
   expect(link).toHaveAttribute("target", "_blank")
   expect(link).toHaveAttribute("rel", "noopener noreferrer")
   expect(link).toHaveAttribute("href", "https://team.atlassian.net/browse/PA-1")
-  expect(screen.getByText("Short <b>preview</b>")).toBeInTheDocument()
+  expect(screen.getByText("In Progress")).toBeInTheDocument()
+  expect(screen.getByText("Sam Lee")).toBeInTheDocument()
+  expect(screen.getByText("1 pt")).toBeInTheDocument()
+  expect(screen.getByText("Unassigned")).toBeInTheDocument()
+  expect(screen.getByText("To Do")).toBeInTheDocument()
 
   const toggle = screen.getByRole("button", { name: /1 subtask/ })
   expect(toggle).toHaveAttribute("aria-expanded", "false")
@@ -462,7 +468,6 @@ it("shows 6 tickets and selects only those 6 by default for the MC Tech Grooming
     assignee: null,
     points: null,
     url: `https://team.atlassian.net/browse/${key}`,
-    preview: null,
     subtasks,
   })
   const cards = [
@@ -509,4 +514,66 @@ it("shows 6 tickets and selects only those 6 by default for the MC Tech Grooming
   fireEvent.click(screen.getByRole("button", { name: /2 subtasks/ }))
   expect(screen.getByText("QA subtask")).toBeVisible()
   expect(screen.getByText("Dev subtask")).toBeVisible()
+})
+
+it("shows an accessible loading status while fetching and disables dependent controls", async () => {
+  let resolveBoards: (r: Response) => void = () => {}
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([{ id: "site", name: "Team" }]))
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolveBoards = resolve
+      }),
+    )
+  vi.stubGlobal("fetch", fetcher)
+  render(<JiraImport slug="room" tableId="table" />)
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "Checking Jira connection",
+  )
+  expect(screen.queryByRole("button", { name: "Connect" })).toBeNull()
+
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.change(screen.getByLabelText("Jira site"), {
+    target: { value: "site" },
+  })
+  const status = await screen.findByRole("status")
+  expect(status).toHaveTextContent("Loading boards")
+  expect(status).toHaveAttribute("aria-live", "polite")
+  expect(screen.getByLabelText("Jira site")).toBeDisabled()
+
+  resolveBoards(Response.json([{ id: 1, name: "Board" }]))
+  await screen.findByRole("option", { name: "Board" })
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
+  expect(screen.getByLabelText("Jira site")).toBeEnabled()
+})
+
+it("shows a loading status after the connect popup reports success", async () => {
+  let resolveSites: (r: Response) => void = () => {}
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({ error: "Connect Jira" }, { status: 401 }),
+    )
+    .mockReturnValueOnce(
+      new Promise<Response>((resolve) => {
+        resolveSites = resolve
+      }),
+    )
+  vi.stubGlobal("fetch", fetcher)
+  vi.stubGlobal("open", () => ({ closed: false }))
+  render(<JiraImport slug="room" tableId="table" />)
+  fireEvent.click(await screen.findByRole("button", { name: "Connect" }))
+  window.dispatchEvent(
+    new MessageEvent("message", {
+      data: { jira: "connected" },
+      origin: window.location.origin,
+    }),
+  )
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "Connecting to Jira",
+  )
+  resolveSites(Response.json([{ id: "site", name: "Team" }]))
+  await screen.findByRole("option", { name: "Team" })
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
 })

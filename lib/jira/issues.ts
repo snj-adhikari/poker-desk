@@ -1,6 +1,3 @@
-const PREVIEW_LENGTH = 160
-const MAX_DEPTH = 24
-const MAX_NODES = 5000
 const HOST = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.atlassian\.net$/
 const KEY = /^[A-Z][A-Z0-9]*-\d+$/
 
@@ -18,6 +15,7 @@ export interface NestableIssue {
       hierarchyLevel?: number
     } | null
     status?: StatusLike | null
+    assignee?: { displayName?: string } | null
     parent?: { key: string } | null
     subtasks?: {
       key: string
@@ -25,6 +23,7 @@ export interface NestableIssue {
         summary?: string
         status?: StatusLike | null
         issuetype?: { name?: string } | null
+        assignee?: { displayName?: string } | null
       }
     }[]
   }
@@ -91,6 +90,8 @@ export interface SubtaskSummary {
   key: string
   title: string
   status: string | null
+  statusCategory: string | null
+  assignee: string | null
   type: string | null
 }
 
@@ -105,61 +106,22 @@ export function subtasksOf(
         key: sub.key,
         title: sub.fields?.summary ?? sub.key,
         status: sub.fields?.status?.name ?? null,
+        statusCategory: sub.fields?.status?.statusCategory?.key ?? null,
+        assignee: sub.fields?.assignee?.displayName ?? null,
         type: sub.fields?.issuetype?.name ?? null,
       })
   for (const issue of all) {
-    const { parent: link, status, issuetype } = issue.fields
+    const { parent: link, status, issuetype, assignee } = issue.fields
     if (link?.key !== parent.key || found.has(issue.key) || isDone(status))
       continue
     found.set(issue.key, {
       key: issue.key,
       title: (issue.fields as { summary?: string }).summary ?? issue.key,
       status: status?.name ?? null,
+      statusCategory: status?.statusCategory?.key ?? null,
+      assignee: assignee?.displayName ?? null,
       type: issuetype?.name ?? null,
     })
   }
   return [...found.values()]
-}
-
-export function flattenText(value: unknown): string {
-  const parts: string[] = []
-  let nodes = 0
-  const walk = (node: unknown, depth: number) => {
-    if (parts.join(" ").length > PREVIEW_LENGTH * 4) return
-    if (typeof node === "string") {
-      parts.push(node)
-      return
-    }
-    if (!node || typeof node !== "object" || depth > MAX_DEPTH) return
-    if (++nodes > MAX_NODES) return
-    const { type, text, attrs, content } = node as {
-      type?: unknown
-      text?: unknown
-      attrs?: { text?: unknown; shortName?: unknown }
-      content?: unknown
-    }
-    if (type === "text" && typeof text === "string") parts.push(text)
-    else if (type === "mention" || type === "emoji") {
-      const label = attrs?.text ?? attrs?.shortName
-      if (typeof label === "string") parts.push(label)
-    } else if (type === "hardBreak") parts.push(" ")
-    if (Array.isArray(content)) {
-      for (const child of content) walk(child, depth + 1)
-      parts.push(" ")
-    }
-  }
-  walk(value, 0)
-  return parts.join("")
-}
-
-export function descriptionPreview(value: unknown): string | null {
-  const text = flattenText(value)
-    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-  if (!text) return null
-  const chars = Array.from(text)
-  return chars.length > PREVIEW_LENGTH
-    ? `${chars.slice(0, PREVIEW_LENGTH).join("").trimEnd()}…`
-    : text
 }

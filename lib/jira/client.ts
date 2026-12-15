@@ -54,6 +54,11 @@ const subtaskSchema = z.object({
       summary: z.string().optional(),
       status: statusSchema.nullable().optional(),
       issuetype: namedSchema.nullable().optional(),
+      assignee: z
+        .object({ displayName: z.string().optional() })
+        .passthrough()
+        .nullable()
+        .optional(),
     })
     .optional(),
 })
