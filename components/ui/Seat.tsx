@@ -81,13 +81,23 @@ export function Seat({
           <span className={styles.slot} />
         )}
       </div>
-      <span className={styles.avatar}>
-        <Avatar seed={seed ?? name} style={avatarStyle} size="md" />
-        {host && (
-          <span className={styles.host} title="Dealer">
-            <span aria-hidden="true">D</span>
-            <span className={utilStyles.visuallyHidden}>Dealer</span>
-          </span>
+      <span className={styles.avatarRow}>
+        <span className={styles.avatar}>
+          <Avatar seed={seed ?? name} style={avatarStyle} size="md" />
+          {host && (
+            <span className={styles.host} title="Dealer">
+              <span aria-hidden="true">D</span>
+              <span className={utilStyles.visuallyHidden}>Dealer</span>
+            </span>
+          )}
+        </span>
+        {chips !== undefined && (
+          <ChipStack
+            balance={chips}
+            compact
+            delta={chipDelta}
+            className={styles.chips}
+          />
         )}
       </span>
       <span className={styles.name}>
@@ -110,9 +120,6 @@ export function Seat({
           </span>
         )}
       </span>
-      {chips !== undefined && (
-        <ChipStack balance={chips} delta={chipDelta} className={styles.chips} />
-      )}
       <span className={styles.status}>
         {revealed && result ? RESULT[result] : STATUS[state]}
         {state === "thinking" && (

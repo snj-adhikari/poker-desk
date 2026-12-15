@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import { chipDenominations } from "@/lib/chips"
 import styles from "./ChipStack.module.css"
 
-const COLOURS: Record<number, { bg: string; border: string }> = {
+export const CHIP_COLOURS: Record<number, { bg: string; border: string }> = {
   100: { bg: "#1a1a1a", border: "#444" },
   25: { bg: "#2d7a2d", border: "#1a4a1a" },
   5: { bg: "#c0392b", border: "#7b241c" },
@@ -14,10 +14,16 @@ const COLOURS: Record<number, { bg: string; border: string }> = {
 interface ChipStackProps {
   balance: number
   delta?: number
+  compact?: boolean
   className?: string
 }
 
-export function ChipStack({ balance, delta, className }: ChipStackProps) {
+export function ChipStack({
+  balance,
+  delta,
+  compact,
+  className,
+}: ChipStackProps) {
   const deltaRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
@@ -42,7 +48,11 @@ export function ChipStack({ balance, delta, className }: ChipStackProps) {
   const overflow = discs.length > 7
 
   return (
-    <span className={[styles.root, className].filter(Boolean).join(" ")}>
+    <span
+      className={[styles.root, compact && styles.compact, className]
+        .filter(Boolean)
+        .join(" ")}
+    >
       {delta !== undefined && delta !== 0 && (
         <span
           ref={deltaRef}
@@ -60,8 +70,8 @@ export function ChipStack({ balance, delta, className }: ChipStackProps) {
             key={i}
             className={styles.disc}
             style={{
-              background: COLOURS[disc.denom].bg,
-              borderColor: COLOURS[disc.denom].border,
+              background: CHIP_COLOURS[disc.denom].bg,
+              borderColor: CHIP_COLOURS[disc.denom].border,
             }}
           />
         ))}

@@ -19,6 +19,13 @@
   border-radius: var(--radius-sm);
 }
 
+.avatarRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
 .avatar {
   position: relative;
 }

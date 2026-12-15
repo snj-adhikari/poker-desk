@@ -38,7 +38,7 @@
 .label {
   font-size: 11px;
   font-variant-numeric: tabular-nums;
-  color: var(--color-text-muted, #888);
+  color: var(--muted, #888);
 }
 
 .delta {
@@ -77,4 +77,18 @@
   100% {
     opacity: 0;
   }
+}
+
+.compact .disc {
+  width: 14px;
+  height: 14px;
+  margin-top: -9px;
+}
+
+.compact .disc:first-child {
+  margin-top: 0;
+}
+
+.compact .overflow {
+  font-size: 8px;
 }
