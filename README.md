@@ -222,6 +222,23 @@ Key files:
 
 > > > > > > > Stashed changes
 
+## Results, argue, and chip bonuses
+
+After reveal, `ResultsPopup` replaces the raw stats panel and shows overall mean/median/spread/agreement, per-role max/min, any argued point overrides, and bonus chip awards once a ticket is finalised.
+
+**Agree banner** — when every numeric vote sits within one deck step, a consensus banner appears above the deck.
+
+**Argue phase** — the dealer clicks Argue to open a re-vote phase (`status = "arguing"`). Every player gets `ArguePopup`: they can pick a new card from the full deck, enter custom hours (hours tables only), or Stay. A changed vote replaces their revealed vote for that round; both original and revised are stored. The dealer closes the phase, locking all submissions; late changes after close are rejected. Calculations (winner, bonuses) use the final votes after close.
+
+**Finalise** — the dealer clicks Finalise to record the agreed estimate on `ticket_finalise` and compute chip bonuses idempotently. Bonuses (`BONUS_EXACT = 10`, `BONUS_NEAR = 5`, `BONUS_ARGUED_HIGH = 5`) are recorded in `ticket_bonus_ledger`. Balance updates wire in after the chip-balance tables (from the chips PR) are rebased in.
+
+**Penalty vote** — after reveal, every player except the dealer and the lowest voter can vote Deduct or Keep. Penalty applies only on unanimous Deduct; ties for lowest skip the popup. The idempotent vote is stored in `round_penalty_vote`.
+
+- Pure bonus/agreement logic: `lib/chips-results.ts` — `computeBonuses`, `detectAgreement`, `findLowestVoter`
+- Server actions: `lib/tables/actions.ts` — `submitArgue`, `closeArgue`, `finaliseTicket`, `submitPenaltyVote`
+- UI: `components/ui/ArguePopup.tsx`, `components/ui/ResultsPopup.tsx`
+- Schema: `round_argue`, `round_penalty_vote`, `ticket_finalise`, `ticket_bonus_ledger`
+
 ## Room chat and the Dealer bot
 
 - Each table has its own Ably channel, `chat:<tableId>`; other rooms never receive its messages

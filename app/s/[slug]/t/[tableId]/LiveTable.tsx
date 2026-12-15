@@ -4,22 +4,23 @@ import {
   useEffect,
   useOptimistic,
   useReducer,
-  useRef,
   useState,
   useTransition,
 } from "react"
-import { ArgueItem } from "@/components/ui/ArgueItem"
+import { ArguePopup } from "@/components/ui/ArguePopup"
 import { Button } from "@/components/ui/Button"
 import { CardGuide } from "@/components/ui/CardGuide"
+import { Confetti } from "@/components/ui/Confetti"
 import { Deck } from "@/components/ui/Deck"
-import { Input } from "@/components/ui/Input"
 import { FeltTable } from "@/components/ui/FeltTable"
 import { OptionalTickets } from "@/components/ui/OptionalTickets"
+import { ResultsPopup } from "@/components/ui/ResultsPopup"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import stageStyles from "@/components/ui/TableStage.module.css"
-import { Timer } from "@/components/ui/Timer"
 import { toast } from "@/components/ui/Toast"
-import { argueReasons, scriptedVotes } from "@/lib/mock"
+import { WinnerWindow } from "@/components/ui/WinnerWindow"
+import { computeBonuses } from "@/lib/chips-results"
+import { scriptedVotes } from "@/lib/mock"
 import type { ActionState } from "@/lib/spaces/actions"
 import { computeChipResult } from "@/lib/chips"
 import {
@@ -32,19 +33,22 @@ import {
   type TablePlay,
 } from "@/lib/table"
 import {
-  addArgument,
   addTicket,
   advanceTicket,
   agreeEstimate,
   argueRound,
   castVote,
   clearVotes,
+  closeArgue,
   editTicket,
+  finaliseTicket,
   removeTicket,
   revealRound,
   setParticipantRole,
   startRound,
   startFreeRound,
+  submitArgue,
+  submitPenaltyVote,
 } from "@/lib/tables/actions"
 import { suitFromIndex, suitPalette } from "@/lib/player-suit"
 import { assignSuit } from "@/lib/tables/suits"
@@ -85,12 +89,8 @@ export function LiveTable({
   )
   const [guide, setGuide] = useState(false)
   const [rolePrompted, setRolePrompted] = useState(false)
-  const [seconds, setSeconds] = useState(120)
-  const [posts, setPosts] = useState<string[]>([])
-  const [draft, setDraft] = useState("")
   const [editing, setEditing] = useState(false)
   const [pending, startTransition] = useTransition()
-  const argueHeading = useRef<HTMLHeadingElement>(null)
 
   const view = play
     ? {
@@ -169,13 +169,21 @@ export function LiveTable({
 
   const roleStats = summary ? summariseByRole(votes, roles) : []
   const chipResult = !voting && play ? computeChipResult(votes, roles) : null
-  const pot = chipLedger.reduce((s, e) => s + e.blind, 0)
   const chipDeltaOf = (userId: string) => {
     const entry = chipLedger.find((e) => e.userId === userId)
     if (!entry) return undefined
     const delta = entry.winnings - entry.blind
     return delta === 0 ? undefined : delta
   }
+  const winners =
+    chipResult && !chipResult.refunded
+      ? chipResult.winners.map((w) => ({
+          userId: w.userId,
+          name: member(w.userId)?.name ?? w.userId,
+          chips: w.amount,
+        }))
+      : []
+  const showWinner = winners.length > 0 && !voting
 
   useEffect(() => {
     if (state.phase !== "voting") return
@@ -190,13 +198,6 @@ export function LiveTable({
     )
     return () => timers.forEach(clearTimeout)
   }, [demo, state.phase, state.round, ticketId])
-
-  useEffect(() => {
-    if (view.phase !== "arguing") return
-    argueHeading.current?.focus()
-    const id = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000)
-    return () => clearInterval(id)
-  }, [view.phase])
 
   const run = (action: () => Promise<ActionState>) =>
     startTransition(async () => {
@@ -228,8 +229,6 @@ export function LiveTable({
   }
 
   function argue() {
-    setSeconds(120)
-    setPosts([])
     if (roundId) return run(() => argueRound(space.slug, table.id, roundId))
     dispatch({ type: "argue" })
   }
@@ -238,16 +237,6 @@ export function LiveTable({
     if (!roundId) return dispatch({ type: "accept", value })
     run(() => agreeEstimate(space.slug, table.id, { roundId, value }))
   }
-
-  function post(body: string) {
-    if (!roundId) return setPosts([...posts, body])
-    run(() => addArgument(space.slug, table.id, { roundId, body }))
-  }
-
-  const reasonOf = (id: string) =>
-    play
-      ? play.arguments.findLast((a) => a.userId === id)?.body
-      : demo && argueReasons[id]
 
   function seatProps(m: Member, index: number) {
     const value = votes[m.userId] || undefined
@@ -277,20 +266,36 @@ export function LiveTable({
     }
   }
 
-  const outliers = summary
-    ? [
-        ...summary.high.map((id) => ({ id, outlier: "high" as const })),
-        ...summary.low.map((id) => ({ id, outlier: "low" as const })),
-      ]
-    : []
-  const me = member(ME)
-  const outlierIds = new Set(outliers.map((o) => o.id))
-  const thread = play
-    ? play.arguments.filter((a) => !outlierIds.has(a.userId))
-    : me
-      ? posts.map((body, i) => ({ id: String(i), userId: ME, body }))
-      : []
   const isDealer = table.dealerId === ME
+
+  const argues = play?.argues ?? {}
+  const argueClosedAt = play?.argueClosedAt ?? null
+  const penaltyVotes = play?.penaltyVotes ?? {}
+  const finalise = play?.finalise ?? null
+
+  const { lowestUserId, penalty } = (() => {
+    if (!summary || view.phase === "voting")
+      return { lowestUserId: null, penalty: false }
+    const numeric = Object.entries(votes)
+      .map(([id, v]) => ({ id, n: Number(v) }))
+      .filter(({ n }) => Number.isFinite(n) && n > 0)
+    if (!numeric.length) return { lowestUserId: null, penalty: false }
+    const min = Math.min(...numeric.map(({ n }) => n))
+    const lowest = numeric.filter(({ n }) => n === min)
+    if (lowest.length !== 1) return { lowestUserId: null, penalty: false }
+    return { lowestUserId: lowest[0].id, penalty: true }
+  })()
+
+  const bonuses = (() => {
+    if (!finalise || !summary?.mean) return []
+    return computeBonuses(
+      votes,
+      argues,
+      finalise.value,
+      space.deck,
+      summary.mean,
+    )
+  })()
   return (
     <main className={styles.page}>
       <header className={styles.header}>
@@ -384,77 +389,14 @@ export function LiveTable({
         >
           <div className={styles.centre} aria-live="polite">
             {summary ? (
-              <>
-                <dl className={styles.stats}>
-                  <div>
-                    <dt>Max</dt>
-                    <dd>{summary.maxValue ?? "-"}</dd>
-                  </div>
-                  <div>
-                    <dt>Min</dt>
-                    <dd>{summary.minValue ?? "-"}</dd>
-                  </div>
-                  <div>
-                    <dt>Mean</dt>
-                    <dd>{summary.mean ?? "-"}</dd>
-                  </div>
-                  <div>
-                    <dt>Median</dt>
-                    <dd>{summary.median ?? "-"}</dd>
-                  </div>
-                  <div>
-                    <dt>Spread</dt>
-                    <dd>{summary.spread ?? "-"}</dd>
-                  </div>
-                  <div>
-                    <dt>Result</dt>
-                    <dd>{summary.consensus ? "Consensus" : "Conflict"}</dd>
-                  </div>
-                </dl>
-                {roleStats.map((rs) => (
-                  <dl key={rs.role} className={styles.stats}>
-                    <div>
-                      <dt>{rs.role.toUpperCase()} max</dt>
-                      <dd>{rs.max}</dd>
-                    </div>
-                    <div>
-                      <dt>{rs.role.toUpperCase()} min</dt>
-                      <dd>{rs.min}</dd>
-                    </div>
-                  </dl>
-                ))}
-                {chipResult && (
-                  <div className={styles.chipInfo}>
-                    <p className={styles.chipNote}>Pot: {pot} chips</p>
-                    {chipResult.refunded ? (
-                      <p className={styles.chipNote}>
-                        All equal — blinds refunded
-                      </p>
-                    ) : (
-                      <ul className={styles.winners}>
-                        {chipResult.winners.map((w) => (
-                          <li key={w.userId}>
-                            <strong>
-                              {member(w.userId)?.name ?? w.userId}
-                            </strong>
-                            {" wins "}+{w.amount}{" "}
-                            <span className={styles.chipMeta}>
-                              (dist {w.distance.toFixed(1)} from avg{" "}
-                              {w.groupAvg.toFixed(1)})
-                            </span>
-                          </li>
-                        ))}
-                        {chipResult.dealerTopUp > 0 && (
-                          <li className={styles.chipMeta}>
-                            Dealer pool covers {chipResult.dealerTopUp} chip
-                            {chipResult.dealerTopUp > 1 ? "s" : ""}
-                          </li>
-                        )}
-                      </ul>
-                    )}
-                  </div>
-                )}
-              </>
+              <ResultsPopup
+                summary={summary}
+                roleStats={roleStats}
+                argues={argues}
+                bonuses={bonuses}
+                nameOf={(id) => member(id)?.name ?? id}
+                finalised={!!finalise}
+              />
             ) : (
               <p>
                 {voters} of {people.length} voted
@@ -493,6 +435,28 @@ export function LiveTable({
               Argue
             </Button>
           )}
+          {play &&
+            ticketId &&
+            view.phase !== "voting" &&
+            !finalise &&
+            summary?.estimate && (
+              <Button
+                variant="secondary"
+                disabled={pending}
+                onClick={() =>
+                  run(() =>
+                    finaliseTicket(
+                      space.slug,
+                      table.id,
+                      ticketId,
+                      summary.estimate!,
+                    ),
+                  )
+                }
+              >
+                Finalise {summary.estimate}
+              </Button>
+            )}
           {!voting && (
             <Button
               variant="secondary"
@@ -537,92 +501,71 @@ export function LiveTable({
         </div>
       )}
 
-      {view.phase === "arguing" && (
-        <section className={styles.argue} aria-labelledby="argue-heading">
-          <div className={styles.header}>
-            <h2 id="argue-heading" ref={argueHeading} tabIndex={-1}>
-              Argue the outliers
-            </h2>
-            <Timer seconds={seconds} />
-          </div>
-          <ul className={styles.thread}>
-            {outliers.map(({ id, outlier }, i) => (
-              <ArgueItem
-                key={`${outlier}-${id}`}
-                name={member(id)?.name ?? id}
-                seed={member(id)?.avatarSeed}
-                avatarStyle={member(id)?.avatarStyle}
-                value={votes[id]}
-                outlier={outlier}
-                reason={reasonOf(id) || "No reason posted yet."}
-                index={i}
-              />
-            ))}
-            {thread.map((a) => (
-              <ArgueItem
-                key={a.id}
-                name={member(a.userId)?.name ?? "Former member"}
-                seed={member(a.userId)?.avatarSeed}
-                avatarStyle={member(a.userId)?.avatarStyle}
-                value={votes[a.userId] || "-"}
-                reason={a.body}
-              />
-            ))}
-          </ul>
-          <form
-            className={styles.post}
-            onSubmit={(e) => {
-              e.preventDefault()
-              if (!draft.trim()) return
-              post(draft.trim())
-              setDraft("")
-            }}
-          >
-            <Input
-              label="Your argument"
-              maxLength={280}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-            />
-            <Button type="submit" variant="secondary" disabled={pending}>
-              Post
-            </Button>
-          </form>
-        </section>
+      {summary?.consensus && view.phase !== "voting" && (
+        <p className={styles.agreedBanner} role="status">
+          Everyone agreed — consensus reached!
+        </p>
       )}
 
-      {showRolePrompt && (
-        <div
-          className={styles.rolePrompt}
-          role="group"
-          aria-label="Set your role"
-        >
-          <p>Are you Dev or QA? (affects chip pot grouping)</p>
-          <div className={styles.roleButtons}>
+      {view.phase === "arguing" && play && roundId && (
+        <ArguePopup
+          deck={space.deck}
+          unit={space.unit}
+          currentValue={votes[ME]}
+          myArgue={argues[ME]}
+          argueClosed={!!argueClosedAt}
+          isDealer={isDealer}
+          pending={pending}
+          onSubmit={(value) =>
+            run(() => submitArgue(space.slug, table.id, value))
+          }
+          onClose={() => run(() => closeArgue(space.slug, table.id, roundId))}
+        />
+      )}
+
+      {play &&
+        roundId &&
+        view.phase !== "voting" &&
+        penalty &&
+        lowestUserId &&
+        ME !== lowestUserId &&
+        ME !== table.dealerId &&
+        !penaltyVotes[ME] && (
+          <div
+            className={styles.penaltyVote}
+            role="group"
+            aria-label="Penalty vote"
+          >
+            <p>
+              <strong>{member(lowestUserId)?.name ?? lowestUserId}</strong> had
+              the lowest estimate. Penalty vote:
+            </p>
             <Button
+              size="sm"
               variant="secondary"
-              onClick={() => {
-                setRolePrompted(true)
-                run(() => setParticipantRole(space.slug, table.id, "dev"))
-              }}
+              disabled={pending}
+              onClick={() =>
+                run(() =>
+                  submitPenaltyVote(space.slug, table.id, roundId, "deduct"),
+                )
+              }
             >
-              Dev
+              Deduct
             </Button>
             <Button
-              variant="secondary"
-              onClick={() => {
-                setRolePrompted(true)
-                run(() => setParticipantRole(space.slug, table.id, "qa"))
-              }}
+              size="sm"
+              variant="ghost"
+              disabled={pending}
+              onClick={() =>
+                run(() =>
+                  submitPenaltyVote(space.slug, table.id, roundId, "keep"),
+                )
+              }
             >
-              QA
-            </Button>
-            <Button variant="ghost" onClick={() => setRolePrompted(true)}>
-              Skip
+              Keep
             </Button>
           </div>
-        </div>
-      )}
+        )}
 
       <Deck
         values={space.deck}
@@ -692,6 +635,9 @@ export function LiveTable({
       {play && !demo && (
         <TableChat slug={space.slug} tableId={table.id} currentUserId={ME} />
       )}
+
+      {showWinner && <Confetti />}
+      {showWinner && <WinnerWindow winners={winners} currentUserId={ME} />}
     </main>
   )
 }
