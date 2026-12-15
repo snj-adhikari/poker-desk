@@ -6,11 +6,13 @@ import {
   waitFor,
 } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+const refresh = vi.hoisted(() => vi.fn())
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }))
 import { JiraImport } from "./JiraImport"
 
 afterEach(() => {
   cleanup()
+  refresh.mockReset()
   vi.unstubAllGlobals()
   history.replaceState(null, "", "/")
 })
@@ -575,5 +577,125 @@ it("shows a loading status after the connect popup reports success", async () =>
   )
   resolveSites(Response.json([{ id: "site", name: "Team" }]))
   await screen.findByRole("option", { name: "Team" })
+  await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
+})
+
+function stubPicker(importResponse: () => Promise<Response>) {
+  const card = (key: string) => ({
+    key,
+    title: `${key} title`,
+    status: "To Do",
+    assignee: null,
+    points: null,
+    url: `https://team.atlassian.net/browse/${key}`,
+    subtasks: [],
+  })
+  const fetcher = vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+    void init
+    const url = String(input)
+    if (url.startsWith("/api/jira/import")) return importResponse()
+    if (url.includes("kind=sites"))
+      return Promise.resolve(Response.json([{ id: "s", name: "driveau" }]))
+    if (url.includes("kind=boards"))
+      return Promise.resolve(
+        Response.json([{ id: 1, name: "Marketplace Consumer board" }]),
+      )
+    if (url.includes("kind=sprints"))
+      return Promise.resolve(
+        Response.json([{ id: 7, name: "MC Tech Grooming" }]),
+      )
+    return Promise.resolve(Response.json([card("MC-1"), card("MC-2")]))
+  })
+  vi.stubGlobal("fetch", fetcher)
+  return fetcher
+}
+
+function importBody(fetcher: ReturnType<typeof stubPicker>) {
+  const call = fetcher.mock.calls.find(([u]) =>
+    String(u).startsWith("/api/jira/import"),
+  )
+  return JSON.parse(String(call?.[1]?.body))
+}
+
+it("imports straight away in add mode when the room has no tickets", async () => {
+  const fetcher = stubPicker(() => Promise.resolve(Response.json({})))
+  render(<JiraImport slug="room" tableId="table" ticketCount={0} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Import 2 tickets" }),
+  )
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(screen.queryByText("Replace the round or add to it?")).toBeNull()
+  expect(importBody(fetcher).mode).toBe("add")
+})
+
+it("asks to replace or add when the room already has tickets", async () => {
+  const fetcher = stubPicker(() => Promise.resolve(Response.json({})))
+  render(<JiraImport slug="room" tableId="table" ticketCount={48} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Import 2 tickets" }),
+  )
+  expect(
+    await screen.findByText("Replace the round or add to it?"),
+  ).toBeInTheDocument()
+  expect(
+    fetcher.mock.calls.some(([u]) => String(u).startsWith("/api/jira/import")),
+  ).toBe(false)
+  fireEvent.click(screen.getByRole("button", { name: "Replace round" }))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(importBody(fetcher)).toMatchObject({
+    mode: "replace",
+    keys: ["MC-1", "MC-2"],
+  })
+})
+
+it("sends add mode from the Add to round choice", async () => {
+  const fetcher = stubPicker(() => Promise.resolve(Response.json({})))
+  render(<JiraImport slug="room" tableId="table" ticketCount={3} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Import 2 tickets" }),
+  )
+  fireEvent.click(await screen.findByRole("button", { name: "Add to round" }))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
+  expect(importBody(fetcher).mode).toBe("add")
+})
+
+it("cancelling the popup does not import", async () => {
+  const fetcher = stubPicker(() => Promise.resolve(Response.json({})))
+  render(<JiraImport slug="room" tableId="table" ticketCount={3} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Import 2 tickets" }),
+  )
+  const title = await screen.findByText("Replace the round or add to it?")
+  const closeButtons = screen.getAllByRole("button", { name: "Close" })
+  fireEvent.click(closeButtons[closeButtons.length - 1])
+  await waitFor(() => expect(title).not.toBeInTheDocument())
+  expect(
+    fetcher.mock.calls.some(([u]) => String(u).startsWith("/api/jira/import")),
+  ).toBe(false)
+  expect(refresh).not.toHaveBeenCalled()
+})
+
+it("blocks the page with a polite status while importing, until the refresh settles", async () => {
+  let finish: (r: Response) => void = () => {}
+  stubPicker(
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve
+      }),
+  )
+  render(<JiraImport slug="room" tableId="table" ticketCount={0} />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Import 2 tickets" }),
+  )
+  const status = await screen.findByRole("status")
+  expect(status).toHaveTextContent("Importing tickets")
+  expect(status).toHaveAttribute("aria-live", "polite")
+  finish(Response.json({}))
+  await waitFor(() => expect(refresh).toHaveBeenCalled())
   await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
 })

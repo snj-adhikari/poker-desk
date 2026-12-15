@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { z } from "zod"
 import { Button } from "@/components/ui/Button"
@@ -58,6 +58,14 @@ function errorMessage(reason: string | null, detail: string | null): string {
     return `Atlassian rejected the connection${detail ? ` (${detail})` : ""}. Try connecting again.`
   return "Jira connection was not completed. Try connecting again."
 }
+
+const BLOCKING_LABELS = new Set([
+  "Connecting to Jira…",
+  "Refreshing Jira connection…",
+  "Importing tickets…",
+])
+
+type ImportMode = "replace" | "add"
 
 function Loading({ label }: { label: string }) {
   return (
@@ -155,11 +163,15 @@ function Subtasks({
 export function JiraImport({
   slug,
   tableId,
+  ticketCount = 0,
 }: {
   slug: string
   tableId: string
+  ticketCount?: number
 }) {
   const router = useRouter()
+  const [refreshing, startRefresh] = useTransition()
+  const [confirmOpen, setConfirmOpen] = useState(false)
   const [connected, setConnected] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [sites, setSites] = useState<z.infer<typeof sitesSchema>>([])
@@ -174,7 +186,13 @@ export function JiraImport({
   const [loading, setLoading] = useState<string | null>(
     "Checking Jira connection…",
   )
-  const busy = loading !== null
+  const blocking =
+    loading !== null && BLOCKING_LABELS.has(loading)
+      ? loading
+      : refreshing
+        ? "Importing tickets…"
+        : null
+  const busy = loading !== null || refreshing
   const [error, setError] = useState(() => {
     if (typeof window === "undefined") return ""
     const p = new URLSearchParams(window.location.search)
@@ -423,8 +441,15 @@ export function JiraImport({
     }
   }
 
-  async function importSelected() {
+  function requestImport() {
     if (selected.size === 0) return
+    if (ticketCount > 0) setConfirmOpen(true)
+    else void importSelected("add")
+  }
+
+  async function importSelected(mode: ImportMode) {
+    if (selected.size === 0) return
+    setConfirmOpen(false)
     setLoading("Importing tickets…")
     setError("")
     try {
@@ -439,13 +464,14 @@ export function JiraImport({
             cloudId: site,
             boardId: Number(board),
             source,
+            mode,
             ...(source === "sprint" ? { sprintId } : {}),
             keys: Array.from(selected),
           }),
         }),
       )
       setDialogOpen(false)
-      router.refresh()
+      startRefresh(() => router.refresh())
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not import tickets")
     } finally {
@@ -474,7 +500,7 @@ export function JiraImport({
   return (
     <div className={styles.root}>
       <h3>Jira tickets</h3>
-      {loading && !dialogOpen && <Loading label={loading} />}
+      {loading && !blocking && !dialogOpen && <Loading label={loading} />}
       {connected ? (
         <div className={styles.connectedRow}>
           <span className={styles.chip}>{siteName || "Jira"}</span>
@@ -640,14 +666,46 @@ export function JiraImport({
             ))}
           </ul>
           {issues.length > 0 && selected.size > 0 && (
-            <Button onClick={() => void importSelected()} disabled={busy}>
+            <Button onClick={requestImport} disabled={busy}>
               Import {selected.size}{" "}
               {selected.size === 1 ? "ticket" : "tickets"}
             </Button>
           )}
-          {loading && dialogOpen && <Loading label={loading} />}
+          {loading && !blocking && dialogOpen && <Loading label={loading} />}
           {error && <p role="alert">{error}</p>}
         </div>
+      </Modal>
+
+      <Modal
+        open={confirmOpen}
+        title="Replace the round or add to it?"
+        onClose={() => setConfirmOpen(false)}
+        footer={
+          <div className={styles.confirmActions}>
+            <Button
+              variant="danger"
+              onClick={() => void importSelected("replace")}
+            >
+              Replace round
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => void importSelected("add")}
+            >
+              Add to round
+            </Button>
+          </div>
+        }
+      >
+        <p>
+          Replace round removes the tickets that are not finalised and starts
+          again at ticket 1 with your {selected.size} picked. Add to round keeps
+          the current tickets and skips any already in the room.
+        </p>
+      </Modal>
+
+      <Modal open={blocking !== null} title="Please wait">
+        <Loading label={blocking ?? ""} />
       </Modal>
     </div>
   )

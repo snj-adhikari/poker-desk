@@ -1,11 +1,13 @@
 import { NextRequest } from "next/server"
-import { expect, it, vi } from "vitest"
+import { PgDialect } from "drizzle-orm/pg-core"
+import { beforeEach, expect, it, vi } from "vitest"
 vi.mock("server-only", () => ({}))
 const dealerForRequest = vi.hoisted(() => vi.fn())
 const mocks = vi.hoisted(() => ({
   listAccessibleResources: vi.fn(),
   listBoardIssues: vi.fn(),
   insert: vi.fn(),
+  deleteWhere: vi.fn(),
   rows: [] as unknown[][],
 }))
 vi.mock("@/lib/jira/client", () => ({
@@ -38,6 +40,11 @@ vi.mock("@/lib/db/client", () => ({
           return chain
         },
         insert: () => ({ values: mocks.insert }),
+        delete: () => ({
+          where: (clause: unknown) => ({
+            returning: () => mocks.deleteWhere(clause),
+          }),
+        }),
       }),
   },
 }))
@@ -121,7 +128,7 @@ it("imports selected board tickets in board order and skips existing keys", asyn
     }),
   )
   expect(result.status).toBe(200)
-  expect(await result.json()).toEqual({ imported: 1, skipped: 1 })
+  expect(await result.json()).toEqual({ imported: 1, skipped: 1, removed: 0 })
   expect(mocks.insert).toHaveBeenCalledWith([
     expect.objectContaining({
       tableId,
@@ -155,4 +162,131 @@ it("refuses to import a subtask on its own", async () => {
   )
   expect(result.status).toBe(409)
   expect(mocks.insert).not.toHaveBeenCalled()
+})
+
+const cloudId = "3a9bc3e2-25a4-4c03-9ca4-d3a6a6599598"
+
+function importRequest(extra: Record<string, unknown>) {
+  return new NextRequest("https://poker.example/api/jira/import", {
+    method: "POST",
+    headers: {
+      origin: "https://poker.example",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      slug: "room",
+      tableId,
+      cloudId,
+      boardId: 1,
+      source: "board",
+      ...extra,
+    }),
+  })
+}
+
+function arrange() {
+  dealerForRequest.mockResolvedValue({
+    session: { user: { id: "u" }, session: { id: "s" } },
+  })
+  loadGrant.mockResolvedValue({
+    userId: "u",
+    sessionId: "s",
+    slug: "room",
+    tableId,
+    accessToken: "token",
+    expiresAt: Date.now() + 60000,
+  })
+  mocks.listAccessibleResources.mockResolvedValue([
+    { id: cloudId, url: "https://team.atlassian.net" },
+  ])
+  mocks.listBoardIssues.mockResolvedValue([
+    { key: "PA-1", fields: { summary: "First", issuetype: { name: "Task" } } },
+    { key: "PA-2", fields: { summary: "Second", issuetype: { name: "Task" } } },
+    { key: "PA-3", fields: { summary: "Third", issuetype: { name: "Task" } } },
+  ])
+}
+
+beforeEach(() => {
+  mocks.insert.mockReset().mockResolvedValue(undefined)
+  mocks.deleteWhere.mockReset().mockResolvedValue([])
+  mocks.rows = []
+})
+
+it("rejects an empty selection", async () => {
+  arrange()
+  const result = await POST(importRequest({ keys: [] }))
+  expect(result.status).toBe(400)
+  expect(mocks.insert).not.toHaveBeenCalled()
+  expect(mocks.deleteWhere).not.toHaveBeenCalled()
+})
+
+it("rejects an unknown mode", async () => {
+  arrange()
+  const result = await POST(importRequest({ keys: ["PA-1"], mode: "wipe" }))
+  expect(result.status).toBe(400)
+})
+
+it("replaces not-yet-finalised tickets and renumbers the new batch from 1", async () => {
+  arrange()
+  mocks.deleteWhere.mockResolvedValue(
+    Array.from({ length: 48 }, (_, i) => ({ id: `t${i}` })),
+  )
+  mocks.rows = [[{ dealerId: "u", status: "open" }], [], [{ value: 0 }]]
+  const result = await POST(
+    importRequest({ keys: ["PA-2", "PA-1", "PA-3"], mode: "replace" }),
+  )
+  expect(await result.json()).toEqual({
+    imported: 3,
+    skipped: 0,
+    removed: 48,
+  })
+  expect(mocks.insert).toHaveBeenCalledWith([
+    expect.objectContaining({ jiraKey: "PA-1", order: 1 }),
+    expect.objectContaining({ jiraKey: "PA-2", order: 2 }),
+    expect.objectContaining({ jiraKey: "PA-3", order: 3 }),
+  ])
+})
+
+it("only deletes tickets without a finalise row and keeps them in order", async () => {
+  arrange()
+  mocks.rows = [
+    [{ dealerId: "u", status: "open" }],
+    [{ jiraKey: "PA-1" }],
+    [{ value: 2 }],
+  ]
+  const result = await POST(
+    importRequest({ keys: ["PA-1", "PA-2"], mode: "replace" }),
+  )
+  expect(await result.json()).toEqual({ imported: 1, skipped: 1, removed: 0 })
+  const { sql: text } = new PgDialect().sqlToQuery(
+    mocks.deleteWhere.mock.calls[0][0],
+  )
+  expect(text).toContain("not in (select")
+  expect(text).toContain('"ticket_finalise"."ticket_id"')
+  expect(mocks.insert).toHaveBeenCalledWith([
+    expect.objectContaining({ jiraKey: "PA-2", order: 3 }),
+  ])
+})
+
+it("never deletes in add mode, and add is the default", async () => {
+  arrange()
+  mocks.rows = [
+    [{ dealerId: "u", status: "open" }],
+    [{ jiraKey: "PA-1" }],
+    [{ value: 5 }],
+  ]
+  const result = await POST(importRequest({ keys: ["PA-1", "PA-2"] }))
+  expect(await result.json()).toEqual({ imported: 1, skipped: 1, removed: 0 })
+  expect(mocks.deleteWhere).not.toHaveBeenCalled()
+  expect(mocks.insert).toHaveBeenCalledWith([
+    expect.objectContaining({ jiraKey: "PA-2", order: 6 }),
+  ])
+})
+
+it("refuses a replace when the table is not open or the dealer changed", async () => {
+  arrange()
+  mocks.rows = [[{ dealerId: "someone-else", status: "open" }]]
+  const result = await POST(importRequest({ keys: ["PA-1"], mode: "replace" }))
+  expect(result.status).toBe(403)
+  expect(mocks.deleteWhere).not.toHaveBeenCalled()
 })
