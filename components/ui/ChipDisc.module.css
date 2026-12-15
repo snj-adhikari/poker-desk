@@ -1,0 +1,79 @@
+.disc {
+  --w: var(--chip-w, 26px);
+  --h: var(--chip-h, 13px);
+  --t: var(--chip-t, 4px);
+  --face: #8a8578;
+  --edge: #55524a;
+  --rim: #f1ede0;
+
+  position: relative;
+  flex-shrink: 0;
+  inline-size: var(--w);
+  block-size: var(--h);
+  transform: translateX(var(--jx, 0));
+}
+
+.disc::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto auto 0;
+  inline-size: 100%;
+  block-size: calc(var(--h) + var(--t));
+  border-radius: 50% / calc(var(--h) / 2);
+  background-color: var(--edge);
+  background-image: repeating-linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--rim) 55%, transparent) 0 2px,
+    transparent 2px 5px
+  );
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 40%);
+  transition: background-color 0.35s ease;
+}
+
+.disc::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background-color: var(--face);
+  background-image: repeating-conic-gradient(
+    var(--rim) 0 12deg,
+    transparent 12deg 45deg
+  );
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
+  transition: background-color 0.35s ease;
+}
+
+.value {
+  position: absolute;
+  inset: 17% 22%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background-color: var(--face);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rim) 70%, transparent);
+  color: #fff;
+  font-size: 7px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 45%);
+  transition: background-color 0.35s ease;
+}
+
+.flyer {
+  position: absolute;
+  z-index: 5;
+  margin: calc(var(--h) / -2) 0 0 calc(var(--w) / -2);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .disc::before,
+  .disc::after,
+  .value {
+    transition: none;
+  }
+}

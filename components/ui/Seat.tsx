@@ -24,6 +24,7 @@ interface SeatProps {
   className?: string
   chips?: number
   chipDelta?: number
+  chipOwner?: string
 }
 
 const STATUS: Record<SeatState, string> = {
@@ -55,6 +56,7 @@ export function Seat({
   className,
   chips,
   chipDelta,
+  chipOwner,
 }: SeatProps) {
   const revealed = state === "revealed" && value !== undefined
   return (
@@ -96,6 +98,7 @@ export function Seat({
             balance={chips}
             compact
             delta={chipDelta}
+            owner={chipOwner ?? seed ?? name}
             className={styles.chips}
           />
         )}

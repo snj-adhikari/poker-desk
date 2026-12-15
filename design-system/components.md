@@ -130,7 +130,7 @@ From `design-motion.json`. Registered properties: `--lift` (<length>), `--squash
 | modal-open | 180 ms | `var(--ease-out)` | `0ms` | @starting-style | 150 ms opacity only |
 | argue-panel-slide | 320 ms | `var(--ease-out)` | `0ms` | @starting-style | 150 ms opacity only |
 | page-transition | 260 ms | `var(--ease-out)` | `0ms` | view-transition | 150 ms root crossfade, no slide |
-| chip-flight | 650 ms | `cubic-bezier(.3,.7,.3,1)` | `index * 90ms, seat * 120ms` | Web Animations API | none, no discs fly |
+| chip-flight | 650 ms | `cubic-bezier(.3,.7,.3,1)` | `350ms recolour + index * 90ms, seat * 120ms` | Web Animations API | none, no discs fly |
 | chip-delta-fade | 2000 ms | `ease-in-out` | `0ms` | CSS keyframes | none, badge static then hidden after 2 s |
 | winner-confetti | 2500 ms | `linear` | `0ms` | requestAnimationFrame | none, nothing drawn |
 
@@ -363,6 +363,7 @@ One person at the table: their card slot, face, name and a status line in words.
 | `you` | `boolean` | false | Marks the current person with a You tag. |
 | `chips` | `number` | undefined | Chip balance; draws a compact ChipStack beside the avatar. |
 | `chipDelta` | `number` | undefined | Signed chip change for the last round, shown as the ChipStack delta badge. |
+| `chipOwner` | `string` | seed or name | User id that picks the chip colour of the seat's stack. |
 | `index` | `number` | undefined | Seat index; sets --i for the stagger. |
 | `className` | `string` | undefined | Extra class. |
 
@@ -511,7 +512,7 @@ A small table scene in one theme and mode, used to compare themes side by side.
 
 ## ChipStack
 
-A chip balance as a stack of denomination discs with the number beneath and an optional change badge.
+A chip balance as individual 3D discs stacked upward, in the owner's chip colour, with the number beneath and an optional change badge.
 
 ```html
 <x-import component-from-global-scope="PokerArena.ChipStack" balance="137" delta="12"></x-import>
@@ -522,10 +523,12 @@ A chip balance as a stack of denomination discs with the number beneath and an o
 | `balance` | `number` | required | Chips to draw and show as the label. |
 | `delta` | `number` | undefined | Signed change above the stack; fades over 2 s. 0 shows nothing. |
 | `compact` | `boolean` | false | Smaller discs, for beside a Seat. |
+| `owner` | `string` | undefined | User id whose stable chip colour tints every disc; neutral grey when absent. |
+| `owners` | `string[]` | undefined | One disc per entry, each in that user's colour (the pot while voting). |
 | `className` | `string` | undefined | Extra class. |
 
-- Variants and states: 1, 5, 25, 100 discs, mixed, overflow (more than 7 discs), compact, delta win, delta loss
-- Tokens: `muted`, `success`, `danger`, `eyebrow-size`, `radius-pill`
+- Variants and states: 1, 5, 25, 100 discs, mixed, overflow (more than 7 discs, shown as +n), compact, owner colour, per-voter owners, delta win, delta loss
+- Tokens: `muted`, `success`, `danger`, `eyebrow-size`
 - Shared classes: none
 - Motion: chip-delta-fade
 - CSS Module: `ChipStack.module.css`, classes `.ChipStack_*` in bundle.css
@@ -541,6 +544,7 @@ The pot at the table centre: a dashed ring holding a ChipStack, and the landing 
 | Prop | Type | Default | Notes |
 | --- | --- | --- | --- |
 | `pot` | `number` | required | Chips in the pot. 0 leaves the ring empty. |
+| `owners` | `string[]` | undefined | One disc per entry in that user's colour: voters while voting, recipients once the result lands. |
 | `className` | `string` | undefined | Extra class. |
 
 - Variants and states: empty, small pot, large pot (overflow)

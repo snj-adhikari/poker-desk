@@ -1,4 +1,4 @@
-<!-- @dsCard group="Table" height=150 -->
+<!-- @dsCard group="Table" height=170 -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>ChipPot</title></head>
@@ -7,7 +7,7 @@
 <script>
   var PA = window.PokerArena, h = React.createElement;
   ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { theme: 'felt', mode: 'dark', style: { padding: 16, display: 'flex', gap: 24, background: 'var(--table)' } },
-    h(PA.ChipPot, { pot: 0 }), h(PA.ChipPot, { pot: 6 }), h(PA.ChipPot, { pot: 40 }), h(PA.ChipPot, { pot: 250 })));
+    h(PA.ChipPot, { pot: 0 }), h(PA.ChipPot, { pot: 6, owners: ['sam', 'priya', 'jo'] }), h(PA.ChipPot, { pot: 6, owners: ['sam', 'sam', 'sam'] }), h(PA.ChipPot, { pot: 8, owners: ['sam', 'sam', 'jo', 'jo'] }), h(PA.ChipPot, { pot: 40 }), h(PA.ChipPot, { pot: 250 })));
 </script>
 </body>
 </html>

@@ -481,6 +481,12 @@ export function DevUiShell() {
             <ChipStack balance={137} compact />
             <ChipStack balance={1012} delta={12} />
             <ChipStack balance={998} delta={-2} />
+            <ChipStack balance={137} owner="sam" />
+            <ChipStack balance={137} owner="priya" />
+            <ChipStack balance={137} owner="jo" />
+            <ChipStack balance={137} owner="lee" compact />
+            <ChipStack balance={8} owners={["sam", "priya", "jo", "lee"]} />
+            <ChipStack balance={12} owners={["sam", "sam", "sam", "jo", "jo", "jo"]} />
           </div>
         </section>
 
