@@ -14,6 +14,7 @@ import { CardGuide } from "@/components/ui/CardGuide"
 import { Confetti } from "@/components/ui/Confetti"
 import { Deck } from "@/components/ui/Deck"
 import { FeltTable } from "@/components/ui/FeltTable"
+import { Modal } from "@/components/ui/Modal"
 import { useChipFlights } from "@/components/ui/useChipFlights"
 import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { ResultsPopup } from "@/components/ui/ResultsPopup"
@@ -41,6 +42,7 @@ import {
   agreeEstimate,
   argueRound,
   castVote,
+  clearTickets,
   clearVotes,
   closeArgue,
   editTicket,
@@ -95,6 +97,7 @@ export function LiveTable({
   const [guide, setGuide] = useState(false)
   const [rolePrompted, setRolePrompted] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
   const [pending, startTransition] = useTransition()
 
   const view = play
@@ -318,14 +321,59 @@ export function LiveTable({
           <h1>{table.name}</h1>
           {titleAction}
         </div>
-        <Button
-          variant="ghost"
-          aria-expanded={guide}
-          onClick={() => setGuide(!guide)}
-        >
-          {guide ? "Hide card guide" : "Card guide"}
-        </Button>
+        <div className={styles.headerActions}>
+          {play && isDealer && tickets.length > 0 && (
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() => setClearOpen(true)}
+            >
+              Clear tickets
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            aria-expanded={guide}
+            onClick={() => setGuide(!guide)}
+          >
+            {guide ? "Hide card guide" : "Card guide"}
+          </Button>
+        </div>
       </header>
+      <Modal
+        open={clearOpen}
+        title="Clear all tickets and start a fresh round?"
+        onClose={() => !pending && setClearOpen(false)}
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => setClearOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const { error } = await clearTickets(space.slug, table.id)
+                  if (error) toast.error(error)
+                  else setClearOpen(false)
+                })
+              }
+            >
+              {pending ? "Clearing…" : "Clear tickets"}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Tickets that are not finalised, and their votes, are removed.
+          Finalised tickets and chip results stay.
+        </p>
+      </Modal>
       {!demo && isDealer && table.status === "open" && (
         <ShareTable
           slug={space.slug}
@@ -603,7 +651,13 @@ export function LiveTable({
 
       {play && isDealer && (
         <OptionalTickets
-          jira={<JiraImport slug={space.slug} tableId={table.id} />}
+          jira={
+            <JiraImport
+              slug={space.slug}
+              tableId={table.id}
+              ticketCount={tickets.length}
+            />
+          }
         >
           {ticket && (
             <div className={styles.controls}>

@@ -42,6 +42,7 @@ import { requireTableUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
 import { canAgree, summarise, type ParticipantRole } from "@/lib/table"
 import { canJoinTable, shareCookieName } from "@/lib/tables/access"
+import { unfinalisedTickets } from "@/lib/tables/unfinalised"
 import {
   argumentSchema,
   estimateSchema,
@@ -185,6 +186,19 @@ export async function removeTicket(
     await db
       .delete(ticket)
       .where(and(eq(ticket.id, ticketId), eq(ticket.tableId, ctx.tableId)))
+  })
+}
+
+export async function clearTickets(slug: string, tableId: string) {
+  return onTable(slug, tableId, true, async (ctx) => {
+    try {
+      await db.transaction(async (tx) => {
+        await lockTable(tx, ctx.tableId)
+        await tx.delete(ticket).where(unfinalisedTickets(ctx.tableId))
+      })
+    } catch {
+      return "Could not clear tickets. Try again"
+    }
   })
 }
 
