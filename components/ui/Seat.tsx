@@ -1,5 +1,6 @@
 import clsx from "clsx"
 import { Avatar } from "./Avatar"
+import { ChipStack } from "./ChipStack"
 import { PlayingCard } from "./PlayingCard"
 import type { SuitPalette } from "@/lib/player-suit"
 import styles from "./Seat.module.css"
@@ -110,15 +111,7 @@ export function Seat({
         )}
       </span>
       {chips !== undefined && (
-        <span className={styles.chips}>
-          {chips}
-          {chipDelta !== undefined && chipDelta !== 0 && (
-            <span className={chipDelta > 0 ? styles.chipWin : styles.chipLoss}>
-              {chipDelta > 0 ? "+" : ""}
-              {chipDelta}
-            </span>
-          )}
-        </span>
+        <ChipStack balance={chips} delta={chipDelta} className={styles.chips} />
       )}
       <span className={styles.status}>
         {revealed && result ? RESULT[result] : STATUS[state]}

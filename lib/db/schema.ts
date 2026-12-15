@@ -419,3 +419,58 @@ export const userChipProfile = pgTable("user_chip_profile", {
   roundsPlayed: integer("rounds_played").notNull().default(0),
   roundsWon: integer("rounds_won").notNull().default(0),
 })
+
+export const roundArgue = pgTable(
+  "round_argue",
+  {
+    roundId: text("round_id")
+      .notNull()
+      .references(() => round.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    value: text("value").notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.roundId, t.userId] })],
+)
+
+export const roundPenaltyVote = pgTable(
+  "round_penalty_vote",
+  {
+    roundId: text("round_id")
+      .notNull()
+      .references(() => round.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    vote: text("vote").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.roundId, t.userId] }),
+    check("round_penalty_vote_check", sql`${t.vote} in ('deduct', 'keep')`),
+  ],
+)
+
+export const ticketFinalise = pgTable("ticket_finalise", {
+  ticketId: text("ticket_id")
+    .primaryKey()
+    .references(() => ticket.id, { onDelete: "cascade" }),
+  finalValue: text("final_value").notNull(),
+  finalisedAt: timestamp("finalised_at", { withTimezone: true }).notNull(),
+  finalisedBy: userRef("finalised_by"),
+})
+
+export const ticketBonusLedger = pgTable(
+  "ticket_bonus_ledger",
+  {
+    ticketId: text("ticket_id")
+      .notNull()
+      .references(() => ticket.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    bonus: integer("bonus").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.userId] })],
+)

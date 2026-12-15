@@ -6,10 +6,13 @@ import { db } from "@/lib/db/client"
 import {
   argument,
   round,
+  roundArgue,
   roundChipLedger,
+  roundPenaltyVote,
   tableChipBalance,
   tableParticipant,
   ticket,
+  ticketFinalise,
   vote,
 } from "@/lib/db/schema"
 import { hideVotes, type ParticipantRole, type TablePlay } from "@/lib/table"
@@ -73,37 +76,74 @@ export async function getTablePlay(
       roles,
       chipBalances,
       chipLedger: [],
+      argues: {},
+      argueClosedAt: null,
+      penaltyVotes: {},
+      finalise: null,
     }
 
-  const [votes, previous, args, ledger] = await Promise.all([
-    db.select(voteFields).from(vote).where(eq(vote.roundId, latest.id)),
-    db
-      .select(voteFields)
-      .from(vote)
-      .innerJoin(round, eq(round.id, vote.roundId))
-      .where(
-        and(
-          latest.ticketId
-            ? eq(round.ticketId, latest.ticketId)
-            : eq(round.tableId, tableId),
-          eq(round.n, latest.n - 1),
-          ne(round.status, "voting"),
+  const [votes, previous, args, ledger, argueRows, penaltyRows, finaliseRow] =
+    await Promise.all([
+      db.select(voteFields).from(vote).where(eq(vote.roundId, latest.id)),
+      db
+        .select(voteFields)
+        .from(vote)
+        .innerJoin(round, eq(round.id, vote.roundId))
+        .where(
+          and(
+            latest.ticketId
+              ? eq(round.ticketId, latest.ticketId)
+              : eq(round.tableId, tableId),
+            eq(round.n, latest.n - 1),
+            ne(round.status, "voting"),
+          ),
         ),
-      ),
-    db
-      .select({ id: argument.id, userId: argument.userId, body: argument.body })
-      .from(argument)
-      .where(eq(argument.roundId, latest.id))
-      .orderBy(asc(argument.createdAt)),
-    db
-      .select({
-        userId: roundChipLedger.userId,
-        blind: roundChipLedger.blind,
-        winnings: roundChipLedger.winnings,
-      })
-      .from(roundChipLedger)
-      .where(eq(roundChipLedger.roundId, latest.id)),
-  ])
+      db
+        .select({
+          id: argument.id,
+          userId: argument.userId,
+          body: argument.body,
+        })
+        .from(argument)
+        .where(eq(argument.roundId, latest.id))
+        .orderBy(asc(argument.createdAt)),
+      db
+        .select({
+          userId: roundChipLedger.userId,
+          blind: roundChipLedger.blind,
+          winnings: roundChipLedger.winnings,
+        })
+        .from(roundChipLedger)
+        .where(eq(roundChipLedger.roundId, latest.id)),
+      db
+        .select({
+          userId: roundArgue.userId,
+          value: roundArgue.value,
+          closedAt: roundArgue.closedAt,
+        })
+        .from(roundArgue)
+        .where(eq(roundArgue.roundId, latest.id)),
+      db
+        .select({
+          userId: roundPenaltyVote.userId,
+          vote: roundPenaltyVote.vote,
+        })
+        .from(roundPenaltyVote)
+        .where(eq(roundPenaltyVote.roundId, latest.id)),
+      latest.ticketId
+        ? db
+            .select({
+              value: ticketFinalise.finalValue,
+              at: ticketFinalise.finalisedAt,
+            })
+            .from(ticketFinalise)
+            .where(eq(ticketFinalise.ticketId, latest.ticketId))
+            .limit(1)
+            .then((r) => r[0] ?? null)
+        : Promise.resolve(null),
+    ])
+
+  const argueClosedAt = argueRows.find((r) => r.closedAt)?.closedAt ?? null
 
   return {
     ticketId: latest.ticketId,
@@ -114,5 +154,11 @@ export async function getTablePlay(
     roles,
     chipBalances,
     chipLedger: ledger,
+    argues: Object.fromEntries(argueRows.map((r) => [r.userId, r.value])),
+    argueClosedAt,
+    penaltyVotes: Object.fromEntries(
+      penaltyRows.map((r) => [r.userId, r.vote as "deduct" | "keep"]),
+    ),
+    finalise: finaliseRow,
   }
 }

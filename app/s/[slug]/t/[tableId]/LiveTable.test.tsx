@@ -14,7 +14,15 @@ const startRound = vi.hoisted(() => vi.fn(async () => ({})))
 const advanceTicket = vi.hoisted(() => vi.fn(async () => ({})))
 vi.mock("server-only", () => ({}))
 
-const emptyChips = { roles: {}, chipBalances: {}, chipLedger: [] }
+const emptyChips = {
+  roles: {},
+  chipBalances: {},
+  chipLedger: [],
+  argues: {},
+  argueClosedAt: null,
+  penaltyVotes: {},
+  finalise: null,
+}
 vi.mock("@/lib/tables/actions", () => ({
   addArgument: vi.fn(),
   addTicket: vi.fn(),

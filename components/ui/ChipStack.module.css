@@ -1,0 +1,80 @@
+.root {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+}
+
+.disc {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid;
+  margin-top: -3px;
+  flex-shrink: 0;
+}
+
+.disc:first-child {
+  margin-top: 0;
+}
+
+.overflow {
+  background: #666;
+  border-color: #444;
+  font-size: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.label {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-muted, #888);
+}
+
+.delta {
+  font-size: 11px;
+  font-weight: 600;
+  animation: chip-delta-fade 2s ease-in-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delta {
+    animation: none;
+  }
+}
+
+.win {
+  color: #2d7a2d;
+}
+
+.loss {
+  color: #c0392b;
+}
+
+@keyframes chip-delta-fade {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  80% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}

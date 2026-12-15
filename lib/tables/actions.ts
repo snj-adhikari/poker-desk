@@ -1,6 +1,16 @@
 "use server"
 
-import { and, desc, eq, exists, inArray, or, sql } from "drizzle-orm"
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm"
 import { refresh } from "next/cache"
 import { cookies } from "next/headers"
 import { after } from "next/server"
@@ -12,15 +22,20 @@ import {
   argument,
   pokerTable,
   round,
+  roundArgue,
   roundChipLedger,
   roundChipResult,
+  roundPenaltyVote,
   tableChipBalance,
   tableParticipant,
   ticket,
+  ticketBonusLedger,
+  ticketFinalise,
   user,
   userChipProfile,
   vote,
 } from "@/lib/db/schema"
+import { computeBonuses } from "@/lib/chips-results"
 import { publishBotMessage, type BotEvent } from "@/lib/chat/bot"
 import { publishChanged } from "@/lib/realtime/server"
 import { requireTableUser } from "@/lib/session"
@@ -693,5 +708,265 @@ export async function setParticipantRole(
         set: { tableRole: role },
       })
     after(() => refresh())
+  })
+}
+
+export async function submitArgue(
+  slug: string,
+  tableId: string,
+  value: string,
+): Promise<ActionState> {
+  return onTable(slug, tableId, false, async (ctx) => {
+    return db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      const latest = await latestRound(tx, ctx.tableId)
+      if (!latest || latest.status !== "arguing")
+        return "Argue phase is not open"
+      const [existing] = await tx
+        .select({ closedAt: roundArgue.closedAt })
+        .from(roundArgue)
+        .where(
+          and(
+            eq(roundArgue.roundId, latest.id),
+            eq(roundArgue.userId, ctx.userId),
+          ),
+        )
+        .limit(1)
+      if (existing?.closedAt) return "Argue phase has closed"
+      if (
+        value !== "stay" &&
+        !ctx.deck.includes(value) &&
+        !(
+          ctx.unit === "hours" &&
+          (HOURS_DECK.includes(value) || isCustomValue(value))
+        )
+      )
+        return `Choose a card from the deck or enter custom hours up to ${MAX_CUSTOM}`
+      if (value === "stay") return
+      await tx
+        .insert(roundArgue)
+        .values({ roundId: latest.id, userId: ctx.userId, value })
+        .onConflictDoUpdate({
+          target: [roundArgue.roundId, roundArgue.userId],
+          set: { value },
+        })
+    })
+  })
+}
+
+export async function closeArgue(
+  slug: string,
+  tableId: string,
+  roundId: string,
+): Promise<ActionState> {
+  return onTable(slug, tableId, true, async (ctx) => {
+    if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
+    return db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      const latest = await latestRound(tx, ctx.tableId)
+      if (latest?.id !== roundId || latest.status !== "arguing")
+        return "The round changed. Refresh and try again"
+      const now = new Date()
+      await tx
+        .update(roundArgue)
+        .set({ closedAt: now })
+        .where(
+          and(eq(roundArgue.roundId, roundId), isNull(roundArgue.closedAt)),
+        )
+    })
+  })
+}
+
+export async function submitPenaltyVote(
+  slug: string,
+  tableId: string,
+  roundId: string,
+  penaltyVote: "deduct" | "keep",
+): Promise<ActionState> {
+  return onTable(slug, tableId, false, async (ctx) => {
+    if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
+    return db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      const found = await findRound(roundId, ctx.tableId)
+      if (!found || found.status === "voting") return "Reveal the cards first"
+      await tx
+        .insert(roundPenaltyVote)
+        .values({ roundId, userId: ctx.userId, vote: penaltyVote })
+        .onConflictDoUpdate({
+          target: [roundPenaltyVote.roundId, roundPenaltyVote.userId],
+          set: { vote: penaltyVote },
+        })
+      const allVotes = await tx
+        .select({
+          userId: roundPenaltyVote.userId,
+          vote: roundPenaltyVote.vote,
+        })
+        .from(roundPenaltyVote)
+        .where(eq(roundPenaltyVote.roundId, roundId))
+      const participants = await tx
+        .select({ userId: tableParticipant.userId })
+        .from(tableParticipant)
+        .where(eq(tableParticipant.tableId, ctx.tableId))
+      const eligible = participants.filter((p) => p.userId !== ctx.tableId)
+      if (allVotes.length < eligible.length) return
+      const unanimous = allVotes.every((v) => v.vote === "deduct")
+      if (!unanimous) {
+        ctx.announce({ type: "penaltyVote", outcome: "failed" })
+        return
+      }
+      const roundVotes = await tx
+        .select({ userId: vote.userId, value: vote.value })
+        .from(vote)
+        .where(eq(vote.roundId, roundId))
+      const numeric = roundVotes
+        .map((v) => ({ userId: v.userId, n: Number(v.value) }))
+        .filter(({ n }) => Number.isFinite(n) && n > 0)
+      if (!numeric.length) return
+      const min = Math.min(...numeric.map(({ n }) => n))
+      const lowest = numeric.filter(({ n }) => n === min)
+      if (lowest.length !== 1) return
+      const targetId = lowest[0].userId
+      await tx
+        .insert(tableChipBalance)
+        .values({ tableId: ctx.tableId, userId: targetId, balance: 999 })
+        .onConflictDoUpdate({
+          target: [tableChipBalance.tableId, tableChipBalance.userId],
+          set: { balance: sql`greatest(${tableChipBalance.balance} - 1, 0)` },
+        })
+      const [targetUser] = await tx
+        .select({ name: user.name })
+        .from(user)
+        .where(eq(user.id, targetId))
+      ctx.announce({
+        type: "penaltyVote",
+        outcome: "passed",
+        target: targetUser?.name ?? targetId,
+      })
+    })
+  })
+}
+
+export async function finaliseTicket(
+  slug: string,
+  tableId: string,
+  ticketId: string,
+  finalValue: string,
+): Promise<ActionState> {
+  return onTable(slug, tableId, true, async (ctx) => {
+    if (!ticketIdSchema.safeParse(ticketId).success) return "Unknown ticket"
+    if (
+      !Number.isFinite(Number(finalValue)) ||
+      Number(finalValue) <= 0 ||
+      (!ctx.deck.includes(finalValue) && Number(finalValue) > 999)
+    )
+      return "Pick a numeric card to finalise"
+    return db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      const [existing] = await tx
+        .select({ ticketId: ticketFinalise.ticketId })
+        .from(ticketFinalise)
+        .where(eq(ticketFinalise.ticketId, ticketId))
+        .limit(1)
+      if (existing) return
+      const [latest] = await tx
+        .select({ id: round.id })
+        .from(round)
+        .innerJoin(ticket, eq(ticket.id, round.ticketId))
+        .where(
+          and(
+            eq(ticket.id, ticketId),
+            eq(ticket.tableId, ctx.tableId),
+            ne(round.status, "voting"),
+          ),
+        )
+        .orderBy(desc(round.createdAt), desc(round.n))
+        .limit(1)
+      if (!latest) return "No revealed round for this ticket"
+      const rows = await tx
+        .select({
+          userId: vote.userId,
+          voteValue: vote.value,
+          argueValue: roundArgue.value,
+        })
+        .from(vote)
+        .leftJoin(
+          roundArgue,
+          and(
+            eq(roundArgue.roundId, latest.id),
+            eq(roundArgue.userId, vote.userId),
+          ),
+        )
+        .where(eq(vote.roundId, latest.id))
+      const votes = Object.fromEntries(rows.map((r) => [r.userId, r.voteValue]))
+      const arguedPoints = Object.fromEntries(
+        rows
+          .filter((r) => r.argueValue != null)
+          .map((r) => [r.userId, r.argueValue!]),
+      )
+      const { mean = 0 } = summarise(votes, ctx.deck)
+      const bonuses = computeBonuses(
+        votes,
+        arguedPoints,
+        finalValue,
+        ctx.deck,
+        mean,
+      )
+      await tx.insert(ticketFinalise).values({
+        ticketId,
+        finalValue,
+        finalisedAt: new Date(),
+        finalisedBy: ctx.userId,
+      })
+      await tx
+        .update(ticket)
+        .set({ finalEstimate: finalValue })
+        .where(eq(ticket.id, ticketId))
+      const earners = bonuses.filter((b) => b.bonus > 0)
+      if (earners.length) {
+        await tx
+          .insert(ticketBonusLedger)
+          .values(
+            earners.map((b) => ({
+              ticketId,
+              userId: b.userId,
+              bonus: b.bonus,
+            })),
+          )
+          .onConflictDoNothing()
+        for (const b of earners) {
+          await tx
+            .insert(tableChipBalance)
+            .values({
+              tableId: ctx.tableId,
+              userId: b.userId,
+              balance: 1000 + b.bonus,
+            })
+            .onConflictDoUpdate({
+              target: [tableChipBalance.tableId, tableChipBalance.userId],
+              set: { balance: sql`${tableChipBalance.balance} + ${b.bonus}` },
+            })
+        }
+        const bonusIds = earners.map((b) => b.userId)
+        const loggedIn = await tx
+          .select({ id: user.id })
+          .from(user)
+          .where(and(inArray(user.id, bonusIds), eq(user.isAnonymous, false)))
+        for (const u of loggedIn) {
+          const bonus = earners.find((b) => b.userId === u.id)!.bonus
+          await tx
+            .insert(userChipProfile)
+            .values({
+              userId: u.id,
+              netChips: bonus,
+              roundsPlayed: 0,
+              roundsWon: 0,
+            })
+            .onConflictDoUpdate({
+              target: userChipProfile.userId,
+              set: { netChips: sql`${userChipProfile.netChips} + ${bonus}` },
+            })
+        }
+      }
+    })
   })
 }

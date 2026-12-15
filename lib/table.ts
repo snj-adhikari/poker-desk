@@ -176,6 +176,10 @@ export interface TablePlay {
   roles: Record<string, ParticipantRole>
   chipBalances: Record<string, number>
   chipLedger: { userId: string; blind: number; winnings: number }[]
+  argues: Record<string, string>
+  argueClosedAt: Date | null
+  penaltyVotes: Record<string, "deduct" | "keep">
+  finalise: { value: string; at: Date } | null
 }
 
 export const hideVotes = (
