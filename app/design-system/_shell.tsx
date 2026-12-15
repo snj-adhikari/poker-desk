@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
 import { Badge } from "@/components/ui/Badge"
+import { ChipStack } from "@/components/ui/ChipStack"
 import { Avatar } from "@/components/ui/Avatar"
 import { Deck } from "@/components/ui/Deck"
 import { FeltTable } from "@/components/ui/FeltTable"
@@ -465,6 +466,21 @@ export function DevUiShell() {
                 This renders in flow, without the fixed overlay.
               </Modal>
             </div>
+          </div>
+        </section>
+
+        <section className={styles.section} aria-labelledby="chip-stack">
+          <h2 className={styles.sectionHeading} id="chip-stack">
+            Chip stack
+          </h2>
+          <div className={styles.componentRow}>
+            <ChipStack balance={1} />
+            <ChipStack balance={30} />
+            <ChipStack balance={137} />
+            <ChipStack balance={1250} />
+            <ChipStack balance={137} compact />
+            <ChipStack balance={1012} delta={12} />
+            <ChipStack balance={998} delta={-2} />
           </div>
         </section>
 

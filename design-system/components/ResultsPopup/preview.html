@@ -1,0 +1,17 @@
+<!-- @dsCard group="Room" height=330 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ResultsPopup</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  var names = { sam: 'Sam', mia: 'Mia', theo: 'Theo', rafi: 'Rafi', zane: 'Zane' };
+  var nameOf = function (id) { return names[id]; };
+  var summary = { mean: 5.4, median: 5, spread: 12, consensus: false, high: ['rafi'], low: ['zane'] };
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { padding: 16, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 } },
+    h(PA.ResultsPopup, { summary: summary, roleStats: [{ role: 'dev', max: 13, min: 3 }, { role: 'qa', max: 8, min: 1 }], argues: { rafi: '8' }, bonuses: [], nameOf: nameOf, finalised: false }),
+    h(PA.ResultsPopup, { summary: { mean: 5, median: 5, spread: 0, consensus: true, high: [], low: [] }, roleStats: [], argues: {}, bonuses: [{ userId: 'sam', bonus: 10, reason: ['exact'] }, { userId: 'mia', bonus: 5, reason: ['near'] }], nameOf: nameOf, finalised: true })));
+</script>
+</body>
+</html>

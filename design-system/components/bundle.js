@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"PokerArena","components":[{"name":"ArenaRoot"},{"name":"NavBar"},{"name":"Button"},{"name":"Input"},{"name":"Badge"},{"name":"Chip"},{"name":"Avatar"},{"name":"PlayingCard"},{"name":"Deck"},{"name":"Seat"},{"name":"TicketPanel"},{"name":"ArgueItem"},{"name":"Timer"},{"name":"Toast"},{"name":"Modal"},{"name":"ThemeShowcase"}]} */
+/* @ds-bundle: {"format":4,"namespace":"PokerArena","components":[{"name":"ArenaRoot"},{"name":"NavBar"},{"name":"Button"},{"name":"Input"},{"name":"Badge"},{"name":"Chip"},{"name":"Avatar"},{"name":"PlayingCard"},{"name":"Deck"},{"name":"Seat"},{"name":"TicketPanel"},{"name":"ArgueItem"},{"name":"Timer"},{"name":"Toast"},{"name":"Modal"},{"name":"ThemeShowcase"},{"name":"ChipStack"},{"name":"ChipPot"},{"name":"WinnerWindow"},{"name":"Confetti"},{"name":"ResultsPopup"},{"name":"ArguePopup"}]} */
 (function () {
   var React = window.React;
   var h = React.createElement;
@@ -249,8 +249,10 @@
       h('div', { className: 'Seat_card' }, cardState
         ? h(PlayingCard, { state: cardState, value: props.value, size: 'sm', index: props.index })
         : h('span', { className: 'Seat_slot', 'aria-hidden': 'true' })),
-      h('div', { className: 'Seat_avatar' }, h(Avatar, { seed: props.seed || props.name, size: 'lg' }),
-        props.host ? h('span', { className: 'Seat_host', title: 'Host' }, h(Icon, { name: 'crown', size: 14 }), h('span', { className: 'visually-hidden' }, 'Host')) : null),
+      h('div', { className: 'Seat_avatarRow' },
+        h('div', { className: 'Seat_avatar' }, h(Avatar, { seed: props.seed || props.name, size: 'lg' }),
+          props.host ? h('span', { className: 'Seat_host', title: 'Host' }, h(Icon, { name: 'crown', size: 14 }), h('span', { className: 'visually-hidden' }, 'Host')) : null),
+        props.chips !== undefined ? h(ChipStack, { balance: props.chips, delta: props.chipDelta, compact: true }) : null),
       h('div', { className: 'Seat_name' }, props.name, props.you ? h('span', { className: 'Seat_youTag pill' }, 'You') : null),
       h('div', { className: 'Seat_status' }, state === 'thinking' ? h('span', { className: 'Seat_dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')) : null, status));
   }
@@ -392,10 +394,109 @@
         h(Button, { size: 'sm' }, 'Next ticket')));
   }
 
+  var CHIP_DENOMS = [100, 25, 5, 1];
+  var CHIP_MAX_DISCS = 7;
+  function ChipStack(props) {
+    var rem = Math.max(0, Math.floor(props.balance || 0)), discs = [];
+    CHIP_DENOMS.forEach(function (d) {
+      var n = Math.floor(rem / d);
+      for (var i = 0; i < n; i++) discs.push(d);
+      rem %= d;
+    });
+    var delta = props.delta;
+    return h('span', { className: cx('ChipStack_root', props.compact && 'ChipStack_compact', props.className) },
+      delta ? h('span', { className: cx('ChipStack_delta', delta > 0 ? 'ChipStack_win' : 'ChipStack_loss') }, (delta > 0 ? '+' : '') + delta) : null,
+      h('span', { className: 'ChipStack_stack', 'aria-hidden': 'true' },
+        discs.slice(0, CHIP_MAX_DISCS).map(function (d, i) { return h('span', { key: i, className: cx('ChipStack_disc', 'ChipStack_d' + d) }); }),
+        discs.length > CHIP_MAX_DISCS ? h('span', { className: 'ChipStack_disc ChipStack_overflow' }, '…') : null),
+      h('span', { className: 'ChipStack_label' }, props.balance));
+  }
+
+  function ChipPot(props) {
+    return h('div', { className: cx('ChipPot_root', props.className), 'data-chip-pot': '', role: 'img', 'aria-label': 'Pot: ' + (props.pot || 0) + ' chips' },
+      props.pot > 0 ? h(ChipStack, { balance: props.pot }) : null);
+  }
+
+  function WinnerWindow(props) {
+    var winners = props.winners || [], me = winners.filter(function (w) { return w.userId === props.currentUserId; })[0];
+    if (!winners.length) return null;
+    var others = winners.filter(function (w) { return w.userId !== props.currentUserId; }).map(function (w) { return w.name; }).join(', ');
+    return h('div', { className: cx('WinnerWindow_backdrop', props.inline && 'WinnerWindow_inline'), role: 'dialog', 'aria-modal': props.inline ? undefined : 'true', 'aria-label': 'Winner', onClick: props.onDismiss },
+      h('div', { className: 'WinnerWindow_card hard-shadow' },
+        me
+          ? [h('p', { key: 'h', className: 'WinnerWindow_headline' }, 'You won ' + me.chips + ' chips!'), winners.length > 1 ? h('p', { key: 'a', className: 'WinnerWindow_note' }, 'Also: ' + others) : null]
+          : [h('p', { key: 'h', className: 'WinnerWindow_headline' }, winners.map(function (w) { return w.name; }).join(' & ') + ' won!'), h('p', { key: 'c', className: 'WinnerWindow_note' }, winners[0].chips + ' chips')],
+        h('button', { type: 'button', className: 'WinnerWindow_dismiss focus-ring', onClick: props.onDismiss }, 'Dismiss')));
+  }
+
+  function Confetti(props) {
+    var ref = useRef(null);
+    useEffect(function () {
+      var canvas = ref.current;
+      if (!canvas || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      var w = canvas.clientWidth, ht = canvas.clientHeight, ctx = canvas.getContext('2d'), raf, start = performance.now(), duration = 2500;
+      canvas.width = w; canvas.height = ht;
+      var colours = ['#c0392b', '#2d7a2d', '#1a1a1a', '#e8e8e8', '#f39c12', '#2980b9'];
+      var ps = [];
+      for (var i = 0; i < 100; i++) ps.push({ x: Math.random() * w, y: Math.random() * ht * 0.3 - ht * 0.1, vx: (Math.random() - 0.5) * 4, vy: 1 + Math.random() * 3, w: 6 + Math.random() * 8, h: 4 + Math.random() * 4, c: colours[i % colours.length] });
+      function draw(now) {
+        var t = now - start;
+        ctx.clearRect(0, 0, w, ht);
+        ctx.globalAlpha = Math.max(0, 1 - t / duration);
+        ps.forEach(function (p) { p.x += p.vx; p.y += p.vy; p.vy += 0.07; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.w, p.h); });
+        ctx.globalAlpha = 1;
+        if (t < duration) raf = requestAnimationFrame(draw);
+      }
+      raf = requestAnimationFrame(draw);
+      return function () { cancelAnimationFrame(raf); };
+    }, []);
+    return h('canvas', { ref: ref, className: cx('Confetti_root', props.inline && 'Confetti_inline'), 'aria-hidden': 'true' });
+  }
+
+  function ResultsPopup(props) {
+    var s = props.summary || {}, argues = props.argues || {}, bonuses = props.bonuses || [], nameOf = props.nameOf || function (id) { return id; };
+    function stat(label, value) { return h('div', { key: label }, h('dt', null, label), h('dd', null, value === undefined || value === null ? '—' : value)); }
+    return h('div', { className: cx('ResultsPopup_root', props.className), role: 'complementary', 'aria-label': 'Round results' },
+      h('dl', { className: 'ResultsPopup_stats' }, stat('Mean', s.mean), stat('Median', s.median), stat('Spread', s.spread),
+        h('div', { key: 'a' }, h('dt', null, 'Agreement'), h('dd', { className: s.consensus ? 'ResultsPopup_agreed' : 'ResultsPopup_conflict' }, s.consensus ? 'Agreed' : 'Conflict'))),
+      (props.roleStats || []).map(function (r) {
+        return h('dl', { key: r.role, className: 'ResultsPopup_stats' }, stat(r.role.toUpperCase() + ' max', r.max), stat(r.role.toUpperCase() + ' min', r.min));
+      }),
+      s.high && s.high.length ? h('p', { className: 'ResultsPopup_outliers' }, h('strong', null, 'High:'), ' ' + s.high.map(nameOf).join(', ')) : null,
+      s.low && s.low.length ? h('p', { className: 'ResultsPopup_outliers' }, h('strong', null, 'Low:'), ' ' + s.low.map(nameOf).join(', ')) : null,
+      Object.keys(argues).length ? h('section', { className: 'ResultsPopup_section' }, h('h3', { className: 'ResultsPopup_heading' }, 'Argued points'),
+        h('ul', { className: 'ResultsPopup_list' }, Object.keys(argues).map(function (id) { return h('li', { key: id }, nameOf(id) + ' → ' + argues[id]); }))) : null,
+      props.finalised && bonuses.length ? h('section', { className: 'ResultsPopup_section' }, h('h3', { className: 'ResultsPopup_heading' }, 'Chip bonuses'),
+        h('ul', { className: 'ResultsPopup_list' }, bonuses.map(function (b) { return h('li', { key: b.userId }, nameOf(b.userId) + ' +' + b.bonus + ' — ' + b.reason.join(', ')); }))) : null);
+  }
+
+  function ArguePopup(props) {
+    var deck = props.deck || [], pending = !!props.pending, selected = props.myArgue || props.currentValue;
+    var numeric = deck.filter(function (v) { return isFinite(Number(v)) && Number(v) > 0; });
+    var other = deck.filter(function (v) { return !(isFinite(Number(v)) && Number(v) > 0); });
+    var customState = useState(''), custom = customState[0], setCustom = customState[1];
+    if (props.argueClosed) {
+      return h('div', { className: cx('ArguePopup_root', props.className), role: 'dialog', 'aria-label': 'Argue' },
+        h('p', { className: 'ArguePopup_note' }, 'Argue phase closed.'),
+        props.isDealer ? h(Button, { size: 'sm', variant: 'secondary', onClick: props.onClose, disabled: pending }, 'Done') : null);
+    }
+    function pick(v) { return h('button', { key: v, type: 'button', className: 'ArguePopup_card focus-ring', 'aria-pressed': selected === v, disabled: pending, onClick: function () { if (props.onSubmit) props.onSubmit(v); } }, v); }
+    return h('div', { className: cx('ArguePopup_root', props.className), role: 'dialog', 'aria-label': 'Argue' },
+      h('p', { className: 'ArguePopup_note' }, 'Re-vote or stay with your card.'),
+      h('div', { className: 'ArguePopup_grid', role: 'group', 'aria-label': 'Pick a card' }, numeric.map(pick), other.map(pick)),
+      props.unit === 'hours' ? h('form', { className: 'ArguePopup_custom', onSubmit: function (e) { e.preventDefault(); var n = Number(custom); if (n > 0 && n <= 999 && props.onSubmit) props.onSubmit(String(n)); } },
+        h(Input, { label: 'Custom hours', type: 'number', min: '0.5', max: '999', step: '0.5', value: custom, onChange: function (e) { setCustom(e.target.value); } }),
+        h(Button, { type: 'submit', size: 'sm', variant: 'secondary', disabled: pending || !custom }, 'Use')) : null,
+      h('div', { className: 'ArguePopup_actions' },
+        h(Button, { variant: 'secondary', disabled: pending, onClick: function () { if (props.onSubmit) props.onSubmit('stay'); } }, 'Stay'),
+        props.isDealer ? h(Button, { variant: 'ghost', disabled: pending, onClick: props.onClose }, 'Close argue') : null));
+  }
+
   window.PokerArena = {
     ArenaRoot: ArenaRoot, NavBar: NavBar, Button: Button, Input: Input, Badge: Badge, Chip: Chip, Avatar: Avatar,
     PlayingCard: PlayingCard, Deck: Deck, Seat: Seat, TicketPanel: TicketPanel, ArgueItem: ArgueItem, Timer: Timer,
-    Toast: Toast, Modal: Modal, ThemeShowcase: ThemeShowcase, Icon: Icon, useArena: useArena,
+    Toast: Toast, Modal: Modal, ThemeShowcase: ThemeShowcase, ChipStack: ChipStack, ChipPot: ChipPot,
+    WinnerWindow: WinnerWindow, Confetti: Confetti, ResultsPopup: ResultsPopup, ArguePopup: ArguePopup, Icon: Icon, useArena: useArena,
     THEMES: THEMES, ACCENTS: ACCENTS, DECKS: DECKS
   };
 })();

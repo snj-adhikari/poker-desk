@@ -130,6 +130,9 @@ From `design-motion.json`. Registered properties: `--lift` (<length>), `--squash
 | modal-open | 180 ms | `var(--ease-out)` | `0ms` | @starting-style | 150 ms opacity only |
 | argue-panel-slide | 320 ms | `var(--ease-out)` | `0ms` | @starting-style | 150 ms opacity only |
 | page-transition | 260 ms | `var(--ease-out)` | `0ms` | view-transition | 150 ms root crossfade, no slide |
+| chip-flight | 650 ms | `cubic-bezier(.3,.7,.3,1)` | `index * 90ms, seat * 120ms` | Web Animations API | none, no discs fly |
+| chip-delta-fade | 2000 ms | `ease-in-out` | `0ms` | CSS keyframes | none, badge static then hidden after 2 s |
+| winner-confetti | 2500 ms | `linear` | `0ms` | requestAnimationFrame | none, nothing drawn |
 
 ## ArenaRoot
 
@@ -358,10 +361,12 @@ One person at the table: their card slot, face, name and a status line in words.
 | `result` | `'high' \| 'low' \| 'consensus'` | undefined | Outcome after the reveal. |
 | `host` | `boolean` | false | Shows the host crown. |
 | `you` | `boolean` | false | Marks the current person with a You tag. |
+| `chips` | `number` | undefined | Chip balance; draws a compact ChipStack beside the avatar. |
+| `chipDelta` | `number` | undefined | Signed chip change for the last round, shown as the ChipStack delta badge. |
 | `index` | `number` | undefined | Seat index; sets --i for the stagger. |
 | `className` | `string` | undefined | Extra class. |
 
-- Variants and states: idle, thinking, voted, away, host, you, revealed value, high, low, consensus
+- Variants and states: idle, thinking, voted, away, host, you, revealed value, high, low, consensus, with chips
 - Tokens: `text`, `muted`, `border`, `accent`, `accent-fg`, `accent-2`, `accent-2-fg`, `edge`, `radius-pill`, `radius-sm`, `stagger`
 - Shared classes: `.visually-hidden`, `.pill`
 - Motion: staggered-flip
@@ -503,3 +508,134 @@ A small table scene in one theme and mode, used to compare themes side by side.
 - Shared classes: none
 - Motion: staggered-flip
 - CSS Module: `ThemeShowcase.module.css`, classes `.ThemeShowcase_*` in bundle.css
+
+## ChipStack
+
+A chip balance as a stack of denomination discs with the number beneath and an optional change badge.
+
+```html
+<x-import component-from-global-scope="PokerArena.ChipStack" balance="137" delta="12"></x-import>
+```
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `balance` | `number` | required | Chips to draw and show as the label. |
+| `delta` | `number` | undefined | Signed change above the stack; fades over 2 s. 0 shows nothing. |
+| `compact` | `boolean` | false | Smaller discs, for beside a Seat. |
+| `className` | `string` | undefined | Extra class. |
+
+- Variants and states: 1, 5, 25, 100 discs, mixed, overflow (more than 7 discs), compact, delta win, delta loss
+- Tokens: `muted`, `success`, `danger`, `eyebrow-size`, `radius-pill`
+- Shared classes: none
+- Motion: chip-delta-fade
+- CSS Module: `ChipStack.module.css`, classes `.ChipStack_*` in bundle.css
+
+## ChipPot
+
+The pot at the table centre: a dashed ring holding a ChipStack, and the landing spot for every chip flight.
+
+```html
+<x-import component-from-global-scope="PokerArena.ChipPot" pot="12"></x-import>
+```
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `pot` | `number` | required | Chips in the pot. 0 leaves the ring empty. |
+| `className` | `string` | undefined | Extra class. |
+
+- Variants and states: empty, small pot, large pot (overflow)
+- Tokens: `text`, `space-2`, `radius-pill`, `table`
+- Shared classes: none
+- Motion: none
+- CSS Module: `ChipPot.module.css`, classes `.ChipPot_*` in bundle.css
+
+## WinnerWindow
+
+The round-end announcement: who won the pot and how many chips, with a Dismiss button.
+
+```html
+<x-import component-from-global-scope="PokerArena.WinnerWindow" currentUserId="sam"></x-import>
+```
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `winners` | `Array<{ userId: string; name: string; chips: number }>` | required | People who took the pot; empty renders nothing. |
+| `currentUserId` | `string` | required | Id of the current person, to say You won. |
+| `onDismiss` | `() => void` | undefined | Dismiss button and backdrop click. |
+| `inline` | `boolean` | false | Renders in flow, not as a fixed overlay: for previews and artboards. |
+| `className` | `string` | undefined | Extra class. |
+
+- Variants and states: you won, you and a co-winner, someone else won, several winners
+- Tokens: `surface`, `text`, `muted`, `border`, `edge`, `shadow-hard`, `radius-xl`, `radius-md`, `font-display`, `display-sm-size`, `focus`
+- Shared classes: `.hard-shadow`, `.focus-ring`
+- Motion: none
+- CSS Module: `WinnerWindow.module.css`, classes `.WinnerWindow_*` in bundle.css
+
+## Confetti
+
+A canvas burst of coloured paper that falls and fades over 2.5 s, behind the Winner window.
+
+```html
+<x-import component-from-global-scope="PokerArena.Confetti"></x-import>
+```
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `inline` | `boolean` | false | Fills the nearest positioned parent, not the viewport: for previews and artboards. |
+
+- Variants and states: running, reduced motion (empty)
+- Tokens: none
+- Shared classes: none
+- Motion: winner-confetti
+- CSS Module: `Confetti.module.css`, classes `.Confetti_*` in bundle.css
+
+## ResultsPopup
+
+The numbers after a reveal: mean, median, spread, agreement, per-role extremes, outliers, argued points and chip bonuses.
+
+```html
+<x-import component-from-global-scope="PokerArena.ResultsPopup" finalised="true"></x-import>
+```
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `summary` | `{ mean, median, spread, consensus, high: string[], low: string[] }` | required | Round summary. |
+| `roleStats` | `Array<{ role, max, min }>` | required | Per-role extremes. |
+| `argues` | `Record<string, string>` | required | Argued re-votes, keyed by user id. |
+| `bonuses` | `Array<{ userId, bonus, reason: string[] }>` | required | Chip bonuses; shown only when finalised. |
+| `nameOf` | `(userId: string) => string` | required | Turns an id into a display name. |
+| `finalised` | `boolean` | required | True once the ticket is finalised. |
+| `className` | `string` | undefined | Extra class. |
+
+- Variants and states: agreed, conflict, with role stats, with argued points, finalised with bonuses
+- Tokens: `text`, `muted`, `success-fg`, `warning`, `font-num`, `title-size`, `eyebrow-size`, `eyebrow-weight`, `small-size`, `space-1`, `space-3`, `space-5`
+- Shared classes: none
+- Motion: none
+- CSS Module: `ResultsPopup.module.css`, classes `.ResultsPopup_*` in bundle.css
+
+## ArguePopup
+
+The argue step after a reveal: re-vote with a card, enter custom hours, or stay with your card.
+
+```html
+<x-import component-from-global-scope="PokerArena.ArguePopup" unit="hours" isDealer="true"></x-import>
+```
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `deck` | `string[]` | required | Card values to offer. |
+| `unit` | `'hours' \| 'points'` | required | 'hours' adds the custom field. |
+| `currentValue` | `string` | undefined | The revealed card. |
+| `myArgue` | `string` | undefined | Their argued card. |
+| `argueClosed` | `boolean` | required | True once the dealer closed argue. |
+| `isDealer` | `boolean` | required | Shows Close argue and Done. |
+| `pending` | `boolean` | required | Disables every control while saving. |
+| `onSubmit` | `(value: string) => void` | required | A card, a custom number as text, or stay. |
+| `onClose` | `() => void` | required | Close argue and Done. |
+| `className` | `string` | undefined | Extra class. |
+
+- Variants and states: choosing, chosen, custom hours, dealer, closed
+- Tokens: `surface`, `surface-2`, `text`, `muted`, `border`, `accent`, `radius-lg`, `radius-md`, `font-num`, `body-size`, `small-size`, `dur-fast`, `focus`
+- Shared classes: `.focus-ring`
+- Motion: none
+- CSS Module: `ArguePopup.module.css`, classes `.ArguePopup_*` in bundle.css

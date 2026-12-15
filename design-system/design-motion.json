@@ -290,6 +290,52 @@
         "fallback": "150 ms root crossfade, no slide",
         "endState": "The new page."
       }
+    },
+    {
+      "name": "chip-flight",
+      "duration": 650,
+      "easing": "cubic-bezier(0.3, 0.7, 0.3, 1)",
+      "delay": "index * 90ms within a seat, seat index * 120ms",
+      "properties": [
+        "transform",
+        "opacity"
+      ],
+      "technique": "Web Animations API",
+      "trigger": "A blind goes in (seat to pot, 2 white discs) and a pot pays out (pot to winner, up to 6 red discs; every voter gets the blind back on a refund). Discs are 20px and removed when the flight ends.",
+      "reducedMotion": {
+        "fallback": "none; no discs fly",
+        "endState": "Pot and balances update at once."
+      }
+    },
+    {
+      "name": "chip-delta-fade",
+      "duration": 2000,
+      "easing": "ease-in-out",
+      "delay": "0ms",
+      "properties": [
+        "opacity"
+      ],
+      "technique": "CSS keyframes",
+      "trigger": "A ChipStack gets a non-zero delta: the badge fades in by 20%, holds to 80%, fades out.",
+      "reducedMotion": {
+        "fallback": "none; badge shown statically",
+        "endState": "Badge hidden after 2 s."
+      }
+    },
+    {
+      "name": "winner-confetti",
+      "duration": 2500,
+      "easing": "linear",
+      "delay": "0ms",
+      "properties": [
+        "canvas"
+      ],
+      "technique": "requestAnimationFrame",
+      "trigger": "The Winner window opens: 80 to 119 paper pieces fall from the top and fade out.",
+      "reducedMotion": {
+        "fallback": "none; nothing is drawn",
+        "endState": "The Winner window alone."
+      }
     }
   ]
 }

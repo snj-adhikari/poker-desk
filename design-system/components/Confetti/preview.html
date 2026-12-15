@@ -1,0 +1,14 @@
+<!-- @dsCard group="Room" height=200 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Confetti</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { position: 'relative', height: 200, overflow: 'hidden', display: 'grid', placeItems: 'center' } },
+    h('p', { style: { margin: 0, fontFamily: 'var(--font-display)', fontSize: 'var(--display-sm-size)', fontWeight: 700 } }, 'Sam won'),
+    h(PA.Confetti, { inline: true })));
+</script>
+</body>
+</html>
