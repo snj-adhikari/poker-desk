@@ -63,7 +63,7 @@
 
 .root:disabled .option {
   cursor: not-allowed;
-  opacity: 0.55;
+  opacity: 0.8;
 }
 
 @media (prefers-reduced-motion: reduce) {
