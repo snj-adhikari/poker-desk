@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
-import { and, eq, sql } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { z } from "zod"
 import { db } from "@/lib/db/client"
 import { pokerTable, ticket } from "@/lib/db/schema"
@@ -9,6 +9,7 @@ import { jiraSiteOrigin, topLevel } from "@/lib/jira/issues"
 import { loadGrant } from "@/lib/jira/store"
 import { publishChanged } from "@/lib/realtime/server"
 import { ticketSchema } from "@/lib/tables/schemas"
+import { unfinalisedTickets } from "@/lib/tables/unfinalised"
 
 export async function POST(request: NextRequest) {
   let config
@@ -36,6 +37,7 @@ export async function POST(request: NextRequest) {
       boardId: z.number().int().positive().safe(),
       sprintId: z.number().int().positive().safe().optional(),
       source: z.enum(["board", "backlog", "sprint"]),
+      mode: z.enum(["replace", "add"]).default("add"),
       keys: z
         .array(z.string().regex(/^[A-Z][A-Z0-9]*-\d+$/))
         .min(1)
@@ -47,7 +49,7 @@ export async function POST(request: NextRequest) {
       { error: "Invalid Jira selection" },
       { status: 400 },
     )
-  const { slug, tableId, cloudId, boardId, sprintId, source, keys } =
+  const { slug, tableId, cloudId, boardId, sprintId, source, mode, keys } =
     parsed.data
   if (source === "sprint" && !sprintId)
     return NextResponse.json({ error: "Choose a sprint" }, { status: 400 })
@@ -131,34 +133,43 @@ export async function POST(request: NextRequest) {
       table.status !== "open"
     )
       return null
+    const removed =
+      mode === "replace"
+        ? await tx
+            .delete(ticket)
+            .where(unfinalisedTickets(tableId))
+            .returning({ id: ticket.id })
+        : []
     const existing = await tx
       .select({ jiraKey: ticket.jiraKey })
       .from(ticket)
       .where(eq(ticket.tableId, tableId))
     const existingKeys = new Set(existing.map((item) => item.jiraKey))
     const unique = values.filter((value) => !existingKeys.has(value.jiraKey))
-    if (!unique.length) return 0
-    const [max] = await tx
-      .select({ value: sql<number>`coalesce(max(${ticket.order}), 0)` })
-      .from(ticket)
-      .where(and(eq(ticket.tableId, tableId)))
-    await tx.insert(ticket).values(
-      unique.map((value, i) => ({
-        ...value,
-        tableId,
-        order: Number(max.value) + i + 1,
-      })),
-    )
-    return unique.length
+    if (unique.length) {
+      const [max] = await tx
+        .select({ value: sql<number>`coalesce(max(${ticket.order}), 0)` })
+        .from(ticket)
+        .where(eq(ticket.tableId, tableId))
+      await tx.insert(ticket).values(
+        unique.map((value, i) => ({
+          ...value,
+          tableId,
+          order: Number(max.value) + i + 1,
+        })),
+      )
+    }
+    return { imported: unique.length, removed: removed.length }
   })
   if (result === null)
     return NextResponse.json(
       { error: "You are no longer the dealer" },
       { status: 403 },
     )
-  if (result) await publishChanged(tableId)
+  if (result.imported || result.removed) await publishChanged(tableId)
   return NextResponse.json({
-    imported: result,
-    skipped: values.length - result,
+    imported: result.imported,
+    skipped: values.length - result.imported,
+    removed: result.removed,
   })
 }
