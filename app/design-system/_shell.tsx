@@ -16,6 +16,7 @@ import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import { SignInButtons } from "@/app/_components/SignInButtons"
 import { HomeHero } from "@/app/_components/HomeHero"
+import { NameForm } from "@/app/_components/NameForm"
 import authStyles from "@/app/(auth)/auth.module.css"
 import stageStyles from "@/components/ui/TableStage.module.css"
 import { toast } from "@/components/ui/Toast"
@@ -169,6 +170,25 @@ export function DevUiShell() {
           </h2>
           <HomeHero providers={["google", "github", "atlassian"]} preview />
           <HomeHero name="Sam" providers={[]} preview />
+          <HomeHero
+            name="Sam"
+            providers={[]}
+            spaces={[{ slug: "harbour" }, { slug: "ridge" }, { slug: "dock" }]}
+            preview
+          />
+          <div className={styles.componentRow}>
+            <h3>Harbour Squad</h3>
+            <NameForm
+              rename
+              action={async () => ({})}
+              trigger="Rename space"
+              title="Rename space"
+              label="Space name"
+              hint="Links keep working"
+              maxLength={40}
+              defaultValue="Harbour Squad"
+            />
+          </div>
         </section>
         <section className={styles.section} aria-labelledby="auth-preview">
           <h2 className={styles.sectionHeading} id="auth-preview">

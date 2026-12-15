@@ -1,3 +1,4 @@
+import clsx from "clsx"
 import Image from "next/image"
 import { HoverPrefetchLink } from "./HoverPrefetchLink"
 import { demoTableHref } from "@/lib/mock"
@@ -8,9 +9,11 @@ import styles from "./NavBar.module.css"
 
 export function NavBar({
   account,
+  primary,
   links = true,
 }: {
   account?: React.ReactNode
+  primary?: React.ReactNode
   links?: boolean
 }) {
   const showDesignSystem = process.env.VERCEL_ENV !== "production"
@@ -25,11 +28,17 @@ export function NavBar({
         />
         Poker Arena
       </HoverPrefetchLink>
-      {links && showDesignSystem ? (
+      {links && (showDesignSystem || primary) ? (
         <nav aria-label="Main" className={styles.links}>
-          <HoverPrefetchLink href="/design-system" className={styles.link}>
-            Design system
-          </HoverPrefetchLink>
+          {primary}
+          {showDesignSystem && (
+            <HoverPrefetchLink
+              href="/design-system"
+              className={clsx(styles.link, styles.designLink)}
+            >
+              Design system
+            </HoverPrefetchLink>
+          )}
         </nav>
       ) : (
         <span className={styles.links} />

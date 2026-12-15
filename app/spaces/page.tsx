@@ -4,7 +4,7 @@ import { NameForm } from "@/app/_components/NameForm"
 import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
 import { requireUser } from "@/lib/session"
-import { createSpace } from "@/lib/spaces/actions"
+import { createSpace, renameSpace } from "@/lib/spaces/actions"
 import { listMySpaces } from "@/lib/spaces/queries"
 import styles from "../shell.module.css"
 
@@ -47,7 +47,21 @@ async function SpaceList() {
       {spaces.map((s) => (
         <li key={s.id} className={styles.row}>
           <div className={styles.grow}>
-            <h2>{s.name}</h2>
+            <div className={styles.wrap}>
+              <h2>{s.name}</h2>
+              {s.createdBy === user.id && (
+                <NameForm
+                  rename
+                  action={renameSpace.bind(null, s.slug)}
+                  trigger="Rename space"
+                  title="Rename space"
+                  label="Space name"
+                  hint="Links keep working"
+                  maxLength={40}
+                  defaultValue={s.name}
+                />
+              )}
+            </div>
             <p className={styles.muted}>
               {s.memberCount} {s.memberCount === 1 ? "member" : "members"}
             </p>

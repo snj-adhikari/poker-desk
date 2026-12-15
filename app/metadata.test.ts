@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest"
 
 vi.mock("./_components/NavAccount", () => ({ NavAccount: () => null }))
+vi.mock("./_components/NavSpaces", () => ({ NavSpaces: () => null }))
 
 import { metadata } from "./layout"
 
