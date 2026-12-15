@@ -70,3 +70,58 @@ it("reads prefers-reduced-motion", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }))
   expect(prefersReducedMotion()).toBe(false)
 })
+
+import {
+  potOwners,
+  recolourOwners,
+  splitPortions,
+  votingOwners,
+} from "./chip-flight"
+
+it("shows one pot chip per voter, stable whatever order votes arrived", () => {
+  expect(votingOwners({ b: "3", a: "5", c: "?" })).toEqual(["a", "b"])
+  expect(votingOwners({})).toEqual([])
+})
+
+it("splits pot chips into whole portions per recipient that add up", () => {
+  const plan = [
+    { userId: "a", count: 3 },
+    { userId: "b", count: 3 },
+  ]
+  expect(splitPortions(4, plan)).toEqual([
+    { userId: "a", count: 2 },
+    { userId: "b", count: 2 },
+  ])
+  const odd = splitPortions(5, plan)
+  expect(odd.reduce((sum, p) => sum + p.count, 0)).toBe(5)
+  expect(splitPortions(3, [{ userId: "a", count: 6 }])).toEqual([
+    { userId: "a", count: 3 },
+  ])
+  expect(splitPortions(0, plan)).toEqual([])
+  expect(splitPortions(3, [])).toEqual([])
+})
+
+it("recolours the whole pot to a sole winner and splits it between several", () => {
+  expect(recolourOwners(3, [{ userId: "w", count: 6 }])).toEqual([
+    "w",
+    "w",
+    "w",
+  ])
+  expect(
+    recolourOwners(4, [
+      { userId: "a", count: 3 },
+      { userId: "b", count: 3 },
+    ]),
+  ).toEqual(["a", "a", "b", "b"])
+})
+
+it("returns every voter's own chip on a refund and recolours on a win", () => {
+  const votes = { a: "3", b: "3", c: "3" }
+  const refund = payoutPlan(computeChipResult(votes, {}), votes)
+  expect(potOwners(votes, refund, false)).toEqual(["a", "b", "c"])
+  const won = { a: "3", b: "5", c: "8" }
+  const plan = payoutPlan(computeChipResult(won, {}), won)
+  expect(potOwners(won, plan, true)).toEqual(["a", "b", "c"])
+  const winner = plan[0].userId
+  expect(potOwners(won, plan, false)).toEqual([winner, winner, winner])
+})

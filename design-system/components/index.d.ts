@@ -181,6 +181,8 @@ export interface SeatProps {
   chips?: number;
   /** Signed chip change for the last round, shown as the ChipStack delta badge. */
   chipDelta?: number;
+  /** User id that picks the chip colour. Default: the seat seed or name. */
+  chipOwner?: string;
   /** Seat index; sets --i for the stagger. */
   index?: number;
   /** Extra class. */
@@ -294,7 +296,7 @@ export declare const THEMES: Array<{ id: ThemeId; name: string }>;
 export declare const ACCENTS: Array<{ id: AccentId; name: string; swatch: string }>;
 export declare const DECKS: { hours: string[]; fibonacci: string[]; tshirt: string[] };
 
-/** A person's chip balance as a stack of denomination discs (100 black, 25 green, 5 red, 1 white; at most 7 discs, then an overflow marker) with the balance beneath. */
+/** A chip balance as individual 3D discs (100, 25, 5, 1; at most 7 drawn, then a +n count) tinted in a person's chip colour, with the balance beneath. */
 export interface ChipStackProps {
   /** Chips to draw and show as the label. */
   balance: number;
@@ -302,6 +304,10 @@ export interface ChipStackProps {
   delta?: number;
   /** Smaller discs, for beside a Seat avatar. Default: false. */
   compact?: boolean;
+  /** User id whose stable chip colour tints every disc. Default: neutral grey. */
+  owner?: string;
+  /** One disc per entry, each in that user's colour (for example the pot while voting). Overrides denomination discs. */
+  owners?: string[];
   /** Extra class. */
   className?: string;
 }
@@ -311,6 +317,8 @@ export declare function ChipStack(props: ChipStackProps): React.ReactElement | n
 export interface ChipPotProps {
   /** Chips in the pot. 0 leaves the ring empty. */
   pot: number;
+  /** One disc per entry, each in that user's colour: voters while voting, recipients once the result lands. */
+  owners?: string[];
   /** Extra class. */
   className?: string;
 }

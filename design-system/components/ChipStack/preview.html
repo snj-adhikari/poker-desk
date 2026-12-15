@@ -1,4 +1,4 @@
-<!-- @dsCard group="Table" height=170 -->
+<!-- @dsCard group="Table" height=190 -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>ChipStack</title></head>
@@ -10,7 +10,9 @@
   ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: row },
     h(PA.ChipStack, { balance: 1 }), h(PA.ChipStack, { balance: 7 }), h(PA.ChipStack, { balance: 30 }), h(PA.ChipStack, { balance: 137 }), h(PA.ChipStack, { balance: 1250 }),
     h(PA.ChipStack, { balance: 137, compact: true }), h(PA.ChipStack, { balance: 1000, compact: true }),
-    h(PA.ChipStack, { balance: 1012, delta: 12 }), h(PA.ChipStack, { balance: 998, delta: -2 })));
+    h(PA.ChipStack, { balance: 1012, delta: 12 }), h(PA.ChipStack, { balance: 998, delta: -2 }),
+    h(PA.ChipStack, { balance: 137, owner: 'sam' }), h(PA.ChipStack, { balance: 137, owner: 'priya' }), h(PA.ChipStack, { balance: 137, owner: 'jo' }),
+    h(PA.ChipStack, { balance: 8, owners: ['sam', 'priya', 'jo', 'lee'] })));
 </script>
 </body>
 </html>

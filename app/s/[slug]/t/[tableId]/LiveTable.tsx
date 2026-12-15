@@ -15,6 +15,7 @@ import { CardGuide } from "@/components/ui/CardGuide"
 import { Confetti } from "@/components/ui/Confetti"
 import { Deck } from "@/components/ui/Deck"
 import { FeltTable } from "@/components/ui/FeltTable"
+import { Modal } from "@/components/ui/Modal"
 import { useChipFlights } from "@/components/ui/useChipFlights"
 import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { ResultsPopup } from "@/components/ui/ResultsPopup"
@@ -25,7 +26,7 @@ import { WinnerWindow } from "@/components/ui/WinnerWindow"
 import { computeBonuses } from "@/lib/chips-results"
 import { scriptedVotes } from "@/lib/mock"
 import type { ActionState } from "@/lib/spaces/actions"
-import { payoutPlan, potOf } from "@/lib/chip-flight"
+import { payoutPlan, potOf, potOwners } from "@/lib/chip-flight"
 import { computeChipResult } from "@/lib/chips"
 import {
   initialTable,
@@ -43,6 +44,7 @@ import {
   agreeEstimate,
   argueRound,
   castVote,
+  clearTickets,
   clearVotes,
   closeArgue,
   editTicket,
@@ -55,6 +57,7 @@ import {
   submitArgue,
   submitPenaltyVote,
 } from "@/lib/tables/actions"
+import { assignChipColours, chipColourFor } from "@/lib/chip-colour"
 import { suitFromIndex, suitPalette } from "@/lib/player-suit"
 import { assignSuit } from "@/lib/tables/suits"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
@@ -75,6 +78,7 @@ interface Props {
   demo?: boolean
   play?: TablePlay
   suits?: Record<string, number>
+  titleAction?: React.ReactNode
 }
 
 export function LiveTable({
@@ -86,6 +90,7 @@ export function LiveTable({
   demo,
   play,
   suits: initialSuits = {},
+  titleAction,
 }: Props) {
   const [state, dispatch] = useReducer(
     tableReducer,
@@ -95,6 +100,7 @@ export function LiveTable({
   const [guide, setGuide] = useState(false)
   const [rolePrompted, setRolePrompted] = useState(false)
   const [editing, setEditing] = useState(false)
+  const [clearOpen, setClearOpen] = useState(false)
   const [pending, startTransition] = useTransition()
   const router = useRouter()
   const [revealData, setRevealData] = useState<RevealPayload | null>(null)
@@ -183,12 +189,18 @@ export function LiveTable({
   const chipResult = !voting && play ? computeChipResult(votes, roles) : null
   const flightResult = voting ? null : computeChipResult(votes, roles)
   const tableRef = useRef<HTMLElement>(null)
+  const chipColours = assignChipColours(
+    [...(dealer ? [dealer] : []), ...players].map((m) => m.userId),
+    suits,
+  )
+  const payout = payoutPlan(flightResult, votes)
   const potSettled = useChipFlights({
     rootRef: tableRef,
     votes,
     voting,
     roundKey: `${ticketId}:${view.round}`,
-    payout: payoutPlan(flightResult, votes),
+    payout,
+    colourOf: (userId) => chipColours.get(userId) ?? chipColourFor(userId),
   })
   const pot = voting ? potOf(votes) : potSettled ? 0 : (flightResult?.pot ?? 0)
   const chipDeltaOf = (userId: string) => {
@@ -337,15 +349,63 @@ export function LiveTable({
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1>{table.name}</h1>
-        <Button
-          variant="ghost"
-          aria-expanded={guide}
-          onClick={() => setGuide(!guide)}
-        >
-          {guide ? "Hide card guide" : "Card guide"}
-        </Button>
+        <div className={styles.titleRow}>
+          <h1>{table.name}</h1>
+          {titleAction}
+        </div>
+        <div className={styles.headerActions}>
+          {play && isDealer && tickets.length > 0 && (
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() => setClearOpen(true)}
+            >
+              Clear tickets
+            </Button>
+          )}
+          <Button
+            variant="ghost"
+            aria-expanded={guide}
+            onClick={() => setGuide(!guide)}
+          >
+            {guide ? "Hide card guide" : "Card guide"}
+          </Button>
+        </div>
       </header>
+      <Modal
+        open={clearOpen}
+        title="Clear all tickets and start a fresh round?"
+        onClose={() => !pending && setClearOpen(false)}
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              disabled={pending}
+              onClick={() => setClearOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={pending}
+              onClick={() =>
+                startTransition(async () => {
+                  const { error } = await clearTickets(space.slug, table.id)
+                  if (error) toast.error(error)
+                  else setClearOpen(false)
+                })
+              }
+            >
+              {pending ? "Clearing…" : "Clear tickets"}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          Tickets that are not finalised, and their votes, are removed.
+          Finalised tickets and chip results stay.
+        </p>
+      </Modal>
       {!demo && isDealer && table.status === "open" && (
         <ShareTable
           slug={space.slug}
@@ -422,6 +482,8 @@ export function LiveTable({
         <FeltTable
           tableRef={tableRef}
           pot={pot}
+          potOwners={potOwners(votes, payout, voting)}
+          chipColours={chipColours}
           seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
             id: m.userId,
             ...seatProps(m, i),
@@ -623,7 +685,13 @@ export function LiveTable({
 
       {play && isDealer && (
         <OptionalTickets
-          jira={<JiraImport slug={space.slug} tableId={table.id} />}
+          jira={
+            <JiraImport
+              slug={space.slug}
+              tableId={table.id}
+              ticketCount={tickets.length}
+            />
+          }
         >
           {ticket && (
             <div className={styles.controls}>

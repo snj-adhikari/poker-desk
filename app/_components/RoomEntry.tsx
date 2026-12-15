@@ -17,7 +17,7 @@ export function roomPath(value: string, origin: string): string | undefined {
   }
 }
 
-export function RoomEntry() {
+export function RoomEntry({ spaces = [] }: { spaces?: { slug: string }[] }) {
   const [open, setOpen] = useState(false)
   const [roomLink, setRoomLink] = useState("")
   const [error, setError] = useState<string>()
@@ -41,6 +41,15 @@ export function RoomEntry() {
         <Button variant="secondary" size="lg" onClick={() => setOpen(true)}>
           Join room
         </Button>
+        {spaces.length > 0 && (
+          <Button
+            href={spaces.length === 1 ? `/s/${spaces[0].slug}` : "/spaces"}
+            variant="ghost"
+            size="lg"
+          >
+            My spaces ({spaces.length})
+          </Button>
+        )}
       </div>
       <Modal open={open} title="Join a room" onClose={() => setOpen(false)}>
         <form className={styles.joinForm} onSubmit={join}>

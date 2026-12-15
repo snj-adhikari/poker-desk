@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { ME, members, space, tables, tickets } from "@/lib/mock"
@@ -14,6 +15,11 @@ const revealRound = vi.hoisted(() => vi.fn())
 const refresh = vi.hoisted(() => vi.fn())
 const startRound = vi.hoisted(() => vi.fn(async () => ({})))
 const advanceTicket = vi.hoisted(() => vi.fn(async () => ({})))
+const clearTickets = vi.hoisted(() =>
+  vi.fn<(slug: string, id: string) => Promise<{ error?: string }>>(
+    async () => ({}),
+  ),
+)
 vi.mock("server-only", () => ({}))
 
 const emptyChips = {
@@ -32,6 +38,7 @@ vi.mock("@/lib/tables/actions", () => ({
   agreeEstimate: vi.fn(),
   argueRound: vi.fn(),
   castVote,
+  clearTickets,
   clearVotes: vi.fn(),
   editTicket: vi.fn(),
   removeTicket: vi.fn(),
@@ -45,7 +52,10 @@ vi.mock("./useTableRealtime", () => ({ useTableRealtime: () => [] }))
 vi.mock("./JiraImport", () => ({
   JiraImport: () => <p>Connect to Atlassian</p>,
 }))
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  clearTickets.mockClear()
+})
 
 it("advances to the next ticket without wrapping after the last ticket", async () => {
   const selectedTickets = tickets.slice(0, 2)
@@ -170,6 +180,86 @@ it("allows a new estimate after a ticket-free reveal", async () => {
       value: "8",
     }),
   )
+})
+
+const idlePlay = {
+  ticketId: null,
+  round: null,
+  votes: [],
+  previous: [],
+  arguments: [],
+  ...emptyChips,
+}
+
+it("hides Clear tickets when the room has no tickets", () => {
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: ME }}
+      members={members}
+      tickets={[]}
+      currentUserId={ME}
+      play={idlePlay}
+    />,
+  )
+  expect(screen.queryByRole("button", { name: "Clear tickets" })).toBeNull()
+})
+
+it("hides Clear tickets from anyone but the dealer", () => {
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: "someone-else" }}
+      members={members}
+      tickets={tickets.slice(0, 2)}
+      currentUserId={ME}
+      play={idlePlay}
+    />,
+  )
+  expect(screen.queryByRole("button", { name: "Clear tickets" })).toBeNull()
+})
+
+it("clears tickets only after the dealer confirms", async () => {
+  const table = { ...tables[0], dealerId: ME }
+  render(
+    <LiveTable
+      space={space}
+      table={table}
+      members={members}
+      tickets={tickets.slice(0, 2)}
+      currentUserId={ME}
+      play={idlePlay}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Clear tickets" }))
+  const dialog = await screen.findByRole("dialog", {
+    name: "Clear all tickets and start a fresh round?",
+  })
+  expect(clearTickets).not.toHaveBeenCalled()
+  fireEvent.click(within(dialog).getByRole("button", { name: "Clear tickets" }))
+  await waitFor(() =>
+    expect(clearTickets).toHaveBeenCalledWith(space.slug, table.id),
+  )
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+})
+
+it("keeps the popup open and shows the error when clearing fails", async () => {
+  clearTickets.mockResolvedValueOnce({ error: "Only the dealer can do that" })
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: ME }}
+      members={members}
+      tickets={tickets.slice(0, 2)}
+      currentUserId={ME}
+      play={idlePlay}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Clear tickets" }))
+  const dialog = await screen.findByRole("dialog")
+  fireEvent.click(within(dialog).getByRole("button", { name: "Clear tickets" }))
+  await waitFor(() => expect(clearTickets).toHaveBeenCalled())
+  expect(screen.getByRole("dialog")).toBeInTheDocument()
 })
 
 it("shows revealed cards from the action result before the page refresh lands", async () => {

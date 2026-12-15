@@ -35,6 +35,11 @@
   }
 }
 
+.active {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .row {
   justify-content: space-between;
 }
@@ -61,7 +66,7 @@
     margin-inline-end: auto;
   }
 
-  .links {
+  .designLink {
     display: none;
   }
 

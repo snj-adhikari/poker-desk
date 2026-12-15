@@ -1,6 +1,8 @@
 import { render, screen, act } from "@testing-library/react"
 import { useRef } from "react"
 import { afterEach, expect, it, vi } from "vitest"
+import { chipColourFor } from "@/lib/chip-colour"
+import { RECOLOUR_MS } from "@/lib/chip-flight"
 import { useChipFlights } from "./useChipFlights"
 
 function Harness({
@@ -17,6 +19,7 @@ function Harness({
     voting,
     roundKey: "t:1",
     payout: [{ userId: "a", count: 3 }],
+    colourOf: chipColourFor,
   })
   return (
     <section ref={ref}>
@@ -86,4 +89,20 @@ it("does not fly chips for votes already present on first render", () => {
   const animate = mockAnimate()
   render(<Harness votes={{ a: "3" }} voting />)
   expect(animate).not.toHaveBeenCalled()
+})
+
+it("flies each recipient's chips in their own colour after the pot recolours", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }))
+  const animate = mockAnimate()
+  const { rerender, container } = render(<Harness votes={{ a: "3" }} voting />)
+  rerender(<Harness votes={{ a: "3" }} voting={false} />)
+  const flyers = container.querySelectorAll<HTMLElement>("section > span")
+  expect(flyers).toHaveLength(3)
+  flyers.forEach((el) =>
+    expect(el.style.getPropertyValue("--face")).toBe(chipColourFor("a").face),
+  )
+  const opts = (
+    animate.mock.calls as unknown as [unknown, { delay: number }][]
+  )[0][1]
+  expect(opts.delay).toBeGreaterThanOrEqual(RECOLOUR_MS)
 })

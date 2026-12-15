@@ -28,6 +28,7 @@ export async function listMySpaces(userId: string) {
       name: space.name,
       slug: space.slug,
       role: spaceMember.role,
+      createdBy: space.createdBy,
       memberCount: memberCount.n,
     })
     .from(spaceMember)
@@ -143,6 +144,7 @@ export async function listTables(
       status: pokerTable.status,
       visibility: pokerTable.visibility,
       dealerId: pokerTable.dealerId,
+      createdBy: pokerTable.createdBy,
     })
     .from(pokerTable)
     .where(

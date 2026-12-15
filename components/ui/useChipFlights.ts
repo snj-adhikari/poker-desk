@@ -13,12 +13,13 @@ import {
   flightOffset,
   newVoters,
   prefersReducedMotion,
+  RECOLOUR_MS,
   toLocal,
   type Rect,
 } from "@/lib/chip-flight"
 import { BLIND } from "@/lib/chips"
-import { CHIP_COLOURS } from "./ChipStack"
-import styles from "./chip-flight.module.css"
+import { chipVars, type ChipColour } from "@/lib/chip-colour"
+import styles from "./ChipDisc.module.css"
 
 const DURATION = 650
 const STAGGER = 90
@@ -29,6 +30,7 @@ interface Options {
   voting: boolean
   roundKey: string
   payout: { userId: string; count: number }[]
+  colourOf: (userId: string) => ChipColour
 }
 
 const rectOf = (el: Element): Rect => el.getBoundingClientRect()
@@ -45,6 +47,7 @@ export function useChipFlights({
   voting,
   roundKey,
   payout,
+  colourOf,
 }: Options) {
   const [settledKey, setSettledKey] = useState<string | null>(() =>
     voting ? null : roundKey,
@@ -58,7 +61,7 @@ export function useChipFlights({
     from: Element,
     to: Element,
     count: number,
-    denom: number,
+    userId: string,
     delay: number,
   ) => {
     const root = rootRef.current
@@ -68,14 +71,20 @@ export function useChipFlights({
       y: root.clientTop,
     })
     const { dx, dy } = flightOffset(rectOf(from), rectOf(to))
-    const colour = CHIP_COLOURS[denom]
+    const colour = chipVars(colourOf(userId))
     return Array.from({ length: count }, (_, i) => {
       const el = document.createElement("span")
-      el.className = styles.flyer
+      el.className = `${styles.disc} ${styles.flyer}`
+      el.appendChild(
+        Object.assign(document.createElement("span"), {
+          className: styles.value,
+        }),
+      )
       el.style.left = `${start.x}px`
       el.style.top = `${start.y}px`
-      el.style.background = colour.bg
-      el.style.borderColor = colour.border
+      Object.entries(colour).forEach(([name, value]) =>
+        el.style.setProperty(name, String(value)),
+      )
       root.appendChild(el)
       const anim = el.animate(
         [
@@ -111,7 +120,7 @@ export function useChipFlights({
     if (!root || !pot) return
     added.forEach((userId, i) => {
       const seat = findSeat(root, userId)
-      if (seat) fly(seat, pot, BLIND, 1, i * 120)
+      if (seat) fly(seat, pot, BLIND, userId, i * 120)
     })
   })
 
@@ -122,7 +131,8 @@ export function useChipFlights({
     if (root && pot && !prefersReducedMotion()) {
       payout.forEach(({ userId, count }, i) => {
         const seat = findSeat(root, userId)
-        if (seat) flights.push(...fly(pot, seat, count, 5, i * 120))
+        if (seat)
+          flights.push(...fly(pot, seat, count, userId, RECOLOUR_MS + i * 120))
       })
     }
     Promise.all(flights).then(() => setSettledKey(roundKey))

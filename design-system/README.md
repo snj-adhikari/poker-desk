@@ -140,13 +140,13 @@ Motion is native CSS: registered custom properties (`@property`), `linear()` spr
 | modal-open | 180 ms | `var(--ease-out)` | @starting-style | A modal opens: scale 0.96 to 1 and opacity 0 to 1; the backdrop fades. | 150 ms opacity only; Modal open, focus on its heading. |
 | argue-panel-slide | 320 ms | `var(--ease-out)` | @starting-style | After the reveal, opening the argue panel: translate 100% 0 to 0. | 150 ms opacity only; Panel open, focus on its heading; Esc returns focus. |
 | page-transition | 260 ms | `var(--ease-out)` | view-transition | Navigating lobby to room and back: @view-transition { navigation: auto } with a root crossfade and a 12px slide. | 150 ms root crossfade, no slide; The new page. |
-| chip-flight | 650 ms | `cubic-bezier(.3,.7,.3,1)` | Web Animations API | A blind goes in (seat to pot, 2 white discs, 120 ms apart by seat, 90 ms apart by disc) and a pot pays out (pot to winner, up to 6 red discs; a refund returns the blind to every voter). Only transform and opacity. | none; No discs fly; The pot and balances update at once. |
+| chip-flight | 650 ms | `cubic-bezier(.3,.7,.3,1)` | Web Animations API | A blind goes in (seat to pot, 2 discs in the voter's chip colour, 120 ms apart by seat, 90 ms apart by disc) and a pot pays out (the pot discs recolour to each recipient for 350 ms, then up to 6 discs per recipient fly to their stack in their own colour; a refund returns each voter's own colour). Only transform and opacity in flight; the recolour is colour only. | none; No discs fly; The pot and balances update at once. |
 | chip-delta-fade | 2000 ms | `ease-in-out` | CSS keyframes | A ChipStack gets a non-zero delta: opacity 0 to 1 by 20%, hold to 80%, then back to 0. | none; The badge shows statically, then hides after 2 s. |
 | winner-confetti | 2500 ms | `linear` | requestAnimationFrame | The Winner window opens: 80 to 119 pieces of paper fall on a full-screen canvas and fade out. | none; Nothing is drawn; The Winner window alone. |
 
 - Stagger is 60 ms per seat. Sound is off by default.
 - Confetti only on consensus, once per round, under 1.5 s, with the word Consensus as the fallback. The Winner window is the one exception: its paper burst runs 2.5 s on a canvas and is skipped under reduced motion.
-- Chip flights and the delta badge animate transform and opacity only.
+- Chip flights and the delta badge animate transform and opacity only; the pot recolour is a colour-only transition.
 - Throwables only after the reveal.
 - Under `prefers-reduced-motion: reduce` nothing moves: every transition becomes a 150 ms opacity crossfade (`dur-crossfade`) and the end state shows at once. ArenaRoot adds the `reduced-motion` class that does this.
 - No full-screen effects and never more than three flashes a second.
@@ -191,7 +191,7 @@ Components are React 18 in `components/bundle.js` as `window.PokerArena`. Wrap e
 | Timer | A round timer showing minutes and seconds, turning to the warning style with the word Low near the end. |
 | Toast | A brief message after something happens, such as a copied link or a person joining. |
 | Modal | A dialog for one focused task or confirmation, with a title, body and footer actions. |
-| ChipStack | A chip balance as denomination discs with a label and a delta badge. |
+| ChipStack | A chip balance as 3D stacked discs in a person's chip colour, with a label and a delta badge. |
 | ChipPot | The pot at the table centre: a dashed ring holding a ChipStack, the target of every chip flight. |
 | WinnerWindow | The round-end announcement of who won and how many chips. |
 | Confetti | A canvas burst of coloured paper behind the Winner window. |

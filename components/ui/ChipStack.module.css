@@ -7,32 +7,31 @@
 }
 
 .stack {
+  --h: var(--chip-h, 13px);
+  --t: var(--chip-t, 4px);
+
+  position: relative;
   display: flex;
   flex-direction: column-reverse;
   align-items: center;
+  padding-block-end: 4px;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%));
 }
 
-.disc {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 1.5px solid;
-  margin-top: -3px;
-  flex-shrink: 0;
+.stack > * + * {
+  margin-block-end: calc(var(--h) * -1 + var(--t));
 }
 
-.disc:first-child {
-  margin-top: 0;
-}
-
-.overflow {
-  background: #666;
-  border-color: #444;
-  font-size: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
+.more {
+  position: absolute;
+  inset-inline-start: 100%;
+  inset-block-start: 0;
+  margin-inline-start: 2px;
+  font-size: 9px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted, #888);
+  white-space: nowrap;
 }
 
 .label {
@@ -79,16 +78,8 @@
   }
 }
 
-.compact .disc {
-  width: 14px;
-  height: 14px;
-  margin-top: -9px;
-}
-
-.compact .disc:first-child {
-  margin-top: 0;
-}
-
-.compact .overflow {
-  font-size: 8px;
+.compact .stack {
+  --chip-w: 18px;
+  --chip-h: 9px;
+  --chip-t: 3px;
 }

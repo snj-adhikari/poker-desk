@@ -1,5 +1,6 @@
 "use client"
 
+import { Pencil } from "lucide-react"
 import { useActionState, useId, useState } from "react"
 import { Button } from "@/components/ui/Button"
 import { Input } from "@/components/ui/Input"
@@ -13,6 +14,8 @@ type Props = {
   label: string
   hint: string
   maxLength: number
+  defaultValue?: string
+  rename?: boolean
 }
 
 export function NameForm({
@@ -22,14 +25,33 @@ export function NameForm({
   label,
   hint,
   maxLength,
+  defaultValue,
+  rename,
 }: Props) {
   const [open, setOpen] = useState(false)
-  const [state, formAction, pending] = useActionState(action, {})
+  const [state, formAction, pending] = useActionState(
+    async (prev: ActionState, formData: FormData) => {
+      const result = await action(prev, formData)
+      if (!result.error) setOpen(false)
+      return result
+    },
+    {},
+  )
   const formId = useId()
 
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{trigger}</Button>
+      {rename ? (
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<Pencil size={16} aria-hidden="true" />}
+          aria-label={`${trigger}: ${defaultValue}`}
+          onClick={() => setOpen(true)}
+        />
+      ) : (
+        <Button onClick={() => setOpen(true)}>{trigger}</Button>
+      )}
       <Modal
         open={open}
         title={title}
@@ -53,6 +75,7 @@ export function NameForm({
             required
             minLength={2}
             maxLength={maxLength}
+            defaultValue={defaultValue}
             error={state.error}
           />
         </form>

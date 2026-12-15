@@ -20,6 +20,8 @@ import type { Role } from "@/lib/types"
 
 export type ActionState = { error?: string }
 
+const CANNOT_RENAME = "You can't rename that"
+
 const isUniqueViolation = (e: unknown) =>
   (e as { cause?: { code?: string } })?.cause?.code === "23505" ||
   (e as { code?: string })?.code === "23505"
@@ -93,6 +95,56 @@ export async function createTable(
 
   revalidatePath(`/s/${found.slug}`)
   redirect(`/s/${found.slug}/t/${table.id}` as Route)
+}
+
+export async function renameSpace(
+  spaceSlug: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser(`/s/${spaceSlug}`)
+  const parsed = spaceSchema.safeParse({ name: formData.get("name") })
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+
+  const renamed = await db
+    .update(space)
+    .set({ name: parsed.data.name })
+    .where(and(eq(space.slug, spaceSlug), eq(space.createdBy, user.id)))
+    .returning({ id: space.id })
+  if (!renamed.length) return { error: CANNOT_RENAME }
+
+  revalidatePath("/spaces")
+  revalidatePath(`/s/${spaceSlug}`, "layout")
+  return {}
+}
+
+export async function renameTable(
+  spaceSlug: string,
+  tableId: string,
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const user = await requireUser(`/s/${spaceSlug}/t/${tableId}`)
+  const parsed = tableSchema.safeParse({ name: formData.get("name") })
+  if (!parsed.success) return { error: parsed.error.issues[0].message }
+
+  const found = await getSpaceBySlug(spaceSlug, user.id)
+  if (!found) return { error: CANNOT_RENAME }
+  const renamed = await db
+    .update(pokerTable)
+    .set({ name: parsed.data.name })
+    .where(
+      and(
+        eq(pokerTable.id, tableId),
+        eq(pokerTable.spaceId, found.id),
+        eq(pokerTable.createdBy, user.id),
+      ),
+    )
+    .returning({ id: pokerTable.id })
+  if (!renamed.length) return { error: CANNOT_RENAME }
+
+  revalidatePath(`/s/${spaceSlug}`, "layout")
+  return {}
 }
 
 async function changeMember(
