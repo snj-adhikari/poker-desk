@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import clsx from "clsx"
 import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { NameForm } from "@/app/_components/NameForm"
@@ -6,7 +7,7 @@ import { Avatar } from "@/components/ui/Avatar"
 import { Badge } from "@/components/ui/Badge"
 import { Button } from "@/components/ui/Button"
 import { requireUser } from "@/lib/session"
-import { createTable } from "@/lib/spaces/actions"
+import { createTable, renameSpace, renameTable } from "@/lib/spaces/actions"
 import { getSpaceBySlug, listMembers, listTables } from "@/lib/spaces/queries"
 import styles from "../../shell.module.css"
 
@@ -37,7 +38,21 @@ async function Lobby({ params }: Props) {
   return (
     <>
       <header className={styles.header}>
-        <h1>{found.name}</h1>
+        <div className={styles.wrap}>
+          <h1>{found.name}</h1>
+          {found.createdBy === user.id && (
+            <NameForm
+              rename
+              action={renameSpace.bind(null, found.slug)}
+              trigger="Rename space"
+              title="Rename space"
+              label="Space name"
+              hint="Links keep working"
+              maxLength={40}
+              defaultValue={found.name}
+            />
+          )}
+        </div>
         <div className={styles.wrap}>
           <Button href={`/s/${found.slug}/settings`} variant="ghost">
             Settings
@@ -58,7 +73,21 @@ async function Lobby({ params }: Props) {
           <ul className={styles.list}>
             {tables.map((t) => (
               <li key={t.id} className={styles.row}>
-                <h3 className={styles.grow}>{t.name}</h3>
+                <div className={clsx(styles.wrap, styles.grow)}>
+                  <h3>{t.name}</h3>
+                  {t.createdBy === user.id && (
+                    <NameForm
+                      rename
+                      action={renameTable.bind(null, found.slug, t.id)}
+                      trigger="Rename room"
+                      title="Rename room"
+                      label="Room name"
+                      hint="Links keep working"
+                      maxLength={60}
+                      defaultValue={t.name}
+                    />
+                  )}
+                </div>
                 <Badge
                   tone={t.visibility === "public" ? "public" : "invite-only"}
                 />

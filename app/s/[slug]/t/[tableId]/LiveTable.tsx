@@ -76,6 +76,7 @@ interface Props {
   demo?: boolean
   play?: TablePlay
   suits?: Record<string, number>
+  titleAction?: React.ReactNode
 }
 
 export function LiveTable({
@@ -87,6 +88,7 @@ export function LiveTable({
   demo,
   play,
   suits: initialSuits = {},
+  titleAction,
 }: Props) {
   const [state, dispatch] = useReducer(
     tableReducer,
@@ -322,7 +324,10 @@ export function LiveTable({
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <h1>{table.name}</h1>
+        <div className={styles.titleRow}>
+          <h1>{table.name}</h1>
+          {titleAction}
+        </div>
         <div className={styles.headerActions}>
           {play && isDealer && tickets.length > 0 && (
             <Button

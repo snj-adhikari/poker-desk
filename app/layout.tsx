@@ -4,6 +4,7 @@ import "./globals.css"
 import { NavBar } from "@/components/ui/NavBar"
 import { AppDocument } from "./_components/AppDocument"
 import { NavAccount } from "./_components/NavAccount"
+import { NavSpaces } from "./_components/NavSpaces"
 
 const description =
   "Bring your team to the table and estimate work together with planning poker."
@@ -35,6 +36,11 @@ export default function RootLayout({
     <AppDocument
       nav={
         <NavBar
+          primary={
+            <Suspense>
+              <NavSpaces />
+            </Suspense>
+          }
           account={
             <Suspense>
               <NavAccount />

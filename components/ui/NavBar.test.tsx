@@ -46,3 +46,13 @@ it("does not link the standalone design export to app routes", () => {
     screen.queryByRole("link", { name: "See demo" }),
   ).not.toBeInTheDocument()
 })
+
+it("renders the primary links inside the main navigation", () => {
+  render(<NavBar primary={<a href="/spaces">My spaces</a>} />)
+
+  expect(
+    within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", {
+      name: "My spaces",
+    }),
+  ).toBeVisible()
+})

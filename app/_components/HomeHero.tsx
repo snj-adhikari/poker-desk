@@ -7,10 +7,12 @@ import styles from "../page.module.css"
 export function HomeHero({
   name,
   providers,
+  spaces = [],
   preview = false,
 }: {
   name?: string
   providers: SocialProvider[]
+  spaces?: { slug: string }[]
   preview?: boolean
 }) {
   const signedIn = name !== undefined
@@ -37,7 +39,7 @@ export function HomeHero({
           ? "Ready for another round? Create a room or join your team."
           : "Pick a card, reveal together, and turn estimates into a conversation."}
       </p>
-      <RoomEntry />
+      <RoomEntry spaces={spaces} />
       {!signedIn && (
         <div className={styles.signIn}>
           <p>Or sign in to keep your rooms</p>

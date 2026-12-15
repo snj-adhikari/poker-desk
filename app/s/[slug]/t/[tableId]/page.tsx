@@ -17,6 +17,8 @@ import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import { getTablePlay } from "@/lib/tables/queries"
 import { getOrAssignSuits } from "@/lib/tables/suits"
 import type { Ticket } from "@/lib/types"
+import { NameForm } from "@/app/_components/NameForm"
+import { renameTable } from "@/lib/spaces/actions"
 import { LiveTable } from "./LiveTable"
 
 type Props = { params: Promise<{ slug: string; tableId: string }> }
@@ -111,6 +113,20 @@ async function TableView({ params }: Props) {
       }))}
       tickets={realTickets}
       currentUserId={user.id}
+      titleAction={
+        found.table.createdBy === user.id && (
+          <NameForm
+            rename
+            action={renameTable.bind(null, found.space.slug, found.table.id)}
+            trigger="Rename room"
+            title="Rename room"
+            label="Room name"
+            hint="Links keep working"
+            maxLength={60}
+            defaultValue={found.table.name}
+          />
+        )
+      }
       play={play}
       suits={suits}
     />
