@@ -16,7 +16,7 @@ import { cookies } from "next/headers"
 import { after } from "next/server"
 
 import { HOURS_DECK, MAX_CUSTOM, isCustomValue } from "@/lib/cards"
-import { BLIND, computeChipResult } from "@/lib/chips"
+import { BLIND } from "@/lib/chips"
 import { db } from "@/lib/db/client"
 import {
   argument,
@@ -36,11 +36,17 @@ import {
   vote,
 } from "@/lib/db/schema"
 import { computeBonuses } from "@/lib/chips-results"
+import { settleRound } from "@/lib/chips-settle"
 import { publishBotMessage, type BotEvent } from "@/lib/chat/bot"
 import { publishChanged } from "@/lib/realtime/server"
 import { requireTableUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
-import { canAgree, summarise, type ParticipantRole } from "@/lib/table"
+import {
+  canAgree,
+  summarise,
+  type ParticipantRole,
+  type RevealPayload,
+} from "@/lib/table"
 import { canJoinTable, shareCookieName } from "@/lib/tables/access"
 import {
   argumentSchema,
@@ -59,6 +65,7 @@ type Ctx = {
   unit: "hours" | "points"
   dealerId: string | null
   announce: (event: BotEvent) => void
+  output: { reveal?: RevealPayload }
 }
 
 async function onTable(
@@ -66,7 +73,8 @@ async function onTable(
   tableId: string,
   dealerOnly: boolean,
   fn: (ctx: Ctx) => Promise<string | void>,
-): Promise<ActionState> {
+  options: { refresh?: boolean } = {},
+): Promise<ActionState & { reveal?: RevealPayload }> {
   const user = await requireTableUser(`/s/${slug}/t/${tableId}`)
   const token = (await cookies()).get(shareCookieName(tableId))?.value
   const found = await canJoinTable(slug, tableId, user, token)
@@ -74,6 +82,7 @@ async function onTable(
   if (dealerOnly && found.table.dealerId !== user.id)
     return { error: "Only the dealer can do that" }
   const events: BotEvent[] = []
+  const output: Ctx["output"] = {}
   const error = await fn({
     userId: user.id,
     tableId: found.table.id,
@@ -81,14 +90,15 @@ async function onTable(
     unit: found.space.unit,
     dealerId: found.table.dealerId,
     announce: (event) => events.push(event),
+    output,
   })
   if (error) return { error }
   after(async () => {
     await publishChanged(found.table.id)
     for (const event of events) await publishBotMessage(found.table.id, event)
   })
-  refresh()
-  return {}
+  if (options.refresh !== false) refresh()
+  return output
 }
 
 const tableTickets = (tableId: string) =>
@@ -454,192 +464,233 @@ export async function revealRound(
   tableId: string,
   roundId: string,
 ) {
-  return onTable(slug, tableId, true, async (ctx) => {
-    if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
-    return db.transaction(async (tx) => {
-      await lockTable(tx, ctx.tableId)
-      if ((await latestRound(tx, ctx.tableId))?.id !== roundId)
-        return "The round changed. Refresh and try again"
-      const moved = await tx
-        .update(round)
-        .set({ status: "revealed", revealedAt: new Date() })
-        .where(
-          and(
-            eq(round.id, roundId),
-            eq(round.status, "voting"),
-            belongsToTable(ctx.tableId),
-            exists(db.select().from(vote).where(eq(vote.roundId, round.id))),
+  return onTable(
+    slug,
+    tableId,
+    true,
+    async (ctx) => {
+      if (!roundIdSchema.safeParse(roundId).success) return "Unknown round"
+      const latestId = db
+        .select({ id: round.id })
+        .from(round)
+        .where(belongsToTable(ctx.tableId))
+        .orderBy(desc(round.createdAt), desc(round.n))
+        .limit(1)
+      return db.transaction(async (tx) => {
+        const [, moved] = await Promise.all([
+          lockTable(tx, ctx.tableId),
+          tx
+            .update(round)
+            .set({ status: "revealed", revealedAt: new Date() })
+            .where(
+              and(
+                eq(round.id, roundId),
+                eq(round.id, latestId),
+                eq(round.status, "voting"),
+                belongsToTable(ctx.tableId),
+                exists(
+                  db.select().from(vote).where(eq(vote.roundId, round.id)),
+                ),
+              ),
+            )
+            .returning({ id: round.id }),
+        ])
+        if (!moved.length)
+          return (await latestRound(tx, ctx.tableId))?.id !== roundId
+            ? "The round changed. Refresh and try again"
+            : "Nothing to reveal yet"
+
+        const [[existing], roundVotes, participants, ledger, voters] =
+          await Promise.all([
+            tx
+              .select({ roundId: roundChipResult.roundId })
+              .from(roundChipResult)
+              .where(eq(roundChipResult.roundId, roundId)),
+            tx
+              .select({
+                userId: vote.userId,
+                value: vote.value,
+                confidence: vote.confidence,
+              })
+              .from(vote)
+              .where(eq(vote.roundId, roundId)),
+            tx
+              .select({
+                userId: tableParticipant.userId,
+                tableRole: tableParticipant.tableRole,
+              })
+              .from(tableParticipant)
+              .where(eq(tableParticipant.tableId, ctx.tableId)),
+            tx
+              .select({
+                userId: roundChipLedger.userId,
+                blind: roundChipLedger.blind,
+                winnings: roundChipLedger.winnings,
+              })
+              .from(roundChipLedger)
+              .where(eq(roundChipLedger.roundId, roundId)),
+            tx
+              .select({
+                id: user.id,
+                name: user.name,
+                isAnonymous: user.isAnonymous,
+              })
+              .from(user)
+              .where(
+                inArray(
+                  user.id,
+                  db
+                    .select({ id: vote.userId })
+                    .from(vote)
+                    .where(eq(vote.roundId, roundId)),
+                ),
+              ),
+          ])
+
+        const reveal: RevealPayload = {
+          roundId,
+          votes: roundVotes,
+          chipLedger: ledger,
+          chipBalances: {},
+        }
+        ctx.output.reveal = reveal
+        if (existing) return
+
+        const settled = settleRound({
+          votes: Object.fromEntries(roundVotes.map((v) => [v.userId, v.value])),
+          roles: Object.fromEntries(
+            participants
+              .filter((p) => p.tableRole !== null)
+              .map((p) => [p.userId, p.tableRole as ParticipantRole]),
           ),
+          ledger,
+          loggedInIds: new Set(
+            voters.filter((u) => !u.isAnonymous).map((u) => u.id),
+          ),
+        })
+        const { result } = settled
+        reveal.chipLedger = settled.ledger
+        const balanceCols = {
+          userId: tableChipBalance.userId,
+          balance: tableChipBalance.balance,
+        }
+
+        const writes: PromiseLike<unknown>[] = [
+          tx.insert(roundChipResult).values({
+            roundId,
+            pot: result.pot,
+            refunded: result.refunded,
+            dealerTopUp: result.dealerTopUp,
+          }),
+        ]
+        const changed = settled.ledger.filter(
+          (row, i) => row.winnings !== ledger[i].winnings,
         )
-        .returning({ id: round.id })
-      if (!moved.length) return "Nothing to reveal yet"
+        if (changed.length)
+          writes.push(
+            tx
+              .update(roundChipLedger)
+              .set({
+                winnings: sql`case ${roundChipLedger.userId} ${sql.join(
+                  changed.map(
+                    (row) =>
+                      sql`when ${row.userId} then ${row.winnings}::integer`,
+                  ),
+                  sql` `,
+                )} else ${roundChipLedger.winnings} end`,
+              })
+              .where(
+                and(
+                  eq(roundChipLedger.roundId, roundId),
+                  inArray(
+                    roundChipLedger.userId,
+                    changed.map((row) => row.userId),
+                  ),
+                ),
+              ),
+          )
+        if (settled.balanceDeltas.length)
+          writes.push(
+            tx
+              .update(tableChipBalance)
+              .set({
+                balance: sql`${tableChipBalance.balance} + case ${tableChipBalance.userId} ${sql.join(
+                  settled.balanceDeltas.map(
+                    (d) => sql`when ${d.userId} then ${d.amount}::integer`,
+                  ),
+                  sql` `,
+                )} else 0 end`,
+              })
+              .where(
+                and(
+                  eq(tableChipBalance.tableId, ctx.tableId),
+                  inArray(
+                    tableChipBalance.userId,
+                    settled.balanceDeltas.map((d) => d.userId),
+                  ),
+                ),
+              )
+              .returning(balanceCols)
+              .then((rows) => {
+                for (const row of rows)
+                  reveal.chipBalances[row.userId] = row.balance
+              }),
+          )
+        if (result.dealerTopUp > 0 && ctx.dealerId)
+          writes.push(
+            tx
+              .insert(tableChipBalance)
+              .values({
+                tableId: ctx.tableId,
+                userId: ctx.dealerId,
+                balance: 1000 - result.dealerTopUp,
+              })
+              .onConflictDoUpdate({
+                target: [tableChipBalance.tableId, tableChipBalance.userId],
+                set: {
+                  balance: sql`${tableChipBalance.balance} - ${result.dealerTopUp}`,
+                },
+              })
+              .returning(balanceCols)
+              .then((rows) => {
+                for (const row of rows)
+                  reveal.chipBalances[row.userId] = row.balance
+              }),
+          )
+        if (settled.profiles.length)
+          writes.push(
+            tx
+              .insert(userChipProfile)
+              .values(
+                settled.profiles.map((p) => ({
+                  userId: p.userId,
+                  netChips: p.net,
+                  roundsPlayed: 1,
+                  roundsWon: p.won ? 1 : 0,
+                })),
+              )
+              .onConflictDoUpdate({
+                target: userChipProfile.userId,
+                set: {
+                  netChips: sql`${userChipProfile.netChips} + excluded.net_chips`,
+                  roundsPlayed: sql`${userChipProfile.roundsPlayed} + 1`,
+                  roundsWon: sql`${userChipProfile.roundsWon} + excluded.rounds_won`,
+                },
+              }),
+          )
+        await Promise.all(writes)
 
-      const [existing] = await tx
-        .select({ roundId: roundChipResult.roundId })
-        .from(roundChipResult)
-        .where(eq(roundChipResult.roundId, roundId))
-      if (existing) return
-
-      const [roundVotes, participants] = await Promise.all([
-        tx
-          .select({ userId: vote.userId, value: vote.value })
-          .from(vote)
-          .where(eq(vote.roundId, roundId)),
-        tx
-          .select({
-            userId: tableParticipant.userId,
-            tableRole: tableParticipant.tableRole,
+        const names = new Map(voters.map((u) => [u.id, u.name]))
+        for (const w of settled.chipsWon)
+          ctx.announce({
+            type: "chipsWon",
+            winner: names.get(w.userId) ?? "Someone",
+            chips: w.amount,
           })
-          .from(tableParticipant)
-          .where(eq(tableParticipant.tableId, ctx.tableId)),
-      ])
-
-      const voteMap = Object.fromEntries(
-        roundVotes.map((v) => [v.userId, v.value]),
-      )
-      const roleMap = Object.fromEntries(
-        participants
-          .filter((p) => p.tableRole !== null)
-          .map((p) => [p.userId, p.tableRole as ParticipantRole]),
-      )
-
-      const result = computeChipResult(voteMap, roleMap)
-
-      await tx.insert(roundChipResult).values({
-        roundId,
-        pot: result.pot,
-        refunded: result.refunded,
-        dealerTopUp: result.dealerTopUp,
       })
-
-      if (result.refunded) {
-        const payers = await tx
-          .select({
-            userId: roundChipLedger.userId,
-            blind: roundChipLedger.blind,
-          })
-          .from(roundChipLedger)
-          .where(eq(roundChipLedger.roundId, roundId))
-        for (const payer of payers) {
-          if (payer.blind <= 0) continue
-          await tx
-            .update(roundChipLedger)
-            .set({ winnings: payer.blind })
-            .where(
-              and(
-                eq(roundChipLedger.roundId, roundId),
-                eq(roundChipLedger.userId, payer.userId),
-              ),
-            )
-          await tx
-            .update(tableChipBalance)
-            .set({ balance: sql`${tableChipBalance.balance} + ${payer.blind}` })
-            .where(
-              and(
-                eq(tableChipBalance.tableId, ctx.tableId),
-                eq(tableChipBalance.userId, payer.userId),
-              ),
-            )
-        }
-        return
-      }
-
-      for (const winner of result.winners) {
-        await tx
-          .update(roundChipLedger)
-          .set({ winnings: winner.amount })
-          .where(
-            and(
-              eq(roundChipLedger.roundId, roundId),
-              eq(roundChipLedger.userId, winner.userId),
-            ),
-          )
-        await tx
-          .update(tableChipBalance)
-          .set({ balance: sql`${tableChipBalance.balance} + ${winner.amount}` })
-          .where(
-            and(
-              eq(tableChipBalance.tableId, ctx.tableId),
-              eq(tableChipBalance.userId, winner.userId),
-            ),
-          )
-      }
-
-      if (result.dealerTopUp > 0 && ctx.dealerId) {
-        await tx
-          .insert(tableChipBalance)
-          .values({
-            tableId: ctx.tableId,
-            userId: ctx.dealerId,
-            balance: 1000 - result.dealerTopUp,
-          })
-          .onConflictDoUpdate({
-            target: [tableChipBalance.tableId, tableChipBalance.userId],
-            set: {
-              balance: sql`${tableChipBalance.balance} - ${result.dealerTopUp}`,
-            },
-          })
-      }
-
-      if (result.winners.length) {
-        const winnerUsers = await tx
-          .select({ id: user.id, name: user.name })
-          .from(user)
-          .where(
-            inArray(
-              user.id,
-              result.winners.map((w) => w.userId),
-            ),
-          )
-        for (const w of result.winners) {
-          const name =
-            winnerUsers.find((u) => u.id === w.userId)?.name ?? "Someone"
-          ctx.announce({ type: "chipsWon", winner: name, chips: w.amount })
-        }
-      }
-
-      const voterIds = roundVotes.map((v) => v.userId)
-      if (voterIds.length) {
-        const loggedIn = await tx
-          .select({ id: user.id })
-          .from(user)
-          .where(and(inArray(user.id, voterIds), eq(user.isAnonymous, false)))
-        const loggedInIds = new Set(loggedIn.map((u) => u.id))
-        const winnerIds = new Set(
-          result.refunded ? voterIds : result.winners.map((w) => w.userId),
-        )
-        for (const ledgerEntry of await tx
-          .select({
-            userId: roundChipLedger.userId,
-            blind: roundChipLedger.blind,
-            winnings: roundChipLedger.winnings,
-          })
-          .from(roundChipLedger)
-          .where(eq(roundChipLedger.roundId, roundId))) {
-          if (!loggedInIds.has(ledgerEntry.userId)) continue
-          const net = ledgerEntry.winnings - ledgerEntry.blind
-          await tx
-            .insert(userChipProfile)
-            .values({
-              userId: ledgerEntry.userId,
-              netChips: net,
-              roundsPlayed: 1,
-              roundsWon: winnerIds.has(ledgerEntry.userId) ? 1 : 0,
-            })
-            .onConflictDoUpdate({
-              target: userChipProfile.userId,
-              set: {
-                netChips: sql`${userChipProfile.netChips} + ${net}`,
-                roundsPlayed: sql`${userChipProfile.roundsPlayed} + 1`,
-                roundsWon: winnerIds.has(ledgerEntry.userId)
-                  ? sql`${userChipProfile.roundsWon} + 1`
-                  : userChipProfile.roundsWon,
-              },
-            })
-        }
-      }
-    })
-  })
+    },
+    { refresh: false },
+  )
 }
 
 export async function argueRound(

@@ -1,5 +1,6 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import {
   useEffect,
   useOptimistic,
@@ -33,6 +34,7 @@ import {
   tableReducer,
   type ParticipantRole,
   type PlayVote,
+  type RevealPayload,
   type TablePlay,
 } from "@/lib/table"
 import {
@@ -94,6 +96,13 @@ export function LiveTable({
   const [rolePrompted, setRolePrompted] = useState(false)
   const [editing, setEditing] = useState(false)
   const [pending, startTransition] = useTransition()
+  const router = useRouter()
+  const [revealData, setRevealData] = useState<RevealPayload | null>(null)
+  const [revealing, setRevealing] = useOptimistic(false)
+  const overlay =
+    play?.round?.status === "voting" && revealData?.roundId === play.round.id
+      ? revealData
+      : null
 
   const view = play
     ? {
@@ -102,8 +111,8 @@ export function LiveTable({
           tickets.findIndex((t) => t.id === play.ticketId),
         ),
         round: play.round?.n ?? 0,
-        phase: play.round?.status ?? "voting",
-        votes: votesOf(play.votes),
+        phase: overlay ? "revealed" : (play.round?.status ?? "voting"),
+        votes: votesOf(overlay?.votes ?? play.votes),
         previous: play.previous.length ? votesOf(play.previous) : undefined,
       }
     : state
@@ -165,8 +174,8 @@ export function LiveTable({
   const member = (id: string) => people.find((m) => m.userId === id)
 
   const roles = play?.roles ?? {}
-  const chipBalances = play?.chipBalances ?? {}
-  const chipLedger = play?.chipLedger ?? []
+  const chipBalances = { ...play?.chipBalances, ...overlay?.chipBalances }
+  const chipLedger = overlay?.chipLedger ?? play?.chipLedger ?? []
   const myRole = roles[ME] as ParticipantRole | undefined
   const showRolePrompt = !!play && !rolePrompted && myRole === undefined
 
@@ -235,7 +244,22 @@ export function LiveTable({
   }
 
   function reveal() {
-    if (roundId) return run(() => revealRound(space.slug, table.id, roundId))
+    if (roundId)
+      return startTransition(async () => {
+        setRevealing(true)
+        const { error, reveal: data } = await revealRound(
+          space.slug,
+          table.id,
+          roundId,
+        )
+        if (error) {
+          toast.error(error)
+          return
+        }
+        if (!data) return
+        setRevealData(data)
+        startTransition(() => router.refresh())
+      })
     dispatch({ type: "reveal" })
     const s = summarise(state.votes, space.deck)
     if (s.consensus) toast.success(`Consensus on ${s.estimate} ${space.unit}`)
@@ -259,7 +283,8 @@ export function LiveTable({
     else if (summary?.high.includes(m.userId)) result = "high"
     else if (summary?.low.includes(m.userId)) result = "low"
     let seat: "thinking" | "idle" | "voted" | "revealed" = "idle"
-    if (voted) seat = voting ? "voted" : "revealed"
+    if (voted)
+      seat = voting && !(revealing && m.userId === ME) ? "voted" : "revealed"
     else if (voting) seat = "thinking"
     const balance = chipBalances[m.userId]
     return {
@@ -434,7 +459,7 @@ export function LiveTable({
           )}
           {started && voting && (
             <Button onClick={reveal} disabled={!voters || pending}>
-              Reveal cards
+              {revealing ? "Revealing…" : "Reveal cards"}
             </Button>
           )}
           {ticket && summary?.consensus && summary.estimate && !accepted && (
@@ -591,7 +616,7 @@ export function LiveTable({
             ? `Start a new estimate (${space.unit})`
             : undefined
         }
-        disabled={!voting && (!!ticket || !play)}
+        disabled={revealing || (!voting && (!!ticket || !play))}
         onChange={vote}
         suit={suitOf(ME)}
       />

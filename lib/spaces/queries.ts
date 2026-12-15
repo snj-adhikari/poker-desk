@@ -1,6 +1,6 @@
 import "server-only"
 
-import { and, asc, count, eq, exists, or, sql } from "drizzle-orm"
+import { and, asc, count, eq, exists, or, sql, type SQL } from "drizzle-orm"
 
 import { db } from "@/lib/db/client"
 import {
@@ -117,7 +117,7 @@ export async function listTablePeople(
 }
 
 export async function listTables(
-  spaceId: string,
+  spaceId: string | SQL<string>,
   userId: string,
   tableId?: string,
 ) {
@@ -189,10 +189,12 @@ export async function listTables(
 }
 
 export async function getTable(slug: string, tableId: string, userId: string) {
-  const found = await getSpaceBySlug(slug, userId)
-  if (!found) return null
-  const [table] = await listTables(found.id, userId, tableId)
-  return table ? { space: found, table } : null
+  const spaceIdOfSlug = sql<string>`(select ${space.id} from ${space} where ${space.slug} = ${slug})`
+  const [found, [table]] = await Promise.all([
+    getSpaceBySlug(slug, userId),
+    listTables(spaceIdOfSlug, userId, tableId),
+  ])
+  return found && table ? { space: found, table } : null
 }
 
 export async function listTickets(tableId: string) {

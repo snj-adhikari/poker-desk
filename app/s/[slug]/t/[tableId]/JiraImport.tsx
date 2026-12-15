@@ -40,6 +40,14 @@ const issuesSchema = z.array(
   }),
 )
 
+const defaultsSchema = z.object({
+  boards: choicesSchema,
+  board: z.number().nullable(),
+  sprints: choicesSchema,
+  sprint: z.number().nullable(),
+  issues: issuesSchema,
+})
+
 async function responseData(response: Response): Promise<unknown> {
   const data: unknown = await response.json()
   if (!response.ok) {
@@ -186,6 +194,7 @@ export function JiraImport({
   const sprintInfo = useRef<{ source: string; sprintId?: number }>({
     source: "",
   })
+  const choiceCache = useRef(new Map<string, z.infer<typeof choicesSchema>>())
 
   function url(kind: string, extra: Record<string, string> = {}) {
     const params = new URLSearchParams({ slug, tableId, kind, ...extra })
@@ -220,6 +229,7 @@ export function JiraImport({
     isActive: () => boolean = () => true,
   ) {
     setLoading(label)
+    if (openDialog) choiceCache.current.clear()
     try {
       const r = await fetch(url("sites"), { cache: "no-store" })
       if (r.status === 401 && !openDialog) return
@@ -242,50 +252,51 @@ export function JiraImport({
     }
   }
 
+  async function choices(
+    kind: "boards" | "sprints",
+    extra: Record<string, string>,
+  ) {
+    const key = url(kind, extra)
+    const hit = choiceCache.current.get(key)
+    if (hit) return hit
+    const list = choicesSchema.parse(await responseData(await fetch(key)))
+    choiceCache.current.set(key, list)
+    return list
+  }
+
   async function applyDefaults(cloudId: string, name: string) {
     defaultsApplied.current.site = true
     setSite(cloudId)
     setSiteName(name)
-    setLoading("Loading boards…")
+    setLoading("Loading tickets…")
     try {
-      const boardList = choicesSchema.parse(
-        await responseData(await fetch(url("boards", { cloudId }))),
-      )
-      setBoards(boardList)
-      const boardMatch = boardList.find(
-        (b) => b.name.trim().toLowerCase() === DEFAULTS.board,
-      )
-      if (!boardMatch) return
-      defaultsApplied.current.board = true
-      const boardId = String(boardMatch.id)
-      setBoard(boardId)
-      setLoading("Loading ticket lists…")
-      const sprintList = choicesSchema.parse(
-        await responseData(await fetch(url("sprints", { cloudId, boardId }))),
-      )
-      setSprints(sprintList)
-      const sprintMatch = sprintList.find(
-        (s) => s.name.trim().toLowerCase() === DEFAULTS.sprint,
-      )
-      if (!sprintMatch) return
-      defaultsApplied.current.sprint = true
-      const sv = String(sprintMatch.id)
-      setSprintValue(sv)
-      sprintInfo.current = { source: "sprint", sprintId: sprintMatch.id }
-      setLoading("Loading tickets…")
-      const data = issuesSchema.parse(
+      const data = defaultsSchema.parse(
         await responseData(
           await fetch(
-            url("issues", {
+            url("defaults", {
               cloudId,
-              boardId,
-              source: "sprint",
-              sprintId: sv,
+              boardName: DEFAULTS.board,
+              sprintName: DEFAULTS.sprint,
             }),
           ),
         ),
       )
-      const slice = data.slice(0, 200)
+      choiceCache.current.set(url("boards", { cloudId }), data.boards)
+      setBoards(data.boards)
+      if (data.board === null) return
+      defaultsApplied.current.board = true
+      const boardId = String(data.board)
+      choiceCache.current.set(
+        url("sprints", { cloudId, boardId }),
+        data.sprints,
+      )
+      setBoard(boardId)
+      setSprints(data.sprints)
+      if (data.sprint === null) return
+      defaultsApplied.current.sprint = true
+      setSprintValue(String(data.sprint))
+      sprintInfo.current = { source: "sprint", sprintId: data.sprint }
+      const slice = data.issues.slice(0, 200)
       setIssues(slice)
       setSelected(new Set(slice.map((i) => i.key)))
     } catch (e) {
@@ -353,11 +364,7 @@ export function JiraImport({
     if (!value) return
     setLoading("Loading boards…")
     try {
-      setBoards(
-        choicesSchema.parse(
-          await responseData(await fetch(url("boards", { cloudId: value }))),
-        ),
-      )
+      setBoards(await choices("boards", { cloudId: value }))
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Jira boards")
     } finally {
@@ -376,13 +383,7 @@ export function JiraImport({
     if (!value) return
     setLoading("Loading ticket lists…")
     try {
-      setSprints(
-        choicesSchema.parse(
-          await responseData(
-            await fetch(url("sprints", { cloudId: site, boardId: value })),
-          ),
-        ),
-      )
+      setSprints(await choices("sprints", { cloudId: site, boardId: value }))
     } catch {
       setError("Could not load sprints.")
     } finally {

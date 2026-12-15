@@ -182,6 +182,13 @@ export interface TablePlay {
   finalise: { value: string; at: Date } | null
 }
 
+export interface RevealPayload {
+  roundId: string
+  votes: PlayVote[]
+  chipLedger: { userId: string; blind: number; winnings: number }[]
+  chipBalances: Record<string, number>
+}
+
 export const hideVotes = (
   votes: PlayVote[],
   status: Phase,

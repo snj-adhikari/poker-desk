@@ -27,20 +27,19 @@ export async function getTablePlay(
   tableId: string,
   viewerId: string,
 ): Promise<TablePlay> {
-  const [latest] = await db
-    .select({
-      id: round.id,
-      ticketId: round.ticketId,
-      n: round.n,
-      status: round.status,
-    })
-    .from(round)
-    .leftJoin(ticket, eq(ticket.id, round.ticketId))
-    .where(or(eq(ticket.tableId, tableId), eq(round.tableId, tableId)))
-    .orderBy(desc(round.createdAt), desc(round.n))
-    .limit(1)
-
-  const [participants, balances] = await Promise.all([
+  const [[latest], participants, balances] = await Promise.all([
+    db
+      .select({
+        id: round.id,
+        ticketId: round.ticketId,
+        n: round.n,
+        status: round.status,
+      })
+      .from(round)
+      .leftJoin(ticket, eq(ticket.id, round.ticketId))
+      .where(or(eq(ticket.tableId, tableId), eq(round.tableId, tableId)))
+      .orderBy(desc(round.createdAt), desc(round.n))
+      .limit(1),
     db
       .select({
         userId: tableParticipant.userId,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { cachedJira, jiraCacheScope } from "@/lib/jira/cache"
 import { createJiraReadClient, JiraReadError } from "@/lib/jira/client"
 import { dealerForRequest, jiraConfig } from "@/lib/jira/request"
 import {
@@ -16,7 +17,9 @@ export async function GET(request: NextRequest) {
     .object({
       slug: z.string().min(1).max(100),
       tableId: z.uuid(),
-      kind: z.enum(["sites", "boards", "sprints", "issues"]),
+      kind: z.enum(["sites", "boards", "sprints", "issues", "defaults"]),
+      boardName: z.string().max(200).optional(),
+      sprintName: z.string().max(200).optional(),
       cloudId: z.uuid().optional(),
       boardId: z.coerce.number().int().positive().safe().optional(),
       sprintId: z.coerce.number().int().positive().safe().optional(),
@@ -25,8 +28,17 @@ export async function GET(request: NextRequest) {
     .safeParse(Object.fromEntries(params))
   if (!parsed.success)
     return NextResponse.json({ error: "Invalid Jira request" }, { status: 400 })
-  const { slug, tableId, kind, cloudId, boardId, sprintId, source } =
-    parsed.data
+  const {
+    slug,
+    tableId,
+    kind,
+    cloudId,
+    boardId,
+    sprintId,
+    source,
+    boardName,
+    sprintName,
+  } = parsed.data
   const dealer = await dealerForRequest(request, slug, tableId)
   if (!dealer)
     return NextResponse.json(
@@ -55,7 +67,15 @@ export async function GET(request: NextRequest) {
     )
   try {
     const client = createJiraReadClient(grant.accessToken)
-    const resources = await client.listAccessibleResources()
+    const scope = jiraCacheScope(
+      dealer.session.user.id,
+      dealer.session.session.id,
+      tableId,
+      grant.accessToken,
+    )
+    const resources = await cachedJira(scope, "resources", () =>
+      client.listAccessibleResources(),
+    )
     if (kind === "sites")
       return NextResponse.json(
         resources.map(({ id, name }) => ({ id, name })),
@@ -69,31 +89,25 @@ export async function GET(request: NextRequest) {
         { error: "Site is not accessible" },
         { status: 403 },
       )
-    if (kind === "boards")
-      return NextResponse.json(await client.listBoards(cloudId), {
-        headers: { "Cache-Control": "no-store" },
-      })
-    if (!boardId)
-      return NextResponse.json({ error: "Choose a board" }, { status: 400 })
-    if (kind === "sprints")
-      return NextResponse.json(
-        await client.listBoardSprints(cloudId, boardId),
-        { headers: { "Cache-Control": "no-store" } },
+    const boardsOf = () =>
+      cachedJira(scope, `boards:${cloudId}`, () => client.listBoards(cloudId))
+    const sprintsOf = (id: number) =>
+      cachedJira(scope, `sprints:${cloudId}:${id}`, () =>
+        client.listBoardSprints(cloudId, id),
       )
-    if (!source || (source === "sprint" && !sprintId))
-      return NextResponse.json(
-        { error: "Choose a ticket list" },
-        { status: 400 },
-      )
-    const issues =
-      source === "sprint" && sprintId
-        ? await client.listSprintIssues(cloudId, boardId, sprintId)
-        : source === "board"
-          ? await client.listBoardIssues(cloudId, boardId)
-          : await client.listBoardBacklog(cloudId, boardId)
-    const origin = jiraSiteOrigin(site.url)
-    return NextResponse.json(
-      topLevel(issues).map((issue) => {
+    const issuesOf = async (
+      id: number,
+      from: "board" | "backlog" | "sprint",
+      sprint?: number,
+    ) => {
+      const issues =
+        from === "sprint" && sprint
+          ? await client.listSprintIssues(cloudId, id, sprint)
+          : from === "board"
+            ? await client.listBoardIssues(cloudId, id)
+            : await client.listBoardBacklog(cloudId, id)
+      const origin = jiraSiteOrigin(site.url)
+      return topLevel(issues).map((issue) => {
         const { key, fields } = issue
         return {
           key,
@@ -113,9 +127,51 @@ export async function GET(request: NextRequest) {
               number | null) ??
             null,
         }
-      }),
-      { headers: { "Cache-Control": "no-store" } },
-    )
+      })
+    }
+    const json = (body: unknown) =>
+      NextResponse.json(body, { headers: { "Cache-Control": "no-store" } })
+    if (kind === "boards") return json(await boardsOf())
+    if (kind === "defaults") {
+      const same = (a: string, b?: string) =>
+        a.trim().toLowerCase() === b?.trim().toLowerCase()
+      const boards = await boardsOf()
+      const board = boards.find((item) => same(item.name, boardName))
+      if (!board)
+        return json({
+          boards,
+          board: null,
+          sprints: [],
+          sprint: null,
+          issues: [],
+        })
+      const sprints = await sprintsOf(board.id)
+      const sprint = sprints.find((item) => same(item.name, sprintName))
+      if (!sprint)
+        return json({
+          boards,
+          board: board.id,
+          sprints,
+          sprint: null,
+          issues: [],
+        })
+      return json({
+        boards,
+        board: board.id,
+        sprints,
+        sprint: sprint.id,
+        issues: await issuesOf(board.id, "sprint", sprint.id),
+      })
+    }
+    if (!boardId)
+      return NextResponse.json({ error: "Choose a board" }, { status: 400 })
+    if (kind === "sprints") return json(await sprintsOf(boardId))
+    if (!source || (source === "sprint" && !sprintId))
+      return NextResponse.json(
+        { error: "Choose a ticket list" },
+        { status: 400 },
+      )
+    return json(await issuesOf(boardId, source, sprintId))
   } catch (error) {
     const expired = error instanceof JiraReadError && error.status === 401
     return NextResponse.json(
