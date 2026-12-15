@@ -22,6 +22,8 @@ const subtaskSchema = z.object({
   key: z.string(),
   title: z.string(),
   status: z.string().nullable(),
+  statusCategory: z.string().nullable().optional().default(null),
+  assignee: z.string().nullable().optional().default(null),
   type: z.string().nullable().optional().default(null),
   url: linkSchema,
 })
@@ -30,10 +32,10 @@ const issuesSchema = z.array(
     key: z.string(),
     title: z.string(),
     status: z.string().nullable(),
+    statusCategory: z.string().nullable().optional().default(null),
     assignee: z.string().nullable(),
     points: z.number().nullable(),
     url: linkSchema.optional().default(null),
-    preview: z.string().nullable().optional().default(null),
     subtasks: z.array(subtaskSchema).optional().default([]),
   }),
 )
@@ -55,6 +57,47 @@ function errorMessage(reason: string | null, detail: string | null): string {
   if (reason === "token")
     return `Atlassian rejected the connection${detail ? ` (${detail})` : ""}. Try connecting again.`
   return "Jira connection was not completed. Try connecting again."
+}
+
+function Loading({ label }: { label: string }) {
+  return (
+    <p role="status" aria-live="polite" className={styles.loading}>
+      <span className={styles.spinner} aria-hidden="true" />
+      {label}
+    </p>
+  )
+}
+
+function StatusTag({
+  status,
+  category,
+}: {
+  status: string | null
+  category: string | null
+}) {
+  if (!status) return null
+  const tone =
+    category === "done"
+      ? styles.toneDone
+      : category === "indeterminate"
+        ? styles.toneProgress
+        : styles.toneTodo
+  return <span className={`${styles.tag} ${tone}`}>{status}</span>
+}
+
+function AssigneeTag({ name }: { name: string | null }) {
+  if (!name)
+    return (
+      <span className={`${styles.tag} ${styles.unassigned}`}>Unassigned</span>
+    )
+  return (
+    <span className={`${styles.tag} ${styles.assignee}`}>
+      <span className={styles.avatar} aria-hidden="true">
+        {Array.from(name)[0]?.toUpperCase()}
+      </span>
+      {name}
+    </span>
+  )
 }
 
 function Subtasks({
@@ -95,8 +138,13 @@ function Subtasks({
               <span className={styles.subtaskKey}>{sub.key}</span>
             )}
             <span className={styles.subtaskTitle}>{sub.title}</span>
-            {sub.type && <span className={styles.meta}>{sub.type}</span>}
-            {sub.status && <span className={styles.meta}>{sub.status}</span>}
+            {sub.type && (
+              <span className={`${styles.tag} ${styles.typeTag}`}>
+                {sub.type}
+              </span>
+            )}
+            <StatusTag status={sub.status} category={sub.statusCategory} />
+            <AssigneeTag name={sub.assignee} />
           </li>
         ))}
       </ul>
@@ -123,7 +171,10 @@ export function JiraImport({
   const [issues, setIssues] = useState<z.infer<typeof issuesSchema>>([])
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [siteName, setSiteName] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState<string | null>(
+    "Checking Jira connection…",
+  )
+  const busy = loading !== null
   const [error, setError] = useState(() => {
     if (typeof window === "undefined") return ""
     const p = new URLSearchParams(window.location.search)
@@ -156,35 +207,46 @@ export function JiraImport({
   useEffect(() => {
     if (window.opener) return
     let active = true
-    fetch(url("sites"), { cache: "no-store" })
-      .then(async (r) => {
-        if (r.status === 401) return
-        const data = sitesSchema.parse(await responseData(r))
-        if (!active) return
-        setSites(data)
-        setConnected(true)
-        if (!defaultsApplied.current.site) {
-          const match = data.find(
-            (s) => s.name.trim().toLowerCase() === DEFAULTS.site,
-          )
-          if (match) void applyDefaults(match.id, match.name)
-        }
-      })
-      .catch(() => {
-        if (active)
-          setError("Jira is unavailable. Check your connection and try again.")
-      })
+    void refreshConnection(false, "Checking Jira connection…", () => active)
     return () => {
       active = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slug, tableId])
 
+  async function refreshConnection(
+    openDialog: boolean,
+    label: string,
+    isActive: () => boolean = () => true,
+  ) {
+    setLoading(label)
+    try {
+      const r = await fetch(url("sites"), { cache: "no-store" })
+      if (r.status === 401 && !openDialog) return
+      const data = sitesSchema.parse(await responseData(r))
+      if (!isActive()) return
+      setSites(data)
+      setConnected(true)
+      if (openDialog) setDialogOpen(true)
+      if (!defaultsApplied.current.site) {
+        const match = data.find(
+          (s) => s.name.trim().toLowerCase() === DEFAULTS.site,
+        )
+        if (match) await applyDefaults(match.id, match.name)
+      }
+    } catch {
+      if (isActive())
+        setError("Jira is unavailable. Check your connection and try again.")
+    } finally {
+      if (isActive()) setLoading(null)
+    }
+  }
+
   async function applyDefaults(cloudId: string, name: string) {
     defaultsApplied.current.site = true
     setSite(cloudId)
     setSiteName(name)
-    setBusy(true)
+    setLoading("Loading boards…")
     try {
       const boardList = choicesSchema.parse(
         await responseData(await fetch(url("boards", { cloudId }))),
@@ -197,6 +259,7 @@ export function JiraImport({
       defaultsApplied.current.board = true
       const boardId = String(boardMatch.id)
       setBoard(boardId)
+      setLoading("Loading ticket lists…")
       const sprintList = choicesSchema.parse(
         await responseData(await fetch(url("sprints", { cloudId, boardId }))),
       )
@@ -209,6 +272,7 @@ export function JiraImport({
       const sv = String(sprintMatch.id)
       setSprintValue(sv)
       sprintInfo.current = { source: "sprint", sprintId: sprintMatch.id }
+      setLoading("Loading tickets…")
       const data = issuesSchema.parse(
         await responseData(
           await fetch(
@@ -227,7 +291,7 @@ export function JiraImport({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load defaults")
     } finally {
-      setBusy(false)
+      setLoading(null)
     }
   }
 
@@ -261,24 +325,7 @@ export function JiraImport({
       if (!data.jira) return
       cleanup()
       if (data.jira === "connected") {
-        fetch(url("sites"), { cache: "no-store" })
-          .then(async (r) => {
-            const fetched = sitesSchema.parse(await responseData(r))
-            setSites(fetched)
-            setConnected(true)
-            setDialogOpen(true)
-            if (!defaultsApplied.current.site) {
-              const match = fetched.find(
-                (s) => s.name.trim().toLowerCase() === DEFAULTS.site,
-              )
-              if (match) void applyDefaults(match.id, match.name)
-            }
-          })
-          .catch(() =>
-            setError(
-              "Jira is unavailable. Check your connection and try again.",
-            ),
-          )
+        void refreshConnection(true, "Connecting to Jira…")
       } else {
         setError(errorMessage(data.reason ?? null, data.detail ?? null))
       }
@@ -286,7 +333,9 @@ export function JiraImport({
 
     window.addEventListener("message", onMessage)
     const pollId = setInterval(() => {
-      if (popup.closed) cleanup()
+      if (!popup.closed) return
+      cleanup()
+      void refreshConnection(false, "Refreshing Jira connection…")
     }, 500)
   }
 
@@ -302,7 +351,7 @@ export function JiraImport({
     setSelected(new Set())
     setError("")
     if (!value) return
-    setBusy(true)
+    setLoading("Loading boards…")
     try {
       setBoards(
         choicesSchema.parse(
@@ -312,7 +361,7 @@ export function JiraImport({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load Jira boards")
     } finally {
-      setBusy(false)
+      setLoading(null)
     }
   }
 
@@ -325,7 +374,7 @@ export function JiraImport({
     setSelected(new Set())
     setError("")
     if (!value) return
-    setBusy(true)
+    setLoading("Loading ticket lists…")
     try {
       setSprints(
         choicesSchema.parse(
@@ -337,7 +386,7 @@ export function JiraImport({
     } catch {
       setError("Could not load sprints.")
     } finally {
-      setBusy(false)
+      setLoading(null)
     }
   }
 
@@ -347,7 +396,7 @@ export function JiraImport({
     setIssues([])
     setSelected(new Set())
     if (!value) return
-    setBusy(true)
+    setLoading("Loading tickets…")
     setError("")
     try {
       const source = value === "board" || value === "backlog" ? value : "sprint"
@@ -370,13 +419,13 @@ export function JiraImport({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load tickets")
     } finally {
-      setBusy(false)
+      setLoading(null)
     }
   }
 
   async function importSelected() {
     if (selected.size === 0) return
-    setBusy(true)
+    setLoading("Importing tickets…")
     setError("")
     try {
       const { source, sprintId } = sprintInfo.current
@@ -400,7 +449,7 @@ export function JiraImport({
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not import tickets")
     } finally {
-      setBusy(false)
+      setLoading(null)
     }
   }
 
@@ -425,6 +474,7 @@ export function JiraImport({
   return (
     <div className={styles.root}>
       <h3>Jira tickets</h3>
+      {loading && !dialogOpen && <Loading label={loading} />}
       {connected ? (
         <div className={styles.connectedRow}>
           <span className={styles.chip}>{siteName || "Jira"}</span>
@@ -433,6 +483,7 @@ export function JiraImport({
           </Button>
           <button
             className={styles.disconnect}
+            disabled={busy}
             onClick={() => {
               setConnected(false)
               setSiteName("")
@@ -440,14 +491,20 @@ export function JiraImport({
           >
             Disconnect
           </button>
-          <Button variant="secondary" onClick={() => setDialogOpen(true)}>
+          <Button
+            variant="secondary"
+            disabled={busy}
+            onClick={() => setDialogOpen(true)}
+          >
             Pick tickets
           </Button>
         </div>
       ) : (
-        <Button variant="secondary" onClick={openPopup}>
-          Connect
-        </Button>
+        !busy && (
+          <Button variant="secondary" onClick={openPopup}>
+            Connect
+          </Button>
+        )
       )}
       {error && <p role="alert">{error}</p>}
 
@@ -507,11 +564,14 @@ export function JiraImport({
           {issues.length > 0 && (
             <div className={styles.cardControls}>
               <button
+                disabled={busy}
                 onClick={() => setSelected(new Set(issues.map((i) => i.key)))}
               >
                 Select all
               </button>
-              <button onClick={() => setSelected(new Set())}>Clear all</button>
+              <button disabled={busy} onClick={() => setSelected(new Set())}>
+                Clear all
+              </button>
               <span>
                 {issues.length} {issues.length === 1 ? "ticket" : "tickets"} ·{" "}
                 {selected.size} selected
@@ -526,29 +586,26 @@ export function JiraImport({
               >
                 <div
                   className={styles.cardMain}
-                  onClick={() => toggleCard(issue.key)}
+                  onClick={() => !busy && toggleCard(issue.key)}
                   role="checkbox"
                   aria-checked={selected.has(issue.key)}
+                  aria-disabled={busy}
                   aria-label={`${issue.key} ${issue.title}`}
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if (e.key === " " || e.key === "Enter") {
                       e.preventDefault()
-                      toggleCard(issue.key)
+                      if (!busy) toggleCard(issue.key)
                     }
                   }}
                 >
                   <span className={styles.cardTitle}>{issue.title}</span>
-                  {issue.preview && (
-                    <span className={styles.preview}>{issue.preview}</span>
-                  )}
                   <span className={styles.metaRow}>
-                    {issue.status && (
-                      <span className={styles.meta}>{issue.status}</span>
-                    )}
-                    {issue.assignee && (
-                      <span className={styles.meta}>{issue.assignee}</span>
-                    )}
+                    <StatusTag
+                      status={issue.status}
+                      category={issue.statusCategory}
+                    />
+                    <AssigneeTag name={issue.assignee} />
                   </span>
                 </div>
                 {issue.url ? (
@@ -564,11 +621,14 @@ export function JiraImport({
                   <span className={styles.keyChip}>{issue.key}</span>
                 )}
                 {issue.points != null && (
-                  <span className={styles.points}>{issue.points}</span>
+                  <span className={`${styles.tag} ${styles.points}`}>
+                    {issue.points} {issue.points === 1 ? "pt" : "pts"}
+                  </span>
                 )}
                 <button
                   className={styles.removeCard}
                   aria-label={`Remove ${issue.key}`}
+                  disabled={busy}
                   onClick={() => removeCard(issue.key)}
                 >
                   ×
@@ -585,7 +645,7 @@ export function JiraImport({
               {selected.size === 1 ? "ticket" : "tickets"}
             </Button>
           )}
-          {busy && <p role="status">Loading…</p>}
+          {loading && dialogOpen && <Loading label={loading} />}
           {error && <p role="alert">{error}</p>}
         </div>
       </Modal>
