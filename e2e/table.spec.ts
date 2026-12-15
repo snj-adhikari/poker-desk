@@ -26,6 +26,16 @@ test("demo table: pick a card, reveal, see results", async ({ page }) => {
   await page.getByRole("button", { name: "Reveal cards" }).click()
   await expect(page.getByText("Median")).toBeVisible()
   await expect(page.getByRole("radio", { name: "5 hours" })).toBeDisabled()
+
+  const dimmed = page
+    .locator("label", {
+      has: page.getByRole("radio", { name: /^Moon, 16 hours/ }),
+    })
+    .first()
+  const opacity = await dimmed.evaluate((el) =>
+    Number(getComputedStyle(el).opacity),
+  )
+  expect(opacity).toBeGreaterThanOrEqual(0.8)
 })
 
 test("eight seats fit the design table without overlapping", async ({
