@@ -1,0 +1,18 @@
+<!-- @dsCard group="Room" height=260 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>WinnerWindow</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  var winners = [{ userId: 'sam', name: 'Sam', chips: 14 }];
+  var two = [{ userId: 'sam', name: 'Sam', chips: 7 }, { userId: 'mia', name: 'Mia', chips: 7 }];
+  var other = [{ userId: 'mia', name: 'Mia', chips: 14 }];
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, height: 250 } },
+    h(PA.WinnerWindow, { inline: true, winners: winners, currentUserId: 'sam' }),
+    h(PA.WinnerWindow, { inline: true, winners: two, currentUserId: 'sam' }),
+    h(PA.WinnerWindow, { inline: true, winners: other, currentUserId: 'sam' })));
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<!-- @dsCard group="Table" height=170 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ChipStack</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  var row = { padding: 16, display: 'flex', gap: 24, flexWrap: 'wrap', alignItems: 'flex-end' };
+  ReactDOM.createRoot(document.getElementById('root')).render(h(PA.ArenaRoot, { style: row },
+    h(PA.ChipStack, { balance: 1 }), h(PA.ChipStack, { balance: 7 }), h(PA.ChipStack, { balance: 30 }), h(PA.ChipStack, { balance: 137 }), h(PA.ChipStack, { balance: 1250 }),
+    h(PA.ChipStack, { balance: 137, compact: true }), h(PA.ChipStack, { balance: 1000, compact: true }),
+    h(PA.ChipStack, { balance: 1012, delta: 12 }), h(PA.ChipStack, { balance: 998, delta: -2 })));
+</script>
+</body>
+</html>

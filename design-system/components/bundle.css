@@ -784,6 +784,7 @@ color-scheme:dark
   .Seat_root { display: grid; justify-items: center; gap: var(--space-1); width: 96px; text-align: center; }
   .Seat_card { display: grid; place-items: center; height: 66px; }
   .Seat_slot { width: 44px; aspect-ratio: 5 / 7; border: 2px dashed var(--border); border-radius: var(--radius-sm); }
+  .Seat_avatarRow { display: flex; align-items: flex-end; justify-content: center; gap: var(--space-1); }
   .Seat_avatar { position: relative; }
   .Seat_host {
     position: absolute;
@@ -993,6 +994,75 @@ color-scheme:dark
   .ThemeShowcase_seat { display: grid; justify-items: center; gap: var(--space-1); }
   .ThemeShowcase_seatName { font-size: var(--eyebrow-size); font-weight: 700; color: var(--text); }
   .ThemeShowcase_foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+  .ChipStack_root { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ChipStack_stack { display: flex; flex-direction: column-reverse; align-items: center; }
+  .ChipStack_disc { flex-shrink: 0; width: 20px; height: 20px; margin-top: -3px; border: 1.5px solid; border-radius: var(--radius-pill); &:first-child { margin-top: 0; } }
+  .ChipStack_d100 { background: #1a1a1a; border-color: #444; }
+  .ChipStack_d25 { background: #2d7a2d; border-color: #1a4a1a; }
+  .ChipStack_d5 { background: #c0392b; border-color: #7b241c; }
+  .ChipStack_d1 { background: #e8e8e8; border-color: #aaa; }
+  .ChipStack_overflow { display: flex; align-items: center; justify-content: center; background: #666; border-color: #444; color: #fff; font-size: 10px; }
+  .ChipStack_label { font-size: var(--eyebrow-size); font-variant-numeric: tabular-nums; color: var(--muted); }
+  .ChipStack_delta { font-size: var(--eyebrow-size); font-weight: 700; animation: ChipStack_fade 2s ease-in-out forwards; }
+  .ChipStack_win { color: var(--success); }
+  .ChipStack_loss { color: var(--danger); }
+  .ChipStack_compact .ChipStack_disc { width: 14px; height: 14px; margin-top: -9px; &:first-child { margin-top: 0; } }
+  .ChipStack_compact .ChipStack_overflow { font-size: 8px; }
+  @keyframes ChipStack_fade {
+    0% { opacity: 0; }
+    20%, 80% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ChipStack_delta { animation: none; } }
+
+  .ChipPot_root { display: grid; place-items: center; inline-size: 56px; min-block-size: 56px; margin: 0 auto var(--space-2); border: 2px dashed color-mix(in srgb, var(--text) 55%, transparent); border-radius: var(--radius-pill); }
+
+  .ChipFlight_stage { position: relative; }
+  .ChipFlight_flyer { position: absolute; z-index: 5; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 1.5px solid; border-radius: var(--radius-pill); pointer-events: none; will-change: transform, opacity; }
+
+  .WinnerWindow_backdrop { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--edge) 50%, transparent); }
+  .WinnerWindow_inline { position: relative; inset: auto; z-index: auto; min-height: 100%; }
+  .WinnerWindow_card { width: 90%; max-width: 320px; padding: var(--space-6) var(--space-7); text-align: center; color: var(--text); background: var(--surface); border-radius: var(--radius-xl); }
+  .WinnerWindow_headline { margin: 0 0 var(--space-2); font-family: var(--font-display); font-size: var(--display-sm-size); line-height: var(--display-sm-lh); font-weight: 700; }
+  .WinnerWindow_note { margin: 0 0 var(--space-3); font-size: var(--small-size); color: var(--muted); }
+  .WinnerWindow_dismiss { margin-top: var(--space-3); padding: var(--space-1) var(--space-4); color: var(--text); background: none; border: 2px solid var(--border); border-radius: var(--radius-md); font-size: var(--small-size); cursor: pointer; }
+
+  .Confetti_root { position: fixed; inset: 0; z-index: 9999; width: 100%; height: 100%; pointer-events: none; }
+  .Confetti_inline { position: absolute; z-index: auto; }
+
+  .ResultsPopup_root { display: flex; flex-direction: column; gap: var(--space-3); color: var(--text); }
+  .ResultsPopup_stats { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; & > div { display: flex; flex-direction: column; gap: 2px; } }
+  .ResultsPopup_stats dt { font-size: var(--eyebrow-size); font-weight: var(--eyebrow-weight); color: var(--muted); text-transform: uppercase; }
+  .ResultsPopup_stats dd { margin: 0; font-family: var(--font-num); font-size: var(--title-size); font-weight: 600; }
+  .ResultsPopup_agreed { color: var(--success-fg); }
+  .ResultsPopup_conflict { color: var(--warning); }
+  .ResultsPopup_outliers { margin: 0; font-size: var(--small-size); }
+  .ResultsPopup_section { display: flex; flex-direction: column; gap: var(--space-1); }
+  .ResultsPopup_heading { margin: 0; font-size: var(--eyebrow-size); font-weight: var(--eyebrow-weight); color: var(--muted); text-transform: uppercase; }
+  .ResultsPopup_list { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; font-size: var(--small-size); }
+
+  .ArguePopup_root { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4); color: var(--text); background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--radius-lg); }
+  .ArguePopup_note { margin: 0; font-size: var(--small-size); color: var(--muted); }
+  .ArguePopup_grid { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  .ArguePopup_card {
+    min-width: 44px;
+    padding: var(--space-2) var(--space-3);
+    color: var(--text);
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-md);
+    font-family: var(--font-num);
+    font-size: var(--body-size);
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color var(--dur-fast), background-color var(--dur-fast);
+    &[aria-pressed="true"] { background: var(--surface-2); border-color: var(--accent); }
+    &:disabled { opacity: .55; cursor: not-allowed; }
+  }
+  .ArguePopup_custom { display: flex; align-items: flex-end; gap: var(--space-2); }
+  .ArguePopup_actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 }
 
 @view-transition { navigation: auto; }

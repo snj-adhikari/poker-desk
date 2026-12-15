@@ -1,0 +1,44 @@
+<!-- @dsCard group="Table" height=260 -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ChipFlight</title></head>
+<body style="margin:0">
+<div id="root"></div>
+<script>
+  var PA = window.PokerArena, h = React.createElement;
+  var D = { 1: ['#e8e8e8', '#aaa'], 5: ['#c0392b', '#7b241c'] };
+  var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var stage;
+  function fly(from, to, count, denom, delay) {
+    if (reduced || !stage || !stage.animate) return;
+    var s = stage.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
+    var x = a.left + a.width / 2 - s.left, y = a.top + a.height / 2 - s.top;
+    var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    for (var i = 0; i < count; i++) {
+      var el = document.createElement('span');
+      el.className = 'ChipFlight_flyer';
+      el.style.left = x + 'px'; el.style.top = y + 'px';
+      el.style.background = D[denom][0]; el.style.borderColor = D[denom][1];
+      stage.appendChild(el);
+      el.animate([
+        { transform: 'translate(0, 0) scale(0.8)', opacity: 0 },
+        { transform: 'translate(0, 0) scale(1)', opacity: 1, offset: 0.12 },
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.9)', opacity: 1, offset: 0.9 },
+        { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.9)', opacity: 0 }
+      ], { duration: 650, delay: delay + i * 90, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)', fill: 'backwards' }).finished.then(function () { el.remove(); }, function () { el.remove(); });
+    }
+  }
+  function seat() { return stage.querySelector('[data-seat]'); }
+  function pot() { return stage.querySelector('[data-chip-pot]'); }
+  var tree = h(PA.ArenaRoot, { theme: 'felt', mode: 'dark', style: { padding: 16 } },
+    h('div', { className: 'ChipFlight_stage', ref: function (el) { stage = el; }, style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: 16, background: 'var(--table)', borderRadius: 'var(--radius-table)' } },
+      h('div', { 'data-seat': 'sam' }, h(PA.Seat, { name: 'Sam', state: 'voted', chips: 998, index: 0 })),
+      h(PA.ChipPot, { pot: 6 }),
+      h('div', { style: { display: 'grid', gap: 8 } },
+        h(PA.Button, { size: 'sm', onClick: function () { fly(seat(), pot(), 2, 1, 0); } }, 'Blind in'),
+        h(PA.Button, { size: 'sm', variant: 'secondary', onClick: function () { fly(pot(), seat(), 6, 5, 0); } }, 'Pay out'))));
+  ReactDOM.createRoot(document.getElementById('root')).render(tree);
+  setTimeout(function () { if (stage) fly(seat(), pot(), 2, 1, 0); }, 400);
+</script>
+</body>
+</html>

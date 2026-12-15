@@ -177,6 +177,10 @@ export interface SeatProps {
   host?: boolean;
   /** Marks the current person with a You tag. Default: false. */
   you?: boolean;
+  /** Chip balance; draws a compact ChipStack beside the avatar. */
+  chips?: number;
+  /** Signed chip change for the last round, shown as the ChipStack delta badge. */
+  chipDelta?: number;
   /** Seat index; sets --i for the stagger. */
   index?: number;
   /** Extra class. */
@@ -290,8 +294,94 @@ export declare const THEMES: Array<{ id: ThemeId; name: string }>;
 export declare const ACCENTS: Array<{ id: AccentId; name: string; swatch: string }>;
 export declare const DECKS: { hours: string[]; fibonacci: string[]; tshirt: string[] };
 
+/** A person's chip balance as a stack of denomination discs (100 black, 25 green, 5 red, 1 white; at most 7 discs, then an overflow marker) with the balance beneath. */
+export interface ChipStackProps {
+  /** Chips to draw and show as the label. */
+  balance: number;
+  /** Signed change shown above the stack in a badge that fades over 2 s. Zero or undefined shows nothing. */
+  delta?: number;
+  /** Smaller discs, for beside a Seat avatar. Default: false. */
+  compact?: boolean;
+  /** Extra class. */
+  className?: string;
+}
+export declare function ChipStack(props: ChipStackProps): React.ReactElement | null;
+
+/** The pot at the table centre: a dashed ring that holds a ChipStack and is the target of every chip flight. */
+export interface ChipPotProps {
+  /** Chips in the pot. 0 leaves the ring empty. */
+  pot: number;
+  /** Extra class. */
+  className?: string;
+}
+export declare function ChipPot(props: ChipPotProps): React.ReactElement | null;
+
+/** The round-end announcement: who won and how many chips. */
+export interface WinnerWindowProps {
+  /** People who took the pot; empty renders nothing. */
+  winners: Array<{ userId: string; name: string; chips: number }>;
+  /** Id of the current person, to say "You won". */
+  currentUserId: string;
+  /** Called by the Dismiss button and a backdrop click. */
+  onDismiss?: () => void;
+  /** Renders in flow, not as a fixed overlay: for previews and artboards. Default: false. */
+  inline?: boolean;
+}
+export declare function WinnerWindow(props: WinnerWindowProps): React.ReactElement | null;
+
+/** A canvas burst of coloured paper that fades over 2.5 s. Draws nothing under reduced motion. */
+export interface ConfettiProps {
+  /** Fills the nearest positioned parent, not the viewport: for previews and artboards. Default: false. */
+  inline?: boolean;
+}
+export declare function Confetti(props: ConfettiProps): React.ReactElement | null;
+
+/** The numbers after a reveal: mean, median, spread, agreement, per-role max and min, outliers, argued points and chip bonuses. */
+export interface ResultsPopupProps {
+  /** Round summary. */
+  summary: { mean?: number | null; median?: number | null; spread?: number | null; consensus: boolean; high: string[]; low: string[] };
+  /** Per-role extremes. */
+  roleStats: Array<{ role: string; max: number; min: number }>;
+  /** Argued re-votes, keyed by user id. */
+  argues: Record<string, string>;
+  /** Chip bonuses; shown only when finalised. */
+  bonuses: Array<{ userId: string; bonus: number; reason: string[] }>;
+  /** Turns a user id into a display name. */
+  nameOf: (userId: string) => string;
+  /** True once the ticket is finalised. */
+  finalised: boolean;
+  /** Extra class. */
+  className?: string;
+}
+export declare function ResultsPopup(props: ResultsPopupProps): React.ReactElement | null;
+
+/** The argue step after a reveal: re-vote with a card, enter custom hours, or stay. */
+export interface ArguePopupProps {
+  /** Card values to offer. */
+  deck: string[];
+  /** 'hours' adds a custom-hours field. */
+  unit: 'hours' | 'points';
+  /** The person's revealed card. */
+  currentValue?: string;
+  /** Their argued card, once chosen. */
+  myArgue?: string;
+  /** True once the dealer has closed the argue phase. */
+  argueClosed: boolean;
+  /** Shows the dealer's Close argue and Done buttons. */
+  isDealer: boolean;
+  /** Disables every control while a choice is saving. */
+  pending: boolean;
+  /** Called with a card value, a custom number as text, or "stay". */
+  onSubmit: (value: string) => void;
+  /** Called by the dealer's Close argue and Done. */
+  onClose: () => void;
+  /** Extra class. */
+  className?: string;
+}
+export declare function ArguePopup(props: ArguePopupProps): React.ReactElement | null;
+
 declare global {
   interface Window {
-    PokerArena: { ArenaRoot: typeof ArenaRoot; NavBar: typeof NavBar; Button: typeof Button; Input: typeof Input; Badge: typeof Badge; Chip: typeof Chip; Avatar: typeof Avatar; PlayingCard: typeof PlayingCard; Deck: typeof Deck; Seat: typeof Seat; TicketPanel: typeof TicketPanel; ArgueItem: typeof ArgueItem; Timer: typeof Timer; Toast: typeof Toast; Modal: typeof Modal; ThemeShowcase: typeof ThemeShowcase; useArena: typeof useArena; Icon: typeof Icon; THEMES: typeof THEMES; ACCENTS: typeof ACCENTS; DECKS: typeof DECKS };
+    PokerArena: { ArenaRoot: typeof ArenaRoot; NavBar: typeof NavBar; Button: typeof Button; Input: typeof Input; Badge: typeof Badge; Chip: typeof Chip; Avatar: typeof Avatar; PlayingCard: typeof PlayingCard; Deck: typeof Deck; Seat: typeof Seat; TicketPanel: typeof TicketPanel; ArgueItem: typeof ArgueItem; Timer: typeof Timer; Toast: typeof Toast; Modal: typeof Modal; ThemeShowcase: typeof ThemeShowcase; ChipStack: typeof ChipStack; ChipPot: typeof ChipPot; WinnerWindow: typeof WinnerWindow; Confetti: typeof Confetti; ResultsPopup: typeof ResultsPopup; ArguePopup: typeof ArguePopup; useArena: typeof useArena; Icon: typeof Icon; THEMES: typeof THEMES; ACCENTS: typeof ACCENTS; DECKS: typeof DECKS };
   }
 }
