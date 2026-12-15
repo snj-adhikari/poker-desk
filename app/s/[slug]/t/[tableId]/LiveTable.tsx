@@ -4,6 +4,7 @@ import {
   useEffect,
   useOptimistic,
   useReducer,
+  useRef,
   useState,
   useTransition,
 } from "react"
@@ -13,6 +14,7 @@ import { CardGuide } from "@/components/ui/CardGuide"
 import { Confetti } from "@/components/ui/Confetti"
 import { Deck } from "@/components/ui/Deck"
 import { FeltTable } from "@/components/ui/FeltTable"
+import { useChipFlights } from "@/components/ui/useChipFlights"
 import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { ResultsPopup } from "@/components/ui/ResultsPopup"
 import { TicketPanel } from "@/components/ui/TicketPanel"
@@ -22,6 +24,7 @@ import { WinnerWindow } from "@/components/ui/WinnerWindow"
 import { computeBonuses } from "@/lib/chips-results"
 import { scriptedVotes } from "@/lib/mock"
 import type { ActionState } from "@/lib/spaces/actions"
+import { payoutPlan, potOf } from "@/lib/chip-flight"
 import { computeChipResult } from "@/lib/chips"
 import {
   initialTable,
@@ -169,6 +172,16 @@ export function LiveTable({
 
   const roleStats = summary ? summariseByRole(votes, roles) : []
   const chipResult = !voting && play ? computeChipResult(votes, roles) : null
+  const flightResult = voting ? null : computeChipResult(votes, roles)
+  const tableRef = useRef<HTMLElement>(null)
+  const potSettled = useChipFlights({
+    rootRef: tableRef,
+    votes,
+    voting,
+    roundKey: `${ticketId}:${view.round}`,
+    payout: payoutPlan(flightResult, votes),
+  })
+  const pot = voting ? potOf(votes) : potSettled ? 0 : (flightResult?.pot ?? 0)
   const chipDeltaOf = (userId: string) => {
     const entry = chipLedger.find((e) => e.userId === userId)
     if (!entry) return undefined
@@ -382,6 +395,8 @@ export function LiveTable({
         </TicketPanel>
 
         <FeltTable
+          tableRef={tableRef}
+          pot={pot}
           seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
             id: m.userId,
             ...seatProps(m, i),
