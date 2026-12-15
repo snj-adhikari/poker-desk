@@ -1,30 +1,50 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useContext, useEffect, useRef, type CSSProperties } from "react"
 import { chipDenominations } from "@/lib/chips"
+import { chipVars, ownerColour, visibleOwners } from "@/lib/chip-colour"
+import { ChipColoursContext } from "./ChipColours"
+import discStyles from "./ChipDisc.module.css"
 import styles from "./ChipStack.module.css"
 
-export const CHIP_COLOURS: Record<number, { bg: string; border: string }> = {
-  100: { bg: "#1a1a1a", border: "#444" },
-  25: { bg: "#2d7a2d", border: "#1a4a1a" },
-  5: { bg: "#c0392b", border: "#7b241c" },
-  1: { bg: "#e8e8e8", border: "#aaa" },
-}
+const MAX_DISCS = 7
 
 interface ChipStackProps {
   balance: number
   delta?: number
   compact?: boolean
+  owner?: string
+  owners?: string[]
   className?: string
 }
+
+interface Disc {
+  owner?: string
+  value: number
+}
+
+function discsFor(balance: number, owner?: string, owners?: string[]) {
+  if (owners?.length) {
+    const value = Math.max(1, Math.round(balance / (owners.length || 1)))
+    return owners.map((o): Disc => ({ owner: o, value }))
+  }
+  return chipDenominations(balance).flatMap(({ denom, count }) =>
+    Array.from({ length: count }, (): Disc => ({ owner, value: denom })),
+  )
+}
+
+const jitter = (i: number) => `${[0, 1, -1, 0.5, -0.5, 1, -1][i % 7]}px`
 
 export function ChipStack({
   balance,
   delta,
   compact,
+  owner,
+  owners,
   className,
 }: ChipStackProps) {
   const deltaRef = useRef<HTMLSpanElement>(null)
+  const colours = useContext(ChipColoursContext)
 
   useEffect(() => {
     const el = deltaRef.current
@@ -39,13 +59,14 @@ export function ChipStack({
     return () => clearTimeout(timer)
   }, [delta])
 
-  const breakdown = chipDenominations(balance)
-  const discs: { denom: number }[] = []
-  for (const { denom, count } of breakdown) {
-    for (let i = 0; i < count; i++) discs.push({ denom })
-  }
-  const visible = discs.slice(0, 7)
-  const overflow = discs.length > 7
+  const discs = discsFor(balance, owner, owners)
+  const shown: Disc[] = owners?.length
+    ? visibleOwners(owners, MAX_DISCS).map((o) => ({
+        owner: o,
+        value: discs[0].value,
+      }))
+    : discs.slice(0, MAX_DISCS)
+  const more = discs.length - shown.length
 
   return (
     <span
@@ -65,19 +86,23 @@ export function ChipStack({
         </span>
       )}
       <span className={styles.stack} aria-hidden="true">
-        {visible.map((disc, i) => (
+        {shown.map((disc, i) => (
           <span
             key={i}
-            className={styles.disc}
-            style={{
-              background: CHIP_COLOURS[disc.denom].bg,
-              borderColor: CHIP_COLOURS[disc.denom].border,
-            }}
-          />
+            className={discStyles.disc}
+            style={
+              {
+                ...chipVars(ownerColour(disc.owner, colours)),
+                "--jx": jitter(i),
+              } as CSSProperties
+            }
+          >
+            <span className={discStyles.value}>
+              {!compact && i === shown.length - 1 ? disc.value : null}
+            </span>
+          </span>
         ))}
-        {overflow && (
-          <span className={[styles.disc, styles.overflow].join(" ")}>…</span>
-        )}
+        {more > 0 && <span className={styles.more}>+{more}</span>}
       </span>
       <span className={styles.label}>{balance}</span>
     </span>

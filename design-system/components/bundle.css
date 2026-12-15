@@ -996,30 +996,29 @@ color-scheme:dark
   .ThemeShowcase_foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 
   .ChipStack_root { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
-  .ChipStack_stack { display: flex; flex-direction: column-reverse; align-items: center; }
-  .ChipStack_disc { flex-shrink: 0; width: 20px; height: 20px; margin-top: -3px; border: 1.5px solid; border-radius: var(--radius-pill); &:first-child { margin-top: 0; } }
-  .ChipStack_d100 { background: #1a1a1a; border-color: #444; }
-  .ChipStack_d25 { background: #2d7a2d; border-color: #1a4a1a; }
-  .ChipStack_d5 { background: #c0392b; border-color: #7b241c; }
-  .ChipStack_d1 { background: #e8e8e8; border-color: #aaa; }
-  .ChipStack_overflow { display: flex; align-items: center; justify-content: center; background: #666; border-color: #444; color: #fff; font-size: 10px; }
+  .ChipStack_stack { --chip-w: 26px; --chip-h: 13px; --chip-t: 4px; position: relative; display: flex; flex-direction: column-reverse; align-items: center; padding-block-end: 4px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 35%)); }
+  .ChipStack_compact .ChipStack_stack { --chip-w: 18px; --chip-h: 9px; --chip-t: 3px; }
+  .ChipStack_stack > * + * { margin-block-end: calc(var(--chip-h) * -1 + var(--chip-t)); }
+  .ChipStack_disc { position: relative; flex-shrink: 0; inline-size: var(--chip-w); block-size: var(--chip-h); transform: translateX(var(--jx, 0)); }
+  .ChipStack_disc::before { content: ""; position: absolute; inset: 0 auto auto 0; inline-size: 100%; block-size: calc(var(--chip-h) + var(--chip-t)); border-radius: 50% / calc(var(--chip-h) / 2); background-color: var(--edge); background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--rim) 55%, transparent) 0 2px, transparent 2px 5px); box-shadow: inset 0 -1px 0 rgb(0 0 0 / 40%); transition: background-color 0.35s ease; }
+  .ChipStack_disc::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background-color: var(--face); background-image: repeating-conic-gradient(var(--rim) 0 12deg, transparent 12deg 45deg); box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%); transition: background-color 0.35s ease; }
+  .ChipStack_value { position: absolute; inset: 17% 22%; z-index: 1; display: grid; place-items: center; border-radius: 50%; background-color: var(--face); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rim) 70%, transparent); color: #fff; font-size: 7px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; text-shadow: 0 1px 0 rgb(0 0 0 / 45%); transition: background-color 0.35s ease; }
+  .ChipStack_more { position: absolute; inset-inline-start: 100%; inset-block-start: 0; margin-inline-start: 2px; font-size: 9px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
   .ChipStack_label { font-size: var(--eyebrow-size); font-variant-numeric: tabular-nums; color: var(--muted); }
   .ChipStack_delta { font-size: var(--eyebrow-size); font-weight: 700; animation: ChipStack_fade 2s ease-in-out forwards; }
   .ChipStack_win { color: var(--success); }
   .ChipStack_loss { color: var(--danger); }
-  .ChipStack_compact .ChipStack_disc { width: 14px; height: 14px; margin-top: -9px; &:first-child { margin-top: 0; } }
-  .ChipStack_compact .ChipStack_overflow { font-size: 8px; }
   @keyframes ChipStack_fade {
     0% { opacity: 0; }
     20%, 80% { opacity: 1; }
     100% { opacity: 0; }
   }
-  @media (prefers-reduced-motion: reduce) { .ChipStack_delta { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .ChipStack_delta { animation: none; } .ChipStack_disc::before, .ChipStack_disc::after, .ChipStack_value { transition: none; } }
 
   .ChipPot_root { display: grid; place-items: center; inline-size: 56px; min-block-size: 56px; margin: 0 auto var(--space-2); border: 2px dashed color-mix(in srgb, var(--text) 55%, transparent); border-radius: var(--radius-pill); }
 
   .ChipFlight_stage { position: relative; }
-  .ChipFlight_flyer { position: absolute; z-index: 5; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 1.5px solid; border-radius: var(--radius-pill); pointer-events: none; will-change: transform, opacity; }
+  .ChipFlight_flyer { --chip-w: 26px; --chip-h: 13px; --chip-t: 4px; position: absolute; z-index: 5; margin: calc(var(--chip-h) / -2) 0 0 calc(var(--chip-w) / -2); pointer-events: none; will-change: transform, opacity; }
 
   .WinnerWindow_backdrop { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--edge) 50%, transparent); }
   .WinnerWindow_inline { position: relative; inset: auto; z-index: auto; min-height: 100%; }

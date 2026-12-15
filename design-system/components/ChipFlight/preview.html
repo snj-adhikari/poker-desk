@@ -6,19 +6,21 @@
 <div id="root"></div>
 <script>
   var PA = window.PokerArena, h = React.createElement;
-  var D = { 1: ['#e8e8e8', '#aaa'], 5: ['#c0392b', '#7b241c'] };
+  var HUES = [0, 24, 46, 84, 142, 172, 198, 222, 256, 284, 312, 338];
+  function hash(id) { var n = 0; for (var i = 0; i < id.length; i++) n = (Math.imul(31, n) + id.charCodeAt(i)) | 0; return Math.abs(n); }
+  function tint(el, id) { var hue = HUES[hash(id) % HUES.length]; el.style.setProperty('--face', 'hsl(' + hue + ' 62% 46%)'); el.style.setProperty('--edge', 'hsl(' + hue + ' 62% 28%)'); el.style.setProperty('--rim', 'hsl(' + hue + ' 80% 86%)'); }
   var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var stage;
-  function fly(from, to, count, denom, delay) {
+  function fly(from, to, count, owner, delay) {
     if (reduced || !stage || !stage.animate) return;
     var s = stage.getBoundingClientRect(), a = from.getBoundingClientRect(), b = to.getBoundingClientRect();
     var x = a.left + a.width / 2 - s.left, y = a.top + a.height / 2 - s.top;
     var dx = b.left + b.width / 2 - (a.left + a.width / 2), dy = b.top + b.height / 2 - (a.top + a.height / 2);
     for (var i = 0; i < count; i++) {
       var el = document.createElement('span');
-      el.className = 'ChipFlight_flyer';
+      el.className = 'ChipStack_disc ChipFlight_flyer'; el.appendChild(Object.assign(document.createElement('span'), { className: 'ChipStack_value' }));
       el.style.left = x + 'px'; el.style.top = y + 'px';
-      el.style.background = D[denom][0]; el.style.borderColor = D[denom][1];
+      tint(el, owner);
       stage.appendChild(el);
       el.animate([
         { transform: 'translate(0, 0) scale(0.8)', opacity: 0 },
@@ -33,12 +35,12 @@
   var tree = h(PA.ArenaRoot, { theme: 'felt', mode: 'dark', style: { padding: 16 } },
     h('div', { className: 'ChipFlight_stage', ref: function (el) { stage = el; }, style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 24, padding: 16, background: 'var(--table)', borderRadius: 'var(--radius-table)' } },
       h('div', { 'data-seat': 'sam' }, h(PA.Seat, { name: 'Sam', state: 'voted', chips: 998, index: 0 })),
-      h(PA.ChipPot, { pot: 6 }),
+      h(PA.ChipPot, { pot: 6, owners: ['sam', 'sam', 'sam'] }),
       h('div', { style: { display: 'grid', gap: 8 } },
-        h(PA.Button, { size: 'sm', onClick: function () { fly(seat(), pot(), 2, 1, 0); } }, 'Blind in'),
-        h(PA.Button, { size: 'sm', variant: 'secondary', onClick: function () { fly(pot(), seat(), 6, 5, 0); } }, 'Pay out'))));
+        h(PA.Button, { size: 'sm', onClick: function () { fly(seat(), pot(), 2, 'sam', 0); } }, 'Blind in'),
+        h(PA.Button, { size: 'sm', variant: 'secondary', onClick: function () { fly(pot(), seat(), 6, 'sam', 350); } }, 'Pay out'))));
   ReactDOM.createRoot(document.getElementById('root')).render(tree);
-  setTimeout(function () { if (stage) fly(seat(), pot(), 2, 1, 0); }, 400);
+  setTimeout(function () { if (stage) fly(seat(), pot(), 2, 'sam', 0); }, 400);
 </script>
 </body>
 </html>

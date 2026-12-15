@@ -24,7 +24,7 @@ import { WinnerWindow } from "@/components/ui/WinnerWindow"
 import { computeBonuses } from "@/lib/chips-results"
 import { scriptedVotes } from "@/lib/mock"
 import type { ActionState } from "@/lib/spaces/actions"
-import { payoutPlan, potOf } from "@/lib/chip-flight"
+import { payoutPlan, potOf, potOwners } from "@/lib/chip-flight"
 import { computeChipResult } from "@/lib/chips"
 import {
   initialTable,
@@ -53,6 +53,7 @@ import {
   submitArgue,
   submitPenaltyVote,
 } from "@/lib/tables/actions"
+import { assignChipColours, chipColourFor } from "@/lib/chip-colour"
 import { suitFromIndex, suitPalette } from "@/lib/player-suit"
 import { assignSuit } from "@/lib/tables/suits"
 import type { Member, Space, Table, Ticket } from "@/lib/types"
@@ -174,12 +175,18 @@ export function LiveTable({
   const chipResult = !voting && play ? computeChipResult(votes, roles) : null
   const flightResult = voting ? null : computeChipResult(votes, roles)
   const tableRef = useRef<HTMLElement>(null)
+  const chipColours = assignChipColours(
+    [...(dealer ? [dealer] : []), ...players].map((m) => m.userId),
+    suits,
+  )
+  const payout = payoutPlan(flightResult, votes)
   const potSettled = useChipFlights({
     rootRef: tableRef,
     votes,
     voting,
     roundKey: `${ticketId}:${view.round}`,
-    payout: payoutPlan(flightResult, votes),
+    payout,
+    colourOf: (userId) => chipColours.get(userId) ?? chipColourFor(userId),
   })
   const pot = voting ? potOf(votes) : potSettled ? 0 : (flightResult?.pot ?? 0)
   const chipDeltaOf = (userId: string) => {
@@ -397,6 +404,8 @@ export function LiveTable({
         <FeltTable
           tableRef={tableRef}
           pot={pot}
+          potOwners={potOwners(votes, payout, voting)}
+          chipColours={chipColours}
           seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
             id: m.userId,
             ...seatProps(m, i),

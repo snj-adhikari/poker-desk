@@ -295,13 +295,13 @@
       "name": "chip-flight",
       "duration": 650,
       "easing": "cubic-bezier(0.3, 0.7, 0.3, 1)",
-      "delay": "index * 90ms within a seat, seat index * 120ms",
+      "delay": "350ms recolour on payout, then index * 90ms within a seat, seat index * 120ms",
       "properties": [
         "transform",
         "opacity"
       ],
       "technique": "Web Animations API",
-      "trigger": "A blind goes in (seat to pot, 2 white discs) and a pot pays out (pot to winner, up to 6 red discs; every voter gets the blind back on a refund). Discs are 20px and removed when the flight ends.",
+      "trigger": "A blind goes in (seat to pot, 2 discs in the voter's chip colour) and a pot pays out (the pot discs recolour to each recipient's colour for 350 ms, then up to 6 discs per recipient fly to their stack in their own colour; every voter gets their own blind back on a refund). Discs are the 26px 3D disc and removed when the flight ends.",
       "reducedMotion": {
         "fallback": "none; no discs fly",
         "endState": "Pot and balances update at once."

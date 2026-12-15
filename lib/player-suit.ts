@@ -49,7 +49,7 @@ export const COMBOS: PlayerSuit[] = Array.from(
   }),
 )
 
-function hashUserId(userId: string): number {
+export function hashUserId(userId: string): number {
   let h = 0
   for (let i = 0; i < userId.length; i++) {
     h = (Math.imul(31, h) + userId.charCodeAt(i)) | 0

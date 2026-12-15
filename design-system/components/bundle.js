@@ -252,7 +252,7 @@
       h('div', { className: 'Seat_avatarRow' },
         h('div', { className: 'Seat_avatar' }, h(Avatar, { seed: props.seed || props.name, size: 'lg' }),
           props.host ? h('span', { className: 'Seat_host', title: 'Host' }, h(Icon, { name: 'crown', size: 14 }), h('span', { className: 'visually-hidden' }, 'Host')) : null),
-        props.chips !== undefined ? h(ChipStack, { balance: props.chips, delta: props.chipDelta, compact: true }) : null),
+        props.chips !== undefined ? h(ChipStack, { balance: props.chips, delta: props.chipDelta, compact: true, owner: props.chipOwner !== undefined ? props.chipOwner : (props.seed || props.name) }) : null),
       h('div', { className: 'Seat_name' }, props.name, props.you ? h('span', { className: 'Seat_youTag pill' }, 'You') : null),
       h('div', { className: 'Seat_status' }, state === 'thinking' ? h('span', { className: 'Seat_dots', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')) : null, status));
   }
@@ -396,25 +396,55 @@
 
   var CHIP_DENOMS = [100, 25, 5, 1];
   var CHIP_MAX_DISCS = 7;
+  var CHIP_HUES = [0, 24, 46, 84, 142, 172, 198, 222, 256, 284, 312, 338];
+  function chipHash(id) {
+    var n = 0;
+    for (var i = 0; i < id.length; i++) n = (Math.imul(31, n) + id.charCodeAt(i)) | 0;
+    return Math.abs(n);
+  }
+  function chipVars(owner) {
+    if (owner === undefined) return { '--face': 'hsl(40 10% 56%)', '--edge': 'hsl(40 10% 34%)', '--rim': 'hsl(40 30% 90%)' };
+    var hue = CHIP_HUES[chipHash(String(owner)) % CHIP_HUES.length];
+    return { '--face': 'hsl(' + hue + ' 62% 46%)', '--edge': 'hsl(' + hue + ' 62% 28%)', '--rim': 'hsl(' + hue + ' 80% 86%)' };
+  }
+  function chipOwners(owners, max) {
+    if (owners.length <= max) return owners;
+    var out = [];
+    for (var i = 0; i < max; i++) out.push(owners[Math.floor(i * owners.length / max)]);
+    return out;
+  }
   function ChipStack(props) {
-    var rem = Math.max(0, Math.floor(props.balance || 0)), discs = [];
-    CHIP_DENOMS.forEach(function (d) {
-      var n = Math.floor(rem / d);
-      for (var i = 0; i < n; i++) discs.push(d);
-      rem %= d;
-    });
+    var rem = Math.max(0, Math.floor(props.balance || 0)), discs = [], owners = props.owners && props.owners.length ? props.owners : null;
+    if (owners) {
+      var each = Math.max(1, Math.round(props.balance / owners.length));
+      discs = owners.map(function (o) { return { owner: o, value: each }; });
+    } else {
+      CHIP_DENOMS.forEach(function (d) {
+        var n = Math.floor(rem / d);
+        for (var i = 0; i < n; i++) discs.push({ owner: props.owner, value: d });
+        rem %= d;
+      });
+    }
+    var shown = owners ? chipOwners(owners, CHIP_MAX_DISCS).map(function (o) { return { owner: o, value: discs[0].value }; }) : discs.slice(0, CHIP_MAX_DISCS);
+    var more = discs.length - shown.length;
+    var jitter = [0, 1, -1, 0.5, -0.5, 1, -1];
     var delta = props.delta;
     return h('span', { className: cx('ChipStack_root', props.compact && 'ChipStack_compact', props.className) },
       delta ? h('span', { className: cx('ChipStack_delta', delta > 0 ? 'ChipStack_win' : 'ChipStack_loss') }, (delta > 0 ? '+' : '') + delta) : null,
       h('span', { className: 'ChipStack_stack', 'aria-hidden': 'true' },
-        discs.slice(0, CHIP_MAX_DISCS).map(function (d, i) { return h('span', { key: i, className: cx('ChipStack_disc', 'ChipStack_d' + d) }); }),
-        discs.length > CHIP_MAX_DISCS ? h('span', { className: 'ChipStack_disc ChipStack_overflow' }, '…') : null),
+        shown.map(function (d, i) {
+          var style = chipVars(d.owner);
+          style['--jx'] = jitter[i % 7] + 'px';
+          return h('span', { key: i, className: 'ChipStack_disc', style: style },
+            h('span', { className: 'ChipStack_value' }, !props.compact && i === shown.length - 1 ? d.value : null));
+        }),
+        more > 0 ? h('span', { className: 'ChipStack_more' }, '+' + more) : null),
       h('span', { className: 'ChipStack_label' }, props.balance));
   }
 
   function ChipPot(props) {
     return h('div', { className: cx('ChipPot_root', props.className), 'data-chip-pot': '', role: 'img', 'aria-label': 'Pot: ' + (props.pot || 0) + ' chips' },
-      props.pot > 0 ? h(ChipStack, { balance: props.pot }) : null);
+      props.pot > 0 ? h(ChipStack, { balance: props.pot, owners: props.owners }) : null);
   }
 
   function WinnerWindow(props) {
