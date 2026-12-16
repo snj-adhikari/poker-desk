@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import styles from "./WinnerWindow.module.css"
+import { useWinnerTitle, winnerTitle } from "./useWinnerTitle"
 
 interface Winner {
   userId: string
@@ -22,7 +23,10 @@ export function WinnerWindow({ winners, currentUserId }: WinnerWindowProps) {
     return () => clearTimeout(timer)
   }, [])
 
-  if (!visible || !winners.length) return null
+  const active = visible && winners.length > 0
+  useWinnerTitle(active ? winnerTitle(winners, currentUserId) : null)
+
+  if (!active) return null
 
   const me = winners.find((w) => w.userId === currentUserId)
 
