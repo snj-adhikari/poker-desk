@@ -11,6 +11,8 @@ import { ME, members, space, tables, tickets } from "@/lib/mock"
 import { LiveTable } from "./LiveTable"
 
 const castVote = vi.hoisted(() => vi.fn(async () => ({})))
+const revealRound = vi.hoisted(() => vi.fn())
+const refresh = vi.hoisted(() => vi.fn())
 const startRound = vi.hoisted(() => vi.fn(async () => ({})))
 const advanceTicket = vi.hoisted(() => vi.fn(async () => ({})))
 const clearTickets = vi.hoisted(() =>
@@ -40,11 +42,12 @@ vi.mock("@/lib/tables/actions", () => ({
   clearVotes: vi.fn(),
   editTicket: vi.fn(),
   removeTicket: vi.fn(),
-  revealRound: vi.fn(),
+  revealRound,
   setParticipantRole: vi.fn(),
   startRound,
   startFreeRound: vi.fn(),
 }))
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }))
 vi.mock("./useTableRealtime", () => ({ useTableRealtime: () => [] }))
 vi.mock("./JiraImport", () => ({
   JiraImport: () => <p>Connect to Atlassian</p>,
@@ -257,4 +260,76 @@ it("keeps the popup open and shows the error when clearing fails", async () => {
   fireEvent.click(within(dialog).getByRole("button", { name: "Clear tickets" }))
   await waitFor(() => expect(clearTickets).toHaveBeenCalled())
   expect(screen.getByRole("dialog")).toBeInTheDocument()
+})
+
+it("shows revealed cards from the action result before the page refresh lands", async () => {
+  const table = { ...tables[0], dealerId: ME }
+  const voter = members.find((m) => m.userId !== ME)!.userId
+  const play = {
+    ticketId: tickets[0].id,
+    round: { id: "round-1", n: 1, status: "voting" as const },
+    votes: [{ userId: voter, value: null, confidence: null }],
+    previous: [],
+    arguments: [],
+    ...emptyChips,
+  }
+  let finish: (value: unknown) => void = () => {}
+  revealRound.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+  render(
+    <LiveTable
+      space={space}
+      table={table}
+      members={members}
+      tickets={tickets}
+      currentUserId={ME}
+      play={play}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Reveal cards" }))
+  expect(
+    await screen.findByRole("button", { name: "Revealing…" }),
+  ).toBeDisabled()
+  finish({
+    reveal: {
+      roundId: "round-1",
+      votes: [{ userId: voter, value: "5", confidence: null }],
+      chipLedger: [],
+      chipBalances: {},
+    },
+  })
+  expect(await screen.findByRole("button", { name: "Re-vote" })).toBeTruthy()
+  expect(screen.queryByRole("button", { name: /Reveal cards|Revealing/ })).toBe(
+    null,
+  )
+  expect(refresh).toHaveBeenCalled()
+})
+
+it("stays on the voting phase and reports the error when reveal fails", async () => {
+  const table = { ...tables[0], dealerId: ME }
+  const voter = members.find((m) => m.userId !== ME)!.userId
+  const play = {
+    ticketId: tickets[0].id,
+    round: { id: "round-1", n: 1, status: "voting" as const },
+    votes: [{ userId: voter, value: null, confidence: null }],
+    previous: [],
+    arguments: [],
+    ...emptyChips,
+  }
+  revealRound.mockResolvedValueOnce({ error: "The round changed" })
+  render(
+    <LiveTable
+      space={space}
+      table={table}
+      members={members}
+      tickets={tickets}
+      currentUserId={ME}
+      play={play}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Reveal cards" }))
+  await waitFor(() => expect(revealRound).toHaveBeenCalled())
+  expect(
+    await screen.findByRole("button", { name: "Reveal cards" }),
+  ).toBeTruthy()
+  expect(screen.queryByRole("button", { name: "Re-vote" })).toBe(null)
 })

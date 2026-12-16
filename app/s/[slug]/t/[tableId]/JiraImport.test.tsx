@@ -437,20 +437,22 @@ it("nests subtasks under a collapsed disclosure, links the key and imports only 
   ])
 })
 
-it("defaults the ticket list to MC Tech Grooming, matched case-insensitively", async () => {
+it("defaults the ticket list to MC Tech Grooming with one request after the sites list", async () => {
   const fetcher = vi
     .fn()
     .mockResolvedValueOnce(Response.json([{ id: "site", name: "DriveAU" }]))
     .mockResolvedValueOnce(
-      Response.json([{ id: 1, name: "Marketplace Consumer board" }]),
+      Response.json({
+        boards: [{ id: 1, name: "Marketplace Consumer board" }],
+        board: 1,
+        sprints: [
+          { id: 5, name: "MC Backlog Grooming" },
+          { id: 6, name: "mc TECH grooming" },
+        ],
+        sprint: 6,
+        issues: [],
+      }),
     )
-    .mockResolvedValueOnce(
-      Response.json([
-        { id: 5, name: "MC Backlog Grooming" },
-        { id: 6, name: "mc TECH grooming" },
-      ]),
-    )
-    .mockResolvedValueOnce(Response.json([]))
   vi.stubGlobal("fetch", fetcher)
   render(<JiraImport slug="room" tableId="table" />)
   fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
@@ -459,7 +461,30 @@ it("defaults the ticket list to MC Tech Grooming, matched case-insensitively", a
       (screen.getByLabelText("Ticket list") as HTMLSelectElement).value,
     ).toBe("6"),
   )
-  expect(String(fetcher.mock.calls[3][0])).toContain("sprintId=6")
+  expect(fetcher).toHaveBeenCalledTimes(2)
+  expect(String(fetcher.mock.calls[1][0])).toContain("kind=defaults")
+})
+
+it("does not refetch boards when switching back to a site", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json([
+        { id: "a", name: "A" },
+        { id: "b", name: "B" },
+      ]),
+    )
+    .mockImplementation(async () => Response.json([{ id: 1, name: "Board" }]))
+  vi.stubGlobal("fetch", fetcher)
+  render(<JiraImport slug="room" tableId="table" />)
+  fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
+  const siteSelect = await screen.findByLabelText("Jira site")
+  for (const id of ["a", "b", "a"]) {
+    fireEvent.change(siteSelect, { target: { value: id } })
+    await screen.findByRole("option", { name: "Board" })
+    await waitFor(() => expect(screen.queryByRole("status")).toBeNull())
+  }
+  expect(fetcher).toHaveBeenCalledTimes(3)
 })
 
 it("shows 6 tickets and selects only those 6 by default for the MC Tech Grooming shape", async () => {
@@ -501,12 +526,14 @@ it("shows 6 tickets and selects only those 6 by default for the MC Tech Grooming
       .fn()
       .mockResolvedValueOnce(Response.json([{ id: "s", name: "driveau" }]))
       .mockResolvedValueOnce(
-        Response.json([{ id: 1, name: "Marketplace Consumer board" }]),
-      )
-      .mockResolvedValueOnce(
-        Response.json([{ id: 7, name: "MC Tech Grooming" }]),
-      )
-      .mockResolvedValueOnce(Response.json(cards)),
+        Response.json({
+          boards: [{ id: 1, name: "Marketplace Consumer board" }],
+          board: 1,
+          sprints: [{ id: 7, name: "MC Tech Grooming" }],
+          sprint: 7,
+          issues: cards,
+        }),
+      ),
   )
   render(<JiraImport slug="room" tableId="table" />)
   fireEvent.click(await screen.findByRole("button", { name: "Pick tickets" }))
@@ -596,6 +623,16 @@ function stubPicker(importResponse: () => Promise<Response>) {
     if (url.startsWith("/api/jira/import")) return importResponse()
     if (url.includes("kind=sites"))
       return Promise.resolve(Response.json([{ id: "s", name: "driveau" }]))
+    if (url.includes("kind=defaults"))
+      return Promise.resolve(
+        Response.json({
+          boards: [{ id: 1, name: "Marketplace Consumer board" }],
+          board: 1,
+          sprints: [{ id: 7, name: "MC Tech Grooming" }],
+          sprint: 7,
+          issues: [card("MC-1"), card("MC-2")],
+        }),
+      )
     if (url.includes("kind=boards"))
       return Promise.resolve(
         Response.json([{ id: 1, name: "Marketplace Consumer board" }]),

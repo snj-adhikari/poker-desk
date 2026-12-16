@@ -59,10 +59,11 @@ async function TableView({ params }: Props) {
   const token = (await cookies()).get(shareCookieName(tableId))?.value
   const found = await canJoinTable(slug, tableId, user, token)
   if (!found) notFound()
-  const [spaceMembers, participants, rows] = await Promise.all([
+  const [spaceMembers, participants, rows, play] = await Promise.all([
     found.isSpaceMember ? listMembers(found.space.id) : Promise.resolve([]),
     listTablePeople(found.table.id, found.table.dealerId, user.id),
     listTickets(found.table.id),
+    getTablePlay(found.table.id, user.id),
   ])
   const people = [
     ...spaceMembers,
@@ -73,13 +74,10 @@ async function TableView({ params }: Props) {
       )
       .map((person) => ({ ...person, role: "member" as const })),
   ]
-  const [play, suits] = await Promise.all([
-    getTablePlay(found.table.id, user.id),
-    getOrAssignSuits(
-      found.table.id,
-      people.map((p) => p.userId),
-    ),
-  ])
+  const suits = await getOrAssignSuits(
+    found.table.id,
+    people.map((p) => p.userId),
+  )
   const realTickets: Ticket[] = rows.map((t) => ({
     id: t.id,
     tableId: t.tableId,
