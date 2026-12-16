@@ -229,6 +229,9 @@ export async function startRound(
     if (!found) return "That ticket is no longer here"
     const error = await db.transaction(async (tx) => {
       await lockTable(tx, ctx.tableId)
+      const latest = await latestRound(tx, ctx.tableId)
+      if (latest?.ticketId === ticketId && latest.status === "voting")
+        return "A round just started, try again"
       const started = await tx
         .insert(round)
         .values({
@@ -691,6 +694,32 @@ export async function revealRound(
                   reveal.chipBalances[row.userId] = row.balance
               }),
           )
+        if (result.dealerTopUp > 0 && ctx.dealerId) {
+          const dealerId = ctx.dealerId
+          writes.push(
+            tx
+              .select({ id: user.id })
+              .from(user)
+              .where(and(eq(user.id, dealerId), eq(user.isAnonymous, false)))
+              .then(async ([dealer]) => {
+                if (!dealer) return
+                await tx
+                  .insert(userChipProfile)
+                  .values({
+                    userId: dealerId,
+                    netChips: -result.dealerTopUp,
+                    roundsPlayed: 0,
+                    roundsWon: 0,
+                  })
+                  .onConflictDoUpdate({
+                    target: userChipProfile.userId,
+                    set: {
+                      netChips: sql`${userChipProfile.netChips} - ${result.dealerTopUp}`,
+                    },
+                  })
+              }),
+          )
+        }
         if (settled.profiles.length)
           writes.push(
             tx
