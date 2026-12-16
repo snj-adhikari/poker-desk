@@ -11,6 +11,7 @@ export function FeltTable({
   potOwners,
   chipColours,
   tableRef,
+  dimmed,
   children,
 }: {
   seats: (ComponentProps<typeof Seat> & { id: string })[]
@@ -18,6 +19,7 @@ export function FeltTable({
   potOwners?: string[]
   chipColours?: ReadonlyMap<string, ChipColour>
   tableRef?: Ref<HTMLElement>
+  dimmed?: boolean
   children: ReactNode
 }) {
   return (
@@ -28,6 +30,7 @@ export function FeltTable({
         className={styles.table}
         data-theme="felt"
         data-mode="dark"
+        data-dimmed={dimmed || undefined}
       >
         <div className={styles.centre}>
           {pot !== undefined && (

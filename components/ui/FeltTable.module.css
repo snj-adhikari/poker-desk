@@ -29,6 +29,11 @@
 
 .seats {
   list-style: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 
   & li {
     position: absolute;
@@ -138,4 +143,8 @@
   position: static;
   translate: none;
   padding-block-start: var(--space-5);
+}
+
+.table[data-dimmed] .seats {
+  opacity: 0.4;
 }
