@@ -43,11 +43,11 @@ it("shows every player the same table with no way to start", () => {
   )
   expect(screen.queryByRole("button")).not.toBeInTheDocument()
   expect(
-    screen.getByRole("heading", {
-      name: "The dealer will start the round shortly",
-    }),
+    screen.getByRole("heading", { name: "4 tickets queued" }),
   ).toBeInTheDocument()
-  expect(screen.getByText("4 tickets queued")).toBeInTheDocument()
+  expect(
+    screen.getByText("The dealer will start the round shortly"),
+  ).toBeInTheDocument()
   expect(screen.getByText("5 at the table")).toBeInTheDocument()
   expect(screen.getByText("PA-7")).toBeInTheDocument()
   expect(screen.getByText(/Export to CSV/)).toBeInTheDocument()

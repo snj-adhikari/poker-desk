@@ -48,6 +48,7 @@ import {
   type RevealPayload,
 } from "@/lib/table"
 import { canJoinTable, shareCookieName } from "@/lib/tables/access"
+import { refundRemovedTickets } from "@/lib/tables/refund"
 import { unfinalisedTickets } from "@/lib/tables/unfinalised"
 import {
   argumentSchema,
@@ -196,9 +197,17 @@ export async function removeTicket(
 ) {
   return onTable(slug, tableId, true, async (ctx) => {
     if (!ticketIdSchema.safeParse(ticketId).success) return "Unknown ticket"
-    await db
-      .delete(ticket)
-      .where(and(eq(ticket.id, ticketId), eq(ticket.tableId, ctx.tableId)))
+    const target = and(eq(ticket.id, ticketId), eq(ticket.tableId, ctx.tableId))
+    await db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      await refundRemovedTickets(
+        tx,
+        ctx.tableId,
+        ctx.dealerId,
+        and(target, unfinalisedTickets(ctx.tableId)),
+      )
+      await tx.delete(ticket).where(target)
+    })
   })
 }
 
@@ -207,6 +216,12 @@ export async function clearTickets(slug: string, tableId: string) {
     try {
       await db.transaction(async (tx) => {
         await lockTable(tx, ctx.tableId)
+        await refundRemovedTickets(
+          tx,
+          ctx.tableId,
+          ctx.dealerId,
+          unfinalisedTickets(ctx.tableId),
+        )
         await tx.delete(ticket).where(unfinalisedTickets(ctx.tableId))
       })
     } catch {

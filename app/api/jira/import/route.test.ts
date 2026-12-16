@@ -49,6 +49,8 @@ vi.mock("@/lib/db/client", () => ({
   },
 }))
 vi.mock("@/lib/realtime/server", () => ({ publishChanged: vi.fn() }))
+const refund = vi.hoisted(() => vi.fn())
+vi.mock("@/lib/tables/refund", () => ({ refundRemovedTickets: refund }))
 import { POST } from "./route"
 
 const tableId = "1324a887-45db-4bf4-8e99-ef0ff456d421"
@@ -240,6 +242,7 @@ it("replaces not-yet-finalised tickets and renumbers the new batch from 1", asyn
     skipped: 0,
     removed: 48,
   })
+  expect(refund).toHaveBeenCalledTimes(1)
   expect(mocks.insert).toHaveBeenCalledWith([
     expect.objectContaining({ jiraKey: "PA-1", order: 1 }),
     expect.objectContaining({ jiraKey: "PA-2", order: 2 }),
