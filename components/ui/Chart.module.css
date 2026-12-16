@@ -1,0 +1,82 @@
+.figure {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.svg {
+  inline-size: 100%;
+  block-size: auto;
+  max-block-size: 18rem;
+}
+
+.axis {
+  stroke: var(--hairline);
+  stroke-width: 1;
+}
+
+.tick {
+  fill: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.area {
+  fill: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.dot {
+  fill: var(--accent);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+.bar {
+  fill: var(--accent);
+}
+
+.details {
+  color: var(--muted);
+  font-size: var(--small-size);
+
+  & summary {
+    cursor: pointer;
+    inline-size: fit-content;
+    border-radius: var(--radius-sm);
+
+    &:focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+  }
+}
+
+.table {
+  inline-size: 100%;
+  margin-block-start: var(--space-2);
+  border-collapse: collapse;
+  color: var(--text);
+
+  & th,
+  & td {
+    padding: var(--space-2) var(--space-3);
+    text-align: start;
+    border-block-end: 1px solid var(--hairline);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.caption {
+  text-align: start;
+  color: var(--muted);
+  padding-block-end: var(--space-1);
+}

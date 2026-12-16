@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache"
 import { avatarSelectionSchema } from "@/lib/avatar"
 import { db } from "@/lib/db/client"
 import { user } from "@/lib/db/schema"
+import { DISPLAY_NAME_ERROR, displayNameSchema } from "@/lib/profile/name"
 import { getFreshSession } from "@/lib/session"
 
 export async function saveAvatar(input: unknown): Promise<{ error?: string }> {
@@ -38,14 +39,12 @@ export async function saveDisplayName(
   const session = await getFreshSession()
   if (!session || session.user.isAnonymous)
     return { error: "Sign in to update your name." }
-  if (typeof input !== "string") return { error: "Invalid input." }
-  const trimmed = input.trim()
-  if (trimmed.length < 1 || trimmed.length > 40)
-    return { error: "Name must be between 1 and 40 characters." }
+  const parsed = displayNameSchema.safeParse(input)
+  if (!parsed.success) return { error: DISPLAY_NAME_ERROR }
   try {
     const updated = await db
       .update(user)
-      .set({ name: trimmed })
+      .set({ name: parsed.data })
       .where(eq(user.id, session.user.id))
       .returning({ id: user.id })
     if (!updated.length) return { error: "Your account could not be found." }

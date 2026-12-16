@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/Button"
+import { Input } from "@/components/ui/Input"
+import { displayNameSchema } from "@/lib/profile/name"
 import { saveDisplayName } from "./actions"
 import styles from "./DisplayNameForm.module.css"
 
@@ -11,17 +13,17 @@ interface Props {
 
 export function DisplayNameForm({ currentName }: Props) {
   const [value, setValue] = useState(currentName)
+  const [savedName, setSavedName] = useState(currentName)
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">(
     "idle",
   )
   const [error, setError] = useState<string>()
 
-  const trimmed = value.trim()
-  const changed = trimmed !== currentName
-  const valid = trimmed.length >= 1 && trimmed.length <= 40
+  const parsed = displayNameSchema.safeParse(value)
+  const changed = parsed.success && parsed.data !== savedName
 
   async function save() {
-    if (!valid || !changed) return
+    if (!parsed.success || !changed) return
     setStatus("saving")
     setError(undefined)
     const result = await saveDisplayName(value)
@@ -29,40 +31,48 @@ export function DisplayNameForm({ currentName }: Props) {
       setError(result.error)
       setStatus("error")
     } else {
+      setSavedName(parsed.data)
       setStatus("saved")
     }
   }
 
   return (
-    <section className={styles.section}>
-      <h2>Display name</h2>
-      <div className={styles.row}>
-        <label htmlFor="display-name" className={styles.label}>
-          Name
-        </label>
-        <input
-          id="display-name"
-          type="text"
-          className={styles.input}
+    <section className={styles.section} aria-labelledby="display-name-heading">
+      <h2 id="display-name-heading">Display name</h2>
+      <p className={styles.hint}>
+        Shown at every table. We never ask for it again once it is saved.
+      </p>
+      <form
+        className={styles.row}
+        onSubmit={(e) => {
+          e.preventDefault()
+          void save()
+        }}
+      >
+        <Input
+          label="Name"
+          hint="2 to 40 characters"
+          className={styles.field}
           value={value}
           maxLength={40}
+          autoComplete="nickname"
+          error={error}
           onChange={(e) => {
             setValue(e.target.value)
             setStatus("idle")
           }}
         />
         <Button
-          type="button"
-          size="sm"
+          type="submit"
           variant="secondary"
-          disabled={status === "saving" || !valid || !changed}
-          onClick={save}
+          disabled={status === "saving" || !changed}
         >
-          {status === "saving" ? "Saving…" : "Save"}
+          {status === "saving" ? "Saving…" : "Save name"}
         </Button>
-      </div>
-      {status === "saved" && <p role="status">Name saved.</p>}
-      {error && <p role="alert">{error}</p>}
+      </form>
+      <p role="status" className={styles.hint}>
+        {status === "saved" ? "Name saved." : ""}
+      </p>
     </section>
   )
 }

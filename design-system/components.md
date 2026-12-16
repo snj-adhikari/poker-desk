@@ -667,3 +667,90 @@ The pre-round card in the middle of the table: what is about to start, the first
 - Shared classes: none
 - Motion: spinner rotation, still under reduced motion
 - CSS Module: `StartPanel.module.css`, classes `.StartPanel_*` in bundle.css
+
+## Card
+
+A titled surface for one group of content: heading, optional description and action, then the body.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `title` | `string` | undefined | Heading text; omit for a bare surface. |
+| `description` | `string` | undefined | Muted line under the heading. |
+| `action` | `ReactNode` | undefined | Right-aligned control in the header. |
+| `headingId` | `string` | undefined | Id for the heading, wired to `aria-labelledby`. |
+
+- Tokens: `surface`, `hairline`, `muted`, `radius-lg`, `shadow-soft`, `title-size`, `small-size`, `space-3`, `space-4`, `space-5`
+- Shared classes: none
+- Motion: none
+- CSS Module: `Card.module.css`
+
+## Stat
+
+One figure with its label and an optional hint, for use inside a `dl`.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `label` | `string` | required | Short name, sentence case. |
+| `value` | `string | number` | required | The figure. |
+| `hint` | `string` | undefined | Muted context line. |
+| `tone` | `'neutral' | 'success' | 'danger'` | `neutral` | Value colour. |
+
+- Tokens: `surface-2`, `muted`, `success`, `danger`, `radius-md`, `font-num`, `display-sm-size`, `eyebrow-size`, `eyebrow-weight`, `small-size`, `space-1`, `space-4`
+- Shared classes: none
+- Motion: none
+- CSS Module: `Stat.module.css`
+
+## Skeleton
+
+A loading placeholder block that holds the layout while data streams in.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `height` | `string` | `1em` | CSS block size. |
+| `width` | `string` | undefined | CSS inline size. |
+
+- Tokens: `surface`, `surface-2`, `radius-sm`
+- Shared classes: none
+- Motion: shimmer, still under reduced motion
+- CSS Module: `Skeleton.module.css`
+
+## LineChart
+
+A line and area chart in plain SVG, for a value over time.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `points` | `Array<{ label: string; value: number }>` | required | At least one point, in order. |
+| `title` | `string` | required | Used in the label and table caption. |
+| `valueLabel` | `string` | required | Header of the value column in the table. |
+
+- Tokens: `accent`, `surface`, `hairline`, `muted`, `font-ui`, `small-size`, `space-2`, `space-3`, `focus`
+- Shared classes: none
+- Motion: none
+- CSS Module: `Chart.module.css`
+
+## BarChart
+
+A vertical bar chart in plain SVG, for counts or rates per group.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `bars` | `Array<{ label: string; value: number }>` | required | One entry per group. |
+| `title` | `string` | required | Used in the label and table caption. |
+| `valueLabel` | `string` | required | Header of the value column in the table. |
+| `unit` | `string` | `''` | Appended to values, such as `%`. |
+| `max` | `number` | `largest value` | Fixed top of the scale, such as 100 for rates. |
+
+- Tokens: `accent`, `hairline`, `muted`, `font-ui`, `small-size`, `space-2`, `space-3`, `focus`
+- Shared classes: none
+- Motion: none
+- CSS Module: `Chart.module.css`
+
+## ProfileNav
+
+The profile area's section navigation: a left sidebar on desktop that becomes a scrolling tab strip on mobile.
+
+- Tokens: `surface`, `surface-2`, `hairline`, `muted`, `text`, `live-bg`, `live-fg`, `radius-lg`, `radius-md`, `dur-fast`, `ease-out`, `space-1`, `space-2`, `space-4`, `focus`
+- Shared classes: none
+- Motion: background fade, still under reduced motion
+- CSS Module: `ProfileNav.module.css`

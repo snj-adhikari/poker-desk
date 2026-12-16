@@ -6,6 +6,7 @@ import { redirect } from "next/navigation"
 
 import { db } from "@/lib/db/client"
 import { pokerTable, space, spaceMember, user } from "@/lib/db/schema"
+import { needsDisplayName } from "@/lib/profile/name"
 import { getSession } from "@/lib/session"
 import { DEFAULT_DECK, tableSchema } from "@/lib/spaces/schemas"
 import { guestNameSchema } from "./share"
@@ -17,12 +18,12 @@ export async function createGuestTable(name: string, tableName: string) {
   if (!parsedTable.success)
     return { error: parsedTable.error.issues[0].message }
   const parsedName = guestNameSchema.safeParse(name)
-  if (session.user.isAnonymous && !parsedName.success)
+  if (needsDisplayName(session.user) && !parsedName.success)
     return { error: "Enter a name between 2 and 24 characters" }
 
   const slug = `room-${crypto.randomUUID()}`
   const tableId = await db.transaction(async (tx) => {
-    if (session.user.isAnonymous && parsedName.success)
+    if (needsDisplayName(session.user) && parsedName.success)
       await tx
         .update(user)
         .set({ name: parsedName.data })

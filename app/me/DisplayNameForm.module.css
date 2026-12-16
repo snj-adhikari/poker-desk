@@ -3,31 +3,21 @@
   gap: var(--space-3);
 }
 
-.label {
-  font-size: 0.875rem;
+.hint {
   color: var(--muted);
+  font-size: var(--small-size);
+  line-height: var(--small-lh);
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
+  align-items: flex-start;
+  gap: var(--space-3);
 }
 
-.input {
+.field {
   flex: 1;
-  min-inline-size: 10rem;
-  max-inline-size: 20rem;
-  padding: var(--space-2) var(--space-3);
-  font-size: 0.9375rem;
-  color: var(--text);
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius-sm);
-
-  &:focus-visible {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
-  }
+  min-inline-size: 12rem;
+  max-inline-size: 22rem;
 }

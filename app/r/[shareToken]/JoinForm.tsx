@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react"
 
 import { GuestJoinCard } from "@/components/ui/GuestJoinCard"
+import { needsDisplayName } from "@/lib/profile/name"
 import { authClient } from "@/lib/auth-client"
 import { joinSharedTable } from "@/lib/tables/share-actions"
 
@@ -42,7 +43,7 @@ export function JoinForm({
   return (
     <GuestJoinCard
       tableName={tableName}
-      needsName={!signedIn || anonymous}
+      needsName={needsDisplayName(signedIn ? { isAnonymous: anonymous } : null)}
       name={name}
       onNameChange={setName}
       onSubmit={submit}

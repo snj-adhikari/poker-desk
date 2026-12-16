@@ -7,6 +7,7 @@ import { redirect } from "next/navigation"
 
 import { db } from "@/lib/db/client"
 import { pokerTable, user } from "@/lib/db/schema"
+import { needsDisplayName } from "@/lib/profile/name"
 import { hashToken, newInviteToken } from "@/lib/invites/token"
 import { getSession, requireTableUser } from "@/lib/session"
 import { canJoinTable, findSharedTable, shareCookieName } from "./access"
@@ -40,7 +41,7 @@ export async function joinSharedTable(token: string, name: string) {
   if (!session) return { error: "Your session has ended. Try again." }
   const found = await findSharedTable(token)
   if (!found) return { error: "This link is no longer available" }
-  if (session.user.isAnonymous) {
+  if (needsDisplayName(session.user)) {
     const parsed = guestNameSchema.safeParse(name)
     if (!parsed.success)
       return { error: "Enter a name between 2 and 24 characters" }
