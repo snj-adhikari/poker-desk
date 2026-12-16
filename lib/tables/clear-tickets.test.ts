@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   lock: vi.fn(),
   deleteWhere: vi.fn(),
   fail: false,
+  refund: vi.fn(),
   cached: vi.fn(),
   fresh: vi.fn(),
 }))
@@ -25,6 +26,9 @@ vi.mock("@/lib/session", () => ({
     mocks.fresh()
     return { id: mocks.userId }
   },
+}))
+vi.mock("@/lib/tables/refund", () => ({
+  refundRemovedTickets: mocks.refund,
 }))
 vi.mock("@/lib/tables/access", () => ({
   shareCookieName: () => "share",
@@ -53,6 +57,7 @@ import { clearTickets } from "./actions"
 beforeEach(() => {
   mocks.userId = "dealer"
   mocks.fail = false
+  mocks.refund.mockReset().mockResolvedValue(undefined)
   mocks.lock.mockReset().mockResolvedValue([])
   mocks.deleteWhere.mockReset().mockResolvedValue(undefined)
   refresh.mockReset()
@@ -69,6 +74,7 @@ it("checks the dealer against a fresh database session, not the cookie cache", a
 it("lets the dealer clear, deleting only tickets without a finalise row", async () => {
   expect(await clearTickets("room", "table")).toEqual({})
   expect(mocks.lock).toHaveBeenCalledTimes(1)
+  expect(mocks.refund).toHaveBeenCalledTimes(1)
   const { sql: text, params } = new PgDialect().sqlToQuery(
     mocks.deleteWhere.mock.calls[0][0],
   )

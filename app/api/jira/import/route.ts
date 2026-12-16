@@ -9,6 +9,7 @@ import { jiraSiteOrigin, topLevel } from "@/lib/jira/issues"
 import { loadGrant } from "@/lib/jira/store"
 import { publishChanged } from "@/lib/realtime/server"
 import { ticketSchema } from "@/lib/tables/schemas"
+import { refundRemovedTickets } from "@/lib/tables/refund"
 import { unfinalisedTickets } from "@/lib/tables/unfinalised"
 
 export async function POST(request: NextRequest) {
@@ -133,6 +134,13 @@ export async function POST(request: NextRequest) {
       table.status !== "open"
     )
       return null
+    if (mode === "replace")
+      await refundRemovedTickets(
+        tx,
+        tableId,
+        table.dealerId,
+        unfinalisedTickets(tableId),
+      )
     const removed =
       mode === "replace"
         ? await tx

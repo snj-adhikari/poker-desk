@@ -223,25 +223,31 @@ it("rejects imports from players and leaves the table alone", async () => {
   expect(await keysOf(r.tableId)).toEqual(["PA-1:1", "PA-2:2", "PA-3:3"])
 })
 
-it.fails(
-  "refunds the blinds of an unrevealed round when replace removes its ticket",
-  async () => {
-    const { r, ids } = await room()
-    state.user = r.people.Ana
-    await actions.startRound(r.slug, r.tableId, ids[1])
-    const [started] = await db
+it("refunds the blinds of an unrevealed round when replace removes its ticket", async () => {
+  const { r, ids } = await room()
+  state.user = r.people.Ana
+  await actions.startRound(r.slug, r.tableId, ids[1])
+  const [started] = await db
+    .select()
+    .from(s.round)
+    .where(eq(s.round.ticketId, ids[1]))
+  for (const who of ["Ben", "Cy"]) {
+    state.user = r.people[who]
+    await actions.castVote(r.slug, r.tableId, {
+      roundId: started.id,
+      value: "5",
+    })
+  }
+  expect(Object.values(await balances(db, r.tableId))).toEqual([998, 998])
+
+  await importAs(r, "Ana", "replace", ["PA-4"])
+  const after = await balances(db, r.tableId)
+  expect(Object.values(after).reduce((a, b) => a + b, 0)).toBe(2000)
+  expect(after).toEqual({ [r.people.Ben.id]: 1000, [r.people.Cy.id]: 1000 })
+  expect(
+    await db
       .select()
-      .from(s.round)
-      .where(eq(s.round.ticketId, ids[1]))
-    for (const who of ["Ben", "Cy"]) {
-      state.user = r.people[who]
-      await actions.castVote(r.slug, r.tableId, {
-        roundId: started.id,
-        value: "5",
-      })
-    }
-    await importAs(r, "Ana", "replace", ["PA-4"])
-    const after = await balances(db, r.tableId)
-    expect(Object.values(after).reduce((a, b) => a + b, 0)).toBe(2000)
-  },
-)
+      .from(s.roundChipLedger)
+      .where(eq(s.roundChipLedger.roundId, started.id)),
+  ).toEqual([])
+})
