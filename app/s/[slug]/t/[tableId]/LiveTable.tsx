@@ -19,6 +19,7 @@ import { Modal } from "@/components/ui/Modal"
 import { useChipFlights } from "@/components/ui/useChipFlights"
 import { OptionalTickets } from "@/components/ui/OptionalTickets"
 import { ResultsPopup } from "@/components/ui/ResultsPopup"
+import { StartPanel } from "@/components/ui/StartPanel"
 import { TicketPanel } from "@/components/ui/TicketPanel"
 import stageStyles from "@/components/ui/TableStage.module.css"
 import { toast } from "@/components/ui/Toast"
@@ -54,6 +55,7 @@ import {
   setParticipantRole,
   startRound,
   startFreeRound,
+  startOpenRound,
   submitArgue,
   submitPenaltyVote,
 } from "@/lib/tables/actions"
@@ -105,6 +107,7 @@ export function LiveTable({
   const router = useRouter()
   const [revealData, setRevealData] = useState<RevealPayload | null>(null)
   const [revealing, setRevealing] = useOptimistic(false)
+  const [starting, setStarting] = useOptimistic(false)
   const overlay =
     play?.round?.status === "voting" && revealData?.roundId === play.round.id
       ? revealData
@@ -255,6 +258,17 @@ export function LiveTable({
     if (next) run(() => startRound(space.slug, table.id, next.id))
   }
 
+  function startFromPanel() {
+    startTransition(async () => {
+      setStarting(true)
+      const first = tickets[0]
+      const { error } = await (first
+        ? startRound(space.slug, table.id, first.id)
+        : startOpenRound(space.slug, table.id))
+      if (error) toast.error(error)
+    })
+  }
+
   function reveal() {
     if (roundId)
       return startTransition(async () => {
@@ -317,6 +331,20 @@ export function LiveTable({
   }
 
   const isDealer = table.dealerId === ME
+  const preRound = !!play && !roundId
+  const atTable = present.length
+    ? people.filter((m) => present.some((p) => p.userId === m.userId))
+    : people
+  const startPeople = [
+    ...(dealer ? [dealer] : []),
+    ...atTable.filter((m) => m.userId !== table.dealerId),
+  ].map((m) => ({
+    id: m.userId,
+    name: m.name,
+    seed: m.avatarSeed,
+    avatarStyle: m.avatarStyle,
+    dealer: m.userId === table.dealerId,
+  }))
 
   const argues = play?.argues ?? {}
   const argueClosedAt = play?.argueClosedAt ?? null
@@ -465,14 +493,32 @@ export function LiveTable({
           href={ticket?.url}
           title={ticket?.title ?? "Open estimation"}
           description={ticket?.description}
-          status={accepted ? "Done" : voting ? "Voting now" : "Revealed"}
-          statusTone={accepted ? "success" : voting ? "live" : "neutral"}
+          status={
+            preRound
+              ? "Not started"
+              : accepted
+                ? "Done"
+                : voting
+                  ? "Voting now"
+                  : "Revealed"
+          }
+          statusTone={
+            preRound
+              ? "neutral"
+              : accepted
+                ? "success"
+                : voting
+                  ? "live"
+                  : "neutral"
+          }
         >
           <p className={styles.note}>
             {view.round ? `Round ${view.round} · ` : ""}
             {ticket
               ? `ticket ${view.ticketIndex + 1} of ${tickets.length}`
-              : "No ticket needed"}
+              : preRound
+                ? "Waiting for the dealer to start"
+                : "No ticket needed"}
             {accepted && ` · accepted ${accepted} ${space.unit}`}
             {view.previous &&
               ` · last round median ${summarise(view.previous, space.deck).median ?? "none"}`}
@@ -481,7 +527,8 @@ export function LiveTable({
 
         <FeltTable
           tableRef={tableRef}
-          pot={pot}
+          pot={preRound ? undefined : pot}
+          dimmed={preRound}
           potOwners={potOwners(votes, payout, voting)}
           chipColours={chipColours}
           seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({
@@ -489,8 +536,25 @@ export function LiveTable({
             ...seatProps(m, i),
           }))}
         >
-          <div className={styles.centre} aria-live="polite">
-            {summary ? (
+          <div
+            className={preRound ? undefined : styles.centre}
+            aria-live={preRound ? undefined : "polite"}
+          >
+            {preRound ? (
+              <StartPanel
+                ticketCount={tickets.length}
+                firstTicket={
+                  tickets[0]
+                    ? { key: tickets[0].jiraKey, title: tickets[0].title }
+                    : undefined
+                }
+                people={startPeople}
+                isDealer={isDealer}
+                starting={starting}
+                disabled={pending}
+                onStart={startFromPanel}
+              />
+            ) : summary ? (
               <ResultsPopup
                 summary={summary}
                 roleStats={roleStats}
@@ -514,7 +578,7 @@ export function LiveTable({
           role="group"
           aria-label="Dealer controls"
         >
-          {!ticket && tickets.length > 0 && (
+          {!preRound && !ticket && tickets.length > 0 && (
             <Button onClick={() => startOn(tickets[0])} disabled={pending}>
               Start ticket
             </Button>
@@ -678,7 +742,7 @@ export function LiveTable({
             ? `Start a new estimate (${space.unit})`
             : undefined
         }
-        disabled={revealing || (!voting && (!!ticket || !play))}
+        disabled={preRound || revealing || (!voting && (!!ticket || !play))}
         onChange={vote}
         suit={suitOf(ME)}
       />

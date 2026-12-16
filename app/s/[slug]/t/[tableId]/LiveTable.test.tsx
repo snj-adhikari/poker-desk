@@ -14,6 +14,7 @@ const castVote = vi.hoisted(() => vi.fn(async () => ({})))
 const revealRound = vi.hoisted(() => vi.fn())
 const refresh = vi.hoisted(() => vi.fn())
 const startRound = vi.hoisted(() => vi.fn(async () => ({})))
+const startOpenRound = vi.hoisted(() => vi.fn(async () => ({})))
 const advanceTicket = vi.hoisted(() => vi.fn(async () => ({})))
 const clearTickets = vi.hoisted(() =>
   vi.fn<(slug: string, id: string) => Promise<{ error?: string }>>(
@@ -46,6 +47,7 @@ vi.mock("@/lib/tables/actions", () => ({
   setParticipantRole: vi.fn(),
   startRound,
   startFreeRound: vi.fn(),
+  startOpenRound,
 }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }))
 vi.mock("./useTableRealtime", () => ({ useTableRealtime: () => [] }))
@@ -121,34 +123,112 @@ it("keeps manual ticket entry optional while offering Jira", () => {
   expect(screen.getByLabelText("Title")).toBeVisible()
 })
 
-it("allows a player to submit an estimate without a ticket or started round", async () => {
+const preRound = {
+  ticketId: null,
+  round: null,
+  votes: [],
+  previous: [],
+  arguments: [],
+  ...emptyChips,
+}
+
+it("shows the dealer a start panel over the faded table and starts the first ticket", async () => {
+  startRound.mockClear()
+  const selected = tickets.slice(0, 3)
   render(
     <LiveTable
-      space={{ ...space, unit: "hours" }}
-      table={tables[0]}
+      space={space}
+      table={{ ...tables[0], dealerId: ME }}
+      members={members}
+      tickets={selected}
+      currentUserId={ME}
+      play={preRound}
+    />,
+  )
+  expect(
+    screen.getByRole("heading", { name: "Start the round with 3 tickets" }),
+  ).toBeInTheDocument()
+  expect(screen.getByText(selected[0].title, { exact: false })).toBeVisible()
+  expect(screen.getByRole("region", { name: "Table" })).toHaveAttribute(
+    "data-dimmed",
+  )
+  expect(screen.queryByText(/of \d+ voted/)).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "Start ticket" }))
+  await waitFor(() =>
+    expect(startRound).toHaveBeenCalledWith(
+      space.slug,
+      tables[0].id,
+      selected[0].id,
+    ),
+  )
+})
+
+it("shows the loading state until the round is live", async () => {
+  let finish: (value: object) => void = () => {}
+  startRound.mockImplementationOnce(
+    () => new Promise((resolve) => (finish = resolve)),
+  )
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: ME }}
+      members={members}
+      tickets={tickets.slice(0, 1)}
+      currentUserId={ME}
+      play={preRound}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Start ticket" }))
+  await waitFor(() =>
+    expect(screen.getByRole("status")).toHaveTextContent("Starting the round"),
+  )
+  expect(screen.getByRole("button", { name: "Start ticket" })).toBeDisabled()
+  finish({})
+  await waitFor(() => expect(screen.getByRole("status")).toBeEmptyDOMElement())
+})
+
+it("starts an open round from the dealer panel when there are no tickets", async () => {
+  startOpenRound.mockClear()
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: ME }}
       members={members}
       tickets={[]}
       currentUserId={ME}
-      play={{
-        ticketId: null,
-        round: null,
-        votes: [],
-        previous: [],
-        arguments: [],
-        ...emptyChips,
-      }}
+      play={preRound}
     />,
   )
-
-  const card = screen.getByRole("radio", { name: "5 hours" })
-  expect(card).toBeEnabled()
-  fireEvent.click(card)
+  expect(
+    screen.getByRole("heading", { name: "Start an open estimation round" }),
+  ).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: "Start round" }))
   await waitFor(() =>
-    expect(castVote).toHaveBeenCalledWith(space.slug, tables[0].id, {
-      roundId: null,
-      value: "5",
-    }),
+    expect(startOpenRound).toHaveBeenCalledWith(space.slug, tables[0].id),
   )
+})
+
+it("tells other players the dealer will start, without a start button or voting", () => {
+  render(
+    <LiveTable
+      space={space}
+      table={{ ...tables[0], dealerId: members[1].userId }}
+      members={members}
+      tickets={tickets.slice(0, 2)}
+      currentUserId={ME}
+      play={preRound}
+    />,
+  )
+  expect(
+    screen.getByRole("heading", {
+      name: "The dealer will start the round shortly",
+    }),
+  ).toBeInTheDocument()
+  expect(screen.getByText("2 tickets queued")).toBeInTheDocument()
+  expect(
+    screen.queryByRole("button", { name: /^Start/ }),
+  ).not.toBeInTheDocument()
+  expect(screen.getByRole("radio", { name: /^5/ })).toBeDisabled()
 })
 
 it("allows a new estimate after a ticket-free reveal", async () => {

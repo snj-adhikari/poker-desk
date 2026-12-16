@@ -307,6 +307,23 @@ export async function startFreeRound(
   })
 }
 
+export async function startOpenRound(slug: string, tableId: string) {
+  return onTable(slug, tableId, true, async (ctx) => {
+    const error = await db.transaction(async (tx) => {
+      await lockTable(tx, ctx.tableId)
+      const latest = await latestRound(tx, ctx.tableId)
+      if (latest) return "A round already started. Refresh and try again"
+      await tx.insert(round).values({
+        tableId: ctx.tableId,
+        n: 1,
+        createdAt: sql`clock_timestamp()`,
+      })
+    })
+    if (error) return error
+    ctx.announce({ type: "roundStarted" })
+  })
+}
+
 export async function castVote(
   slug: string,
   tableId: string,
