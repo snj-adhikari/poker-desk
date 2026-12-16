@@ -529,6 +529,7 @@ export function LiveTable({
           tableRef={tableRef}
           pot={preRound ? undefined : pot}
           dimmed={preRound}
+          loading={preRound && (!isDealer || starting)}
           potOwners={potOwners(votes, payout, voting)}
           chipColours={chipColours}
           seats={[...(dealer ? [dealer] : []), ...players].map((m, i) => ({

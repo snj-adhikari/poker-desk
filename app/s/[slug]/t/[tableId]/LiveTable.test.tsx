@@ -220,11 +220,11 @@ it("tells other players the dealer will start, without a start button or voting"
     />,
   )
   expect(
-    screen.getByRole("heading", {
-      name: "The dealer will start the round shortly",
-    }),
+    screen.getByText("The dealer will start the round shortly"),
   ).toBeInTheDocument()
-  expect(screen.getByText("2 tickets queued")).toBeInTheDocument()
+  expect(
+    screen.getByRole("heading", { name: "2 tickets queued" }),
+  ).toBeInTheDocument()
   expect(
     screen.queryByRole("button", { name: /^Start/ }),
   ).not.toBeInTheDocument()

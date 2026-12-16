@@ -76,18 +76,45 @@ it("labels the button for an open round", () => {
   ).toBeInTheDocument()
 })
 
-it("has no button for non-dealers and says the dealer will start", () => {
+it("has no button for non-dealers and says the dealer will start below the summary", () => {
   render(<StartPanel ticketCount={4} people={people} isDealer={false} />)
   expect(screen.queryByRole("button")).not.toBeInTheDocument()
+  const waiting = screen.getByText("The dealer will start the round shortly")
+  const heading = screen.getByRole("heading", { name: "4 tickets queued" })
   expect(
-    screen.getByRole("heading", {
-      name: "The dealer will start the round shortly",
-    }),
-  ).toBeInTheDocument()
-  expect(screen.getByText("4 tickets queued")).toBeInTheDocument()
+    heading.compareDocumentPosition(waiting) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy()
 })
 
-it("announces the loading state and disables the button while starting", () => {
+it("puts the summary above the start button", () => {
+  render(
+    <StartPanel
+      ticketCount={2}
+      firstTicket={{ key: "PA-1", title: "Add dark mode" }}
+      people={people}
+      isDealer
+      onStart={vi.fn()}
+    />,
+  )
+  const button = screen.getByRole("button", { name: "Start ticket" })
+  for (const el of [
+    screen.getByRole("heading", { name: "Start the round with 2 tickets" }),
+    screen.getByText("PA-1"),
+    screen.getByRole("list", { name: "At the table" }),
+  ])
+    expect(
+      el.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+})
+
+it("focuses the start button for the dealer", () => {
+  render(
+    <StartPanel ticketCount={2} people={people} isDealer onStart={vi.fn()} />,
+  )
+  expect(screen.getByRole("button", { name: "Start ticket" })).toHaveFocus()
+})
+
+it("announces the loading state and keeps the button focused while starting", () => {
   render(
     <StartPanel
       ticketCount={2}
@@ -99,7 +126,24 @@ it("announces the loading state and disables the button while starting", () => {
   )
   expect(screen.getByRole("status")).toHaveTextContent("Starting the round")
   expect(screen.getByRole("status")).toHaveAttribute("aria-live", "polite")
-  expect(screen.getByRole("button", { name: "Start ticket" })).toBeDisabled()
+  const button = screen.getByRole("button", { name: "Start ticket" })
+  expect(button).toHaveAttribute("aria-disabled", "true")
+  expect(button).toHaveFocus()
+})
+
+it("ignores clicks while starting", () => {
+  const onStart = vi.fn()
+  render(
+    <StartPanel
+      ticketCount={2}
+      people={people}
+      isDealer
+      starting
+      onStart={onStart}
+    />,
+  )
+  fireEvent.click(screen.getByRole("button", { name: "Start ticket" }))
+  expect(onStart).not.toHaveBeenCalled()
 })
 
 it("keeps an empty polite status region mounted before starting", () => {

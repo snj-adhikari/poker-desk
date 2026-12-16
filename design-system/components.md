@@ -657,13 +657,13 @@ The pre-round card in the middle of the table: what is about to start, the first
 | `ticketCount` | `number` | required | Tickets queued; 0 reads as an open estimation round. |
 | `firstTicket` | `{ key?: string; title: string }` | undefined | Shown as First up. |
 | `people` | `Array<{ id, name, seed?, avatarStyle?, dealer? }>` | required | Who is at the table; the dealer gets a badge. |
-| `isDealer` | `boolean` | required | Dealer sees the Start button; others see the waiting message. |
-| `starting` | `boolean` | false | Disables the button and shows the polite spinner status. |
+| `isDealer` | `boolean` | required | Dealer sees the Start button at the bottom; others see the waiting message there. |
+| `starting` | `boolean` | false | Marks the button aria-disabled (focus kept) and shows the polite spinner status. |
 | `disabled` | `boolean` | false | Disables the button. |
 | `onStart` | `() => void` | undefined | Called by the Start button. |
 
 - Variants and states: dealer, non-dealer, open round (no tickets), starting
 - Tokens: `surface`, `text`, `muted`, `border`, `accent`, `radius-lg`, `radius-pill`, `shadow-soft`, `font-display`, `title-size`, `small-size`, `eyebrow-size`, `eyebrow-weight`, `space-1`, `space-2`, `space-3`, `space-4`, `space-5`
 - Shared classes: none
-- Motion: spinner rotation, still under reduced motion
+- Motion: spinner rotation and overlay shimmer, both still under reduced motion
 - CSS Module: `StartPanel.module.css`, classes `.StartPanel_*` in bundle.css
