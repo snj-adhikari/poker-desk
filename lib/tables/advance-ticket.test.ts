@@ -8,6 +8,7 @@ vi.mock("next/server", () => ({ after: vi.fn() }))
 vi.mock("@/lib/realtime/server", () => ({ publishChanged: vi.fn() }))
 vi.mock("@/lib/session", () => ({
   requireTableUser: async () => ({ id: "dealer" }),
+  requireFreshTableUser: async () => ({ id: "dealer" }),
 }))
 vi.mock("@/lib/tables/access", () => ({
   shareCookieName: () => "share",

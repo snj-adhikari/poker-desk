@@ -46,3 +46,11 @@ it.each(["production", "preview", undefined])(
     info.mockRestore()
   },
 )
+
+it("caches the session in a signed cookie for 60 seconds", async () => {
+  vi.resetModules()
+  vi.stubEnv("BETTER_AUTH_SECRET", "test-secret-with-at-least-32-characters")
+  const { auth } = await import("./auth")
+  const { options } = await auth.$context
+  expect(options.session?.cookieCache).toEqual({ enabled: true, maxAge: 60 })
+})

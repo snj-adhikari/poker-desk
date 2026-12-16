@@ -13,7 +13,7 @@ vi.mock("drizzle-orm", async (importOriginal) => {
   const actual = await importOriginal<typeof import("drizzle-orm")>()
   return { ...actual, eq: mocks.eq.mockImplementation(actual.eq) }
 })
-vi.mock("@/lib/session", () => ({ getSession: mocks.session }))
+vi.mock("@/lib/session", () => ({ getFreshSession: mocks.session }))
 vi.mock("@/lib/db/client", () => ({ db: { update: mocks.update } }))
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }))
 

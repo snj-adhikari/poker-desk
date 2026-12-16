@@ -5,10 +5,10 @@ import { revalidatePath } from "next/cache"
 import { avatarSelectionSchema } from "@/lib/avatar"
 import { db } from "@/lib/db/client"
 import { user } from "@/lib/db/schema"
-import { getSession } from "@/lib/session"
+import { getFreshSession } from "@/lib/session"
 
 export async function saveAvatar(input: unknown): Promise<{ error?: string }> {
-  const session = await getSession()
+  const session = await getFreshSession()
   if (!session || session.user.isAnonymous)
     return { error: "Sign in to save your avatar." }
   const selection = avatarSelectionSchema.safeParse(input)
@@ -35,7 +35,7 @@ export async function saveAvatar(input: unknown): Promise<{ error?: string }> {
 export async function saveDisplayName(
   input: unknown,
 ): Promise<{ error?: string }> {
-  const session = await getSession()
+  const session = await getFreshSession()
   if (!session || session.user.isAnonymous)
     return { error: "Sign in to update your name." }
   if (typeof input !== "string") return { error: "Invalid input." }

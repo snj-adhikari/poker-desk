@@ -51,6 +51,7 @@ const authOptions = {
     ],
   },
   database,
+  session: { cookieCache: { enabled: true, maxAge: 60 } },
   advanced: { database: { generateId: () => crypto.randomUUID() } },
   // ponytail: per-instance memory limit, move to shared storage if guest sign-ins are abused
   rateLimit: {

@@ -39,7 +39,7 @@ import { computeBonuses } from "@/lib/chips-results"
 import { settleRound } from "@/lib/chips-settle"
 import { publishBotMessage, type BotEvent } from "@/lib/chat/bot"
 import { publishChanged } from "@/lib/realtime/server"
-import { requireTableUser } from "@/lib/session"
+import { requireFreshTableUser, requireTableUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
 import {
   canAgree,
@@ -76,7 +76,10 @@ async function onTable(
   fn: (ctx: Ctx) => Promise<string | void>,
   options: { refresh?: boolean } = {},
 ): Promise<ActionState & { reveal?: RevealPayload }> {
-  const user = await requireTableUser(`/s/${slug}/t/${tableId}`)
+  const path = `/s/${slug}/t/${tableId}`
+  const user = await (dealerOnly ? requireFreshTableUser : requireTableUser)(
+    path,
+  )
   const token = (await cookies()).get(shareCookieName(tableId))?.value
   const found = await canJoinTable(slug, tableId, user, token)
   if (!found) return { error: "You cannot see this table" }
