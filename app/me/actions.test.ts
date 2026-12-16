@@ -100,7 +100,7 @@ describe("saveDisplayName", () => {
     mocks.session.mockResolvedValue({
       user: { id: "signed-in", isAnonymous: false },
     })
-    expect((await saveDisplayName("   ")).error).toMatch(/between 1/i)
+    expect((await saveDisplayName("   ")).error).toMatch(/between 2 and 40/i)
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
@@ -108,7 +108,9 @@ describe("saveDisplayName", () => {
     mocks.session.mockResolvedValue({
       user: { id: "signed-in", isAnonymous: false },
     })
-    expect((await saveDisplayName("a".repeat(41))).error).toMatch(/between 1/i)
+    expect((await saveDisplayName("a".repeat(41))).error).toMatch(
+      /between 2 and 40/i,
+    )
     expect(mocks.update).not.toHaveBeenCalled()
   })
 
@@ -118,6 +120,24 @@ describe("saveDisplayName", () => {
     })
     expect(await saveDisplayName("  Ada  ")).toEqual({})
     expect(mocks.set).toHaveBeenCalledWith({ name: "Ada" })
+  })
+
+  it("rejects a single character and returns the same generic error", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    expect((await saveDisplayName("A")).error).toMatch(/between 2 and 40/i)
+    expect(mocks.update).not.toHaveBeenCalled()
+  })
+
+  it("only ever updates the signed-in user's row", async () => {
+    mocks.session.mockResolvedValue({
+      user: { id: "signed-in", isAnonymous: false },
+    })
+    await saveDisplayName({ id: "someone-else", name: "Mallory" })
+    expect(mocks.update).not.toHaveBeenCalled()
+    await saveDisplayName("Ada")
+    expect(mocks.eq).toHaveBeenCalledWith(user.id, "signed-in")
   })
 
   it("accepts a name of exactly 40 characters", async () => {

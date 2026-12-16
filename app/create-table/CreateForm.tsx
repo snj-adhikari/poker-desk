@@ -3,6 +3,7 @@
 import { useState, useTransition, type FormEvent } from "react"
 
 import { GuestCreateCard } from "@/components/ui/GuestCreateCard"
+import { needsDisplayName } from "@/lib/profile/name"
 import { authClient } from "@/lib/auth-client"
 import { createGuestTable } from "@/lib/tables/create-guest-table"
 
@@ -38,7 +39,7 @@ export function CreateForm({
 
   return (
     <GuestCreateCard
-      needsName={!signedIn || anonymous}
+      needsName={needsDisplayName(signedIn ? { isAnonymous: anonymous } : null)}
       name={name}
       tableName={tableName}
       onNameChange={setName}
