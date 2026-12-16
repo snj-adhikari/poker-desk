@@ -1,7 +1,7 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  background: rgb(0 0 0 / 50%);
+  background: color-mix(in srgb, var(--edge) 50%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -9,13 +9,14 @@
 }
 
 .card {
-  background: var(--color-surface, #fff);
-  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-md);
   padding: 2rem 2.5rem;
   text-align: center;
   max-width: 320px;
   width: 90%;
-  box-shadow: 0 8px 32px rgb(0 0 0 / 30%);
+  box-shadow: 0 8px 32px color-mix(in srgb, var(--edge) 30%, transparent);
 }
 
 .headline {
@@ -26,22 +27,23 @@
 
 .chips {
   font-size: 1.1rem;
-  color: var(--color-text-muted, #888);
+  color: var(--muted);
   margin: 0 0 1rem;
 }
 
 .also {
   font-size: 0.9rem;
-  color: var(--color-text-muted, #888);
+  color: var(--muted);
   margin: 0 0 1rem;
 }
 
 .dismiss {
   margin-top: 1rem;
   padding: 0.4rem 1.2rem;
-  border: 1px solid currentcolor;
-  border-radius: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   background: none;
+  color: var(--text);
   cursor: pointer;
   font-size: 0.9rem;
 }
