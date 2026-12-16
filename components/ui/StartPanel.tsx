@@ -51,28 +51,9 @@ export function StartPanel({
       aria-labelledby="start-panel-heading"
       aria-busy={starting}
     >
-      {isDealer && (
-        <Button
-          size="lg"
-          className={styles.start}
-          disabled={disabled || starting}
-          onClick={onStart}
-        >
-          {ticketCount > 0 ? "Start ticket" : "Start round"}
-        </Button>
-      )}
-      <div role="status" aria-live="polite" className={styles.status}>
-        {starting && (
-          <>
-            <span className={styles.spinner} aria-hidden="true" />
-            Starting the round…
-          </>
-        )}
-      </div>
       <h2 id="start-panel-heading" className={styles.heading}>
-        {isDealer ? countText : "The dealer will start the round shortly"}
+        {countText}
       </h2>
-      {!isDealer && <p className={styles.count}>{countText}</p>}
       {firstTicket && (
         <p className={styles.first}>
           <span className={styles.eyebrow}>First up</span>{" "}
@@ -106,6 +87,30 @@ export function StartPanel({
           {extra > 0 && <li className={styles.more}>+{extra} more</li>}
         </ul>
       </div>
+      <div role="status" aria-live="polite" className={styles.status}>
+        {starting && (
+          <>
+            <span className={styles.spinner} aria-hidden="true" />
+            Starting the round…
+          </>
+        )}
+      </div>
+      {isDealer ? (
+        <Button
+          size="lg"
+          className={styles.start}
+          autoFocus
+          disabled={disabled}
+          aria-disabled={disabled || starting}
+          onClick={starting ? undefined : onStart}
+        >
+          {ticketCount > 0 ? "Start ticket" : "Start round"}
+        </Button>
+      ) : (
+        <p className={styles.waiting}>
+          The dealer will start the round shortly
+        </p>
+      )}
     </section>
   )
 }

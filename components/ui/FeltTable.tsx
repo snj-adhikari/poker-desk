@@ -12,6 +12,7 @@ export function FeltTable({
   chipColours,
   tableRef,
   dimmed,
+  loading,
   children,
 }: {
   seats: (ComponentProps<typeof Seat> & { id: string })[]
@@ -20,6 +21,7 @@ export function FeltTable({
   chipColours?: ReadonlyMap<string, ChipColour>
   tableRef?: Ref<HTMLElement>
   dimmed?: boolean
+  loading?: boolean
   children: ReactNode
 }) {
   return (
@@ -31,6 +33,7 @@ export function FeltTable({
         data-theme="felt"
         data-mode="dark"
         data-dimmed={dimmed || undefined}
+        data-loading={(dimmed && loading) || undefined}
       >
         <div className={styles.centre}>
           {pot !== undefined && (
