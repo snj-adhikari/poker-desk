@@ -623,6 +623,16 @@ function stubPicker(importResponse: () => Promise<Response>) {
     if (url.startsWith("/api/jira/import")) return importResponse()
     if (url.includes("kind=sites"))
       return Promise.resolve(Response.json([{ id: "s", name: "driveau" }]))
+    if (url.includes("kind=defaults"))
+      return Promise.resolve(
+        Response.json({
+          boards: [{ id: 1, name: "Marketplace Consumer board" }],
+          board: 1,
+          sprints: [{ id: 7, name: "MC Tech Grooming" }],
+          sprint: 7,
+          issues: [card("MC-1"), card("MC-2")],
+        }),
+      )
     if (url.includes("kind=boards"))
       return Promise.resolve(
         Response.json([{ id: 1, name: "Marketplace Consumer board" }]),
