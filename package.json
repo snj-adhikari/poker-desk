@@ -28,7 +28,7 @@
     "@ably/pubsub-server": "^3.3.0",
     "@dicebear/collection": "^9.4.3",
     "@dicebear/core": "^9.4.3",
-    "better-auth": "^1.7.29",
+    "better-auth": "^1.7.30",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.88.0",
