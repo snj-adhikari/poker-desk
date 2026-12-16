@@ -7,7 +7,7 @@ import { redirect } from "next/navigation"
 
 import { db } from "@/lib/db/client"
 import { pokerTable, space, spaceMember } from "@/lib/db/schema"
-import { requireUser } from "@/lib/session"
+import { requireFreshUser, requireUser } from "@/lib/session"
 import { getSpaceBySlug } from "@/lib/spaces/queries"
 import {
   DEFAULT_DECK,
@@ -102,7 +102,7 @@ export async function renameSpace(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const user = await requireUser(`/s/${spaceSlug}`)
+  const user = await requireFreshUser(`/s/${spaceSlug}`)
   const parsed = spaceSchema.safeParse({ name: formData.get("name") })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -124,7 +124,7 @@ export async function renameTable(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const user = await requireUser(`/s/${spaceSlug}/t/${tableId}`)
+  const user = await requireFreshUser(`/s/${spaceSlug}/t/${tableId}`)
   const parsed = tableSchema.safeParse({ name: formData.get("name") })
   if (!parsed.success) return { error: parsed.error.issues[0].message }
 
@@ -152,7 +152,7 @@ async function changeMember(
   userId: string,
   role: Role | null,
 ): Promise<ActionState> {
-  const me = await requireUser(`/s/${spaceSlug}/settings`)
+  const me = await requireFreshUser(`/s/${spaceSlug}/settings`)
   const found = await getSpaceBySlug(spaceSlug, me.id)
   if (found?.role !== "admin") return { error: "Only admins can do that" }
 

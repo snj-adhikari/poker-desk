@@ -7,7 +7,7 @@ import { redirect } from "next/navigation"
 
 import { db } from "@/lib/db/client"
 import { invite, spaceMember } from "@/lib/db/schema"
-import { requireUser } from "@/lib/session"
+import { requireFreshUser, requireUser } from "@/lib/session"
 import type { ActionState } from "@/lib/spaces/actions"
 import { getSpaceBySlug } from "@/lib/spaces/queries"
 import { inviteSchema } from "@/lib/spaces/schemas"
@@ -22,7 +22,7 @@ export async function createInvite(
   _prev: CreateInviteState,
   formData: FormData,
 ): Promise<CreateInviteState> {
-  const me = await requireUser(`/s/${spaceSlug}/settings`)
+  const me = await requireFreshUser(`/s/${spaceSlug}/settings`)
   const found = await getSpaceBySlug(spaceSlug, me.id)
   if (found?.role !== "admin") return { error: "Only admins can do that" }
   const parsed = inviteSchema.safeParse({
@@ -50,7 +50,7 @@ export async function revokeInvite(
   spaceSlug: string,
   inviteId: string,
 ): Promise<ActionState> {
-  const me = await requireUser(`/s/${spaceSlug}/settings`)
+  const me = await requireFreshUser(`/s/${spaceSlug}/settings`)
   const found = await getSpaceBySlug(spaceSlug, me.id)
   if (found?.role !== "admin") return { error: "Only admins can do that" }
 

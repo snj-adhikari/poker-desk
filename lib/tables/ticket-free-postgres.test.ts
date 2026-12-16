@@ -14,7 +14,10 @@ const mocks = vi.hoisted(() => ({
   requireTableUser: vi.fn(),
   canJoinTable: vi.fn(),
 }))
-vi.mock("@/lib/session", () => ({ requireTableUser: mocks.requireTableUser }))
+vi.mock("@/lib/session", () => ({
+  requireTableUser: mocks.requireTableUser,
+  requireFreshTableUser: mocks.requireTableUser,
+}))
 vi.mock("@/lib/tables/access", () => ({
   canJoinTable: mocks.canJoinTable,
   shareCookieName: () => "share",

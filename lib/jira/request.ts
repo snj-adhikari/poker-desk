@@ -37,7 +37,10 @@ export async function dealerForRequest(
   slug: string,
   tableId: string,
 ) {
-  const session = await auth.api.getSession({ headers: request.headers })
+  const session = await auth.api.getSession({
+    headers: request.headers,
+    query: { disableCookieCache: true },
+  })
   if (!session) return null
   const found = await canJoinTable(
     slug,

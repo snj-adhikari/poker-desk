@@ -66,7 +66,10 @@ async function handle(request: Request) {
       .json()
       .catch(() => null)
     if (body?.provider === "atlassian") {
-      const session = await auth.api.getSession({ headers: request.headers })
+      const session = await auth.api.getSession({
+        headers: request.headers,
+        query: { disableCookieCache: true },
+      })
       if (!session || session.user.isAnonymous) {
         return Response.json(
           { message: "Sign in before connecting Atlassian." },

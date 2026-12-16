@@ -28,7 +28,10 @@ export async function GET(request: NextRequest) {
     states.length === 1
       ? /^([0-9a-f-]{36})\.([A-Za-z0-9_-]{43})$/i.exec(states[0])
       : null
-  const session = await auth.api.getSession({ headers: request.headers })
+  const session = await auth.api.getSession({
+    headers: request.headers,
+    query: { disableCookieCache: true },
+  })
   if (!match || !z.uuid().safeParse(match[1]).success || !session)
     return NextResponse.json(
       { error: "Invalid Jira connection" },

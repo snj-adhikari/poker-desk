@@ -11,6 +11,25 @@ export const getSession = cache(async () =>
   auth.api.getSession({ headers: await headers() }),
 )
 
+export const getFreshSession = cache(async () =>
+  auth.api.getSession({
+    headers: await headers(),
+    query: { disableCookieCache: true },
+  }),
+)
+
+export async function requireFreshUser(path: string) {
+  const session = await getFreshSession()
+  if (!session || session.user.isAnonymous) redirect(signInUrl(path))
+  return session.user
+}
+
+export async function requireFreshTableUser(path: string) {
+  const session = await getFreshSession()
+  if (!session) redirect(signInUrl(path))
+  return session.user
+}
+
 export async function requireUser(path: string) {
   const session = await getSession()
   if (!session || session.user.isAnonymous) redirect(signInUrl(path))

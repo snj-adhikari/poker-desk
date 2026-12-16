@@ -9,7 +9,10 @@ const mocks = vi.hoisted(() => ({
   returning: vi.fn(),
   revalidatePath: vi.fn(),
 }))
-vi.mock("@/lib/session", () => ({ requireUser: mocks.requireUser }))
+vi.mock("@/lib/session", () => ({
+  requireUser: vi.fn(),
+  requireFreshUser: mocks.requireUser,
+}))
 vi.mock("@/lib/spaces/queries", () => ({
   getSpaceBySlug: mocks.getSpaceBySlug,
 }))

@@ -13,9 +13,18 @@ const mocks = vi.hoisted(() => ({
   lock: vi.fn(),
   deleteWhere: vi.fn(),
   fail: false,
+  cached: vi.fn(),
+  fresh: vi.fn(),
 }))
 vi.mock("@/lib/session", () => ({
-  requireTableUser: async () => ({ id: mocks.userId }),
+  requireTableUser: async () => {
+    mocks.cached()
+    return { id: mocks.userId }
+  },
+  requireFreshTableUser: async () => {
+    mocks.fresh()
+    return { id: mocks.userId }
+  },
 }))
 vi.mock("@/lib/tables/access", () => ({
   shareCookieName: () => "share",
@@ -47,6 +56,14 @@ beforeEach(() => {
   mocks.lock.mockReset().mockResolvedValue([])
   mocks.deleteWhere.mockReset().mockResolvedValue(undefined)
   refresh.mockReset()
+  mocks.cached.mockReset()
+  mocks.fresh.mockReset()
+})
+
+it("checks the dealer against a fresh database session, not the cookie cache", async () => {
+  await clearTickets("room", "table")
+  expect(mocks.fresh).toHaveBeenCalledTimes(1)
+  expect(mocks.cached).not.toHaveBeenCalled()
 })
 
 it("lets the dealer clear, deleting only tickets without a finalise row", async () => {
